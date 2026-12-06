@@ -15,38 +15,48 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
+    /* ── Input ─────────────────────────────────────────────────── */
+    .cs-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; text-align: center; }
+    .cs-drop.compact { flex-direction: row; gap: 0.5rem; }
+    .cs-drop.compact .cs-drop-hint { display: none; }
+    .cs-drop-icon { font-size: 1.5rem; color: var(--text-subtle); }
+    .cs-drop.compact .cs-drop-icon { font-size: 1rem; }
+    .cs-drag .cs-drop, .cs-drag #paste-editor { border-color: var(--accent); }
+
+    /* ── Table editor ──────────────────────────────────────────── */
+    .cs-search { position: relative; display: flex; align-items: center; flex: 1 1 14rem; min-width: 10rem; max-width: 22rem; }
+    .cs-search .icon { position: absolute; left: 0.6rem; color: var(--text-subtle); pointer-events: none; }
+    .cs-search .input { padding-left: 2rem; width: 100%; }
+
     /* ── Virtualised table ─────────────────────────────────────── */
     .cs-grid {
       position: relative;
+      flex: 1;
+      min-height: 0;
       overflow: auto;
-      max-height: min(70vh, 640px);
-      min-height: 120px;
-      border: 1px solid #1f2937;
-      border-radius: 0.75rem;
-      background: #0b1220;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-family: var(--font-mono);
       font-size: 0.78rem;
       outline: none;
       overscroll-behavior: contain;
     }
-    .cs-grid:focus-visible { border-color: var(--accent-h); }
+    .cs-grid:focus-visible { outline: 2px solid var(--accent-h); outline-offset: -2px; }
     .cs-head {
       position: sticky;
       top: 0;
       z-index: 3;
       display: grid;
       grid-template-columns: var(--cs-cols);
-      background: #111827;
-      border-bottom: 1px solid #374151;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border-strong);
       min-width: 100%;
     }
     .cs-corner {
       position: sticky;
       left: 0;
       z-index: 4;
-      background: #111827;
-      border-right: 1px solid #1f2937;
-      color: #4b5563;
+      background: var(--surface-2);
+      border-right: 1px solid var(--border);
+      color: var(--text-subtle);
       display: flex;
       align-items: flex-end;
       justify-content: flex-end;
@@ -55,13 +65,13 @@
     .cs-th {
       min-width: 0;
       padding: 0.4rem 0.5rem;
-      border-right: 1px solid #1f2937;
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       gap: 0.3rem;
       cursor: pointer;
     }
-    .cs-th.sel { background: color-mix(in srgb, var(--accent) 14%, #111827); }
+    .cs-th.sel { background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); }
     .cs-th.drop-before { box-shadow: inset 3px 0 0 var(--accent-h); }
     .cs-th.drop-after  { box-shadow: inset -3px 0 0 var(--accent-h); }
     .cs-th.dragging { opacity: 0.45; }
@@ -72,13 +82,15 @@
       min-width: 0;
       padding: 0;
       border: 0;
+      border-radius: var(--radius-sm);
       background: none;
-      color: #f3f4f6;
+      color: var(--text-strong);
       font: inherit;
       font-weight: 600;
       text-align: left;
       cursor: pointer;
     }
+    .cs-name:focus-visible { outline: 2px solid var(--accent-h); outline-offset: 2px; }
     .cs-name .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cs-name:hover .t { color: var(--accent-h); }
     .cs-name .icon { color: var(--accent-h); }
@@ -98,22 +110,22 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      border-right: 1px solid #1f2937;
-      border-bottom: 1px solid #1f2937;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
     }
-    .cs-td { color: #d1d5db; cursor: cell; }
+    .cs-td { color: var(--text); cursor: cell; }
     .cs-td.r { text-align: right; }
     .cs-rn {
       position: sticky;
       left: 0;
       z-index: 1;
-      background: #111827;
-      color: #6b7280;
+      background: var(--surface-2);
+      color: var(--text-subtle);
       text-align: right;
       cursor: pointer;
       user-select: none;
     }
-    .cs-tr:hover .cs-td { background: color-mix(in srgb, #1f2937 55%, transparent); }
+    .cs-tr:hover .cs-td { background: color-mix(in srgb, var(--surface-3) 55%, transparent); }
     .cs-tr.sel .cs-td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
     .cs-tr.sel .cs-rn { color: var(--accent-h); }
     .cs-td.sel { box-shadow: inset 0 0 0 2px var(--accent-h); }
@@ -124,66 +136,31 @@
       padding: 0.3rem 0.5rem;
       border: 2px solid var(--accent-h);
       border-radius: 0;
-      background: #030712;
-      color: #f9fafb;
+      background: var(--bg);
+      color: var(--text-strong);
       font: inherit;
       line-height: 1.35;
       resize: none;
       outline: none;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      box-shadow: var(--shadow-lg);
     }
     .cs-empty-view {
       position: sticky;
       left: 0;
       padding: 2rem 1rem;
       text-align: center;
-      color: #6b7280;
-    }
-    /* Column stats */
-    .cs-dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.75rem; font-size: 0.78rem; }
-    .cs-dl dt { color: #6b7280; }
-    .cs-dl dd { color: #e5e7eb; text-align: right; font-family: 'IBM Plex Mono', ui-monospace, monospace; overflow-wrap: anywhere; }
-    .cs-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.5rem; font-size: 0.75rem; }
-    .cs-top .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d1d5db; }
-    .cs-top .n { color: #9ca3af; font-family: 'IBM Plex Mono', ui-monospace, monospace; text-align: right; }
-    .cs-top .bar { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: #1f2937; overflow: hidden; margin-bottom: 0.25rem; }
-    .cs-top .bar > span { display: block; height: 100%; background: var(--accent); }
-    .cs-out {
-      width: 100%;
-      height: 18rem;
-      border-radius: 0.5rem;
-      border: 1px solid #374151;
-      background: #111827;
-      color: #e5e7eb;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.78rem;
-      line-height: 1.5;
-      padding: 0.75rem 1rem;
-      resize: vertical;
-      white-space: pre;
-      outline: none;
+      color: var(--text-subtle);
     }
 
-    html[data-theme="light"] .cs-grid { background: #ffffff; border-color: #e5e7eb; }
-    html[data-theme="light"] .cs-head,
-    html[data-theme="light"] .cs-corner,
-    html[data-theme="light"] .cs-rn { background: #f3f4f6; }
-    html[data-theme="light"] .cs-head { border-bottom-color: #d1d5db; }
-    html[data-theme="light"] .cs-th,
-    html[data-theme="light"] .cs-corner,
-    html[data-theme="light"] .cs-td,
-    html[data-theme="light"] .cs-rn { border-color: #e5e7eb; }
-    html[data-theme="light"] .cs-th.sel { background: color-mix(in srgb, var(--accent) 12%, #f3f4f6); }
-    html[data-theme="light"] .cs-name { color: #111827; }
-    html[data-theme="light"] .cs-td { color: #1f2937; }
-    html[data-theme="light"] .cs-rn { color: #9ca3af; }
-    html[data-theme="light"] .cs-tr:hover .cs-td { background: #f9fafb; }
-    html[data-theme="light"] .cs-tr.sel .cs-td { background: color-mix(in srgb, var(--accent) 8%, #ffffff); }
-    html[data-theme="light"] .cs-editor { background: #ffffff; color: #111827; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); }
-    html[data-theme="light"] .cs-dl dd,
-    html[data-theme="light"] .cs-top .v { color: #111827; }
-    html[data-theme="light"] .cs-top .bar { background: #e5e7eb; }
-    html[data-theme="light"] .cs-out { background: #ffffff; border-color: #d1d5db; color: #111827; }
+    /* ── Column stats ──────────────────────────────────────────── */
+    .cs-dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.75rem; font-size: 0.78rem; }
+    .cs-dl dt { color: var(--text-subtle); }
+    .cs-dl dd { color: var(--text); text-align: right; font-family: var(--font-mono); overflow-wrap: anywhere; }
+    .cs-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.5rem; font-size: 0.75rem; }
+    .cs-top .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+    .cs-top .n { color: var(--text-muted); font-family: var(--font-mono); text-align: right; }
+    .cs-top .bar { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--surface-3); overflow: hidden; margin-bottom: 0.25rem; }
+    .cs-top .bar > span { display: block; height: 100%; background: var(--accent); }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -214,103 +191,133 @@
     </header>
 
     <!-- Input -->
-    <section class="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] mb-3" aria-label="Input">
-      <div id="drop" class="drop-zone p-6 text-center flex flex-col items-center justify-center" tabindex="0" role="button" aria-label="Drop a CSV or TSV file here, or click to choose one">
-        <div class="text-2xl mb-2 text-gray-500" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-upload"/></svg></div>
+    <section class="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] mb-4" aria-label="Input">
+      <div id="drop" class="drop-zone cs-drop" tabindex="0" role="button" aria-label="Drop a CSV or TSV file here, or click to choose one">
+        <input id="file-input" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" class="sr-only" tabindex="-1">
+        <span class="cs-drop-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-upload"/></svg></span>
         <p class="text-sm text-gray-300 font-medium">Drop a CSV / TSV file, or click to choose</p>
-        <p class="text-xs text-gray-500 mt-1.5">.csv, .tsv, .txt — parsed locally, nothing is uploaded.</p>
-        <input id="file-input" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" class="hidden">
+        <p class="cs-drop-hint text-xs text-gray-500">.csv, .tsv, .txt — parsed locally, nothing is uploaded.</p>
       </div>
-      <div class="flex flex-col">
-        <label for="paste" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Or paste CSV</label>
-        <textarea id="paste" class="textarea input-mono flex-1" rows="5" spellcheck="false" placeholder="id,name,city&#10;1,Ada,London&#10;2,Grace,&quot;New York, NY&quot;"></textarea>
-      </div>
+      <section id="paste-editor" class="editor" style="--editor-h: 8.5rem">
+        <div class="editor-bar">
+          <label for="paste" class="pane-title">Paste CSV</label>
+          <div class="pane-actions">
+            <button id="btn-sample" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
+            <button id="btn-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear table and input" title="Clear table and input"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <textarea id="paste" class="textarea textarea-code" spellcheck="false" placeholder="id,name,city&#10;1,Ada,London&#10;2,Grace,&quot;New York, NY&quot;"></textarea>
+        </div>
+        <div class="editor-foot"><span id="source-label">Nothing loaded</span></div>
+      </section>
     </section>
-
-    <div class="flex flex-wrap gap-2 items-center mb-4">
-      <button id="btn-sample" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
-      <button id="btn-clear" type="button" class="btn btn-danger hidden"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
-      <span id="source-label" class="text-xs text-gray-500"></span>
-    </div>
 
     <div id="error-bar" class="error-bar mb-4 hidden" role="alert"></div>
 
+    <div id="empty-state" class="empty-state">
+      <div class="empty-state-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-table"/></svg></div>
+      <p class="empty-state-title">No table yet</p>
+      <p class="empty-state-hint">Drop a CSV or TSV file anywhere on the page, paste some CSV above, or load the sample. Large files are fine: only the rows on screen are drawn.</p>
+      <div class="empty-state-actions">
+        <button id="btn-sample-2" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+      </div>
+    </div>
+
     <div id="workspace" class="hidden">
-      <!-- Parse options -->
-      <div class="toolbar mb-3">
-        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Delimiter">
-          <span class="text-xs text-gray-400 mr-1">Delimiter</span>
-          <button type="button" class="pill pill-sm" data-delim="auto">Auto</button>
-          <button type="button" class="pill pill-sm" data-delim=",">,</button>
-          <button type="button" class="pill pill-sm" data-delim=";">;</button>
-          <button type="button" class="pill pill-sm" data-delim="&#9;">Tab</button>
-          <button type="button" class="pill pill-sm" data-delim="|">|</button>
-          <span id="delim-detected" class="text-xs text-gray-500 ml-1"></span>
+      <!-- Parse + view options -->
+      <div class="toolbar mb-4">
+        <div class="field-group">
+          <span id="delim-label" class="field-label">Delimiter</span>
+          <div class="flex flex-wrap gap-1" role="group" aria-labelledby="delim-label">
+            <button type="button" class="pill pill-sm" data-delim="auto" aria-pressed="true">Auto</button>
+            <button type="button" class="pill pill-sm is-square" data-delim="," aria-pressed="false" aria-label="Comma">,</button>
+            <button type="button" class="pill pill-sm is-square" data-delim=";" aria-pressed="false" aria-label="Semicolon">;</button>
+            <button type="button" class="pill pill-sm" data-delim="&#9;" aria-pressed="false">Tab</button>
+            <button type="button" class="pill pill-sm is-square" data-delim="|" aria-pressed="false" aria-label="Pipe">|</button>
+          </div>
+          <span id="delim-detected" class="field-hint"></span>
         </div>
         <label class="switch"><input id="has-header" type="checkbox" checked><span>First row is header</span></label>
-      </div>
-
-      <div id="warn-bar" class="warn-bar mb-3 hidden" role="note"></div>
-
-      <!-- Table actions -->
-      <div class="toolbar mb-3">
-        <label class="relative flex items-center flex-1 min-w-[12rem] max-w-md">
-          <svg class="icon absolute left-2.5 text-gray-500 pointer-events-none" aria-hidden="true"><use href="#icon-search"/></svg>
-          <input id="q" type="search" class="input" style="padding-left: 2rem" placeholder="Filter rows…" aria-label="Filter rows (case-insensitive)">
-        </label>
         <label class="switch"><input id="col-filters" type="checkbox"><span>Column filters</span></label>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button id="btn-add-row" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-plus"/></svg> Add row</button>
-          <button id="btn-del-row" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Delete row</button>
-          <button id="btn-dedupe" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#lu-copy-x"/></svg> <span></span></button>
-          <button id="btn-trim" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#lu-eraser"/></svg> <span></span></button>
-          <button id="btn-undo" type="button" class="btn-icon outline btn-icon-sm hidden" aria-label="Undo (Ctrl/Cmd+Z)" title="Undo (Ctrl/Cmd+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg></button>
-          <button id="btn-redo" type="button" class="btn-icon outline btn-icon-sm hidden" aria-label="Redo (Ctrl/Cmd+Shift+Z)" title="Redo (Ctrl/Cmd+Shift+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-redo"/></svg></button>
-        </div>
       </div>
 
-      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div id="warn-bar" class="warn-bar mb-4 hidden" role="status"></div>
+
+      <div class="layout-sidebar sidebar-right mb-6" style="--sidebar-w: 18rem">
         <div class="min-w-0">
-          <div id="grid" class="cs-grid" tabindex="0" role="region" aria-label="CSV table — arrow keys move, Enter edits, Delete clears a cell">
-            <div id="grid-head" class="cs-head"></div>
-            <div id="grid-body" class="cs-body"></div>
-          </div>
-          <p id="status" class="stats text-gray-500 mt-2" aria-live="polite"></p>
-          <p class="text-xs text-gray-600 mt-1">Click a header to sort (asc → desc → off) · drag headers to reorder · double-click a cell (or press Enter) to edit · <kbd class="kbd">Shift</kbd>+<kbd class="kbd">Enter</kbd> adds a line break.</p>
+          <section class="editor" style="--editor-h: min(70vh, 40rem)" aria-labelledby="table-heading">
+            <div class="editor-bar">
+              <div class="editor-bar-start flex-1">
+                <h2 id="table-heading" class="pane-title">Table</h2>
+                <label class="cs-search">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
+                  <input id="q" type="search" class="input" placeholder="Filter rows…" aria-label="Filter rows (case-insensitive)">
+                </label>
+              </div>
+              <div class="pane-actions">
+                <button id="btn-add-row" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-plus"/></svg> Add row</button>
+                <button id="btn-del-row" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Delete row</button>
+                <button id="btn-dedupe" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#lu-copy-x"/></svg> <span></span></button>
+                <button id="btn-trim" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#lu-eraser"/></svg> <span></span></button>
+                <button id="btn-undo" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Undo (Ctrl/Cmd+Z)" title="Undo (Ctrl/Cmd+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg></button>
+                <button id="btn-redo" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Redo (Ctrl/Cmd+Shift+Z)" title="Redo (Ctrl/Cmd+Shift+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-redo"/></svg></button>
+              </div>
+            </div>
+            <div class="editor-body">
+              <div id="grid" class="cs-grid" tabindex="0" role="region" aria-label="CSV table — arrow keys move, Enter edits, Delete clears a cell">
+                <div id="grid-head" class="cs-head"></div>
+                <div id="grid-body" class="cs-body"></div>
+              </div>
+            </div>
+            <div class="editor-foot"><span id="status" aria-live="polite"></span></div>
+          </section>
+          <p class="field-hint mt-2">Click a header to sort (asc → desc → off) · drag headers to reorder · double-click a cell (or press <kbd class="kbd">Enter</kbd>) to edit · <kbd class="kbd">Shift</kbd>+<kbd class="kbd">Enter</kbd> adds a line break · <kbd class="kbd">Ctrl/⌘</kbd>+<kbd class="kbd">Z</kbd> undoes.</p>
         </div>
 
-        <aside class="card self-start" aria-labelledby="col-heading">
-          <h2 id="col-heading" class="text-sm font-semibold text-gray-300 mb-3">Column</h2>
-          <label class="block text-xs text-gray-500 mb-1" for="col-select">Selected column</label>
-          <select id="col-select" class="select w-full mb-3"></select>
-          <label class="block text-xs text-gray-500 mb-1" for="col-name">Name</label>
-          <input id="col-name" class="input w-full mb-2" spellcheck="false">
-          <div class="flex flex-wrap gap-1.5 mb-4">
-            <button id="btn-col-left" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg> Move left</button>
-            <button id="btn-col-right" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg> Move right</button>
-            <button id="btn-col-del" type="button" class="btn btn-danger btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Delete</button>
+        <aside class="panel is-sticky" aria-labelledby="col-heading">
+          <h2 id="col-heading" class="pane-title">Column</h2>
+          <div class="field">
+            <label class="field-label" for="col-select">Selected column</label>
+            <select id="col-select" class="select w-full"></select>
           </div>
-          <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Stats <span id="stats-scope" class="normal-case font-normal tracking-normal"></span></h3>
-          <dl id="stats-dl" class="cs-dl mb-4"></dl>
-          <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Top values</h3>
-          <div id="stats-top" class="cs-top"></div>
+          <div class="field">
+            <label class="field-label" for="col-name">Name</label>
+            <input id="col-name" class="input w-full" spellcheck="false">
+            <div class="flex flex-wrap gap-1.5">
+              <button id="btn-col-left" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg> Move left</button>
+              <button id="btn-col-right" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg> Move right</button>
+              <button id="btn-col-del" type="button" class="btn btn-danger btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Delete</button>
+            </div>
+          </div>
+          <hr class="panel-divider">
+          <div class="field">
+            <h3 class="field-label">Stats <span id="stats-scope" class="normal-case font-normal tracking-normal"></span></h3>
+            <dl id="stats-dl" class="cs-dl"></dl>
+          </div>
+          <div class="field">
+            <h3 class="field-label">Top values</h3>
+            <div id="stats-top" class="cs-top"></div>
+          </div>
         </aside>
       </div>
 
       <!-- Export -->
-      <section class="mt-8" aria-labelledby="export-heading">
-        <h2 id="export-heading" class="text-lg font-semibold text-white mb-3">Export</h2>
-        <div class="toolbar mb-3">
-          <div class="flex flex-wrap gap-1.5" role="group" aria-label="Export format">
-            <button type="button" class="pill pill-sm" data-fmt="csv">CSV</button>
-            <button type="button" class="pill pill-sm" data-fmt="tsv">TSV</button>
-            <button type="button" class="pill pill-sm" data-fmt="json">JSON</button>
-            <button type="button" class="pill pill-sm" data-fmt="md">Markdown</button>
-            <button type="button" class="pill pill-sm" data-fmt="sql">SQL INSERT</button>
+      <section aria-labelledby="export-heading">
+        <div class="toolbar mb-4">
+          <div class="field-group">
+            <span id="fmt-label" class="field-label">Export as</span>
+            <div class="flex flex-wrap gap-1" role="group" aria-labelledby="fmt-label">
+              <button type="button" class="pill pill-sm" data-fmt="csv" aria-pressed="true">CSV</button>
+              <button type="button" class="pill pill-sm" data-fmt="tsv" aria-pressed="false">TSV</button>
+              <button type="button" class="pill pill-sm" data-fmt="json" aria-pressed="false">JSON</button>
+              <button type="button" class="pill pill-sm" data-fmt="md" aria-pressed="false">Markdown</button>
+              <button type="button" class="pill pill-sm" data-fmt="sql" aria-pressed="false">SQL INSERT</button>
+            </div>
           </div>
-          <label class="flex items-center gap-2 text-xs text-gray-400" data-opt="csv">
-            Delimiter
-            <select id="exp-delim" class="select text-xs">
+          <label class="field-group" data-opt="csv">
+            <span class="field-label">Delimiter</span>
+            <select id="exp-delim" class="select">
               <option value=",">, (comma)</option>
               <option value=";">; (semicolon)</option>
               <option value="|">| (pipe)</option>
@@ -319,36 +326,45 @@
           </label>
           <label class="switch" data-opt="csv"><input id="exp-quote-all" type="checkbox"><span>Quote all cells</span></label>
           <label class="switch" data-opt="csv tsv"><input id="exp-header" type="checkbox" checked><span>Header row</span></label>
-          <div class="flex flex-wrap gap-1.5" role="group" aria-label="JSON shape" data-opt="json">
-            <button type="button" class="pill pill-sm" data-shape="objects">Array of objects</button>
-            <button type="button" class="pill pill-sm" data-shape="arrays">Array of arrays</button>
+          <div class="field-group" data-opt="json">
+            <span id="shape-label" class="field-label">Shape</span>
+            <div class="flex flex-wrap gap-1" role="group" aria-labelledby="shape-label">
+              <button type="button" class="pill pill-sm" data-shape="objects" aria-pressed="true">Array of objects</button>
+              <button type="button" class="pill pill-sm" data-shape="arrays" aria-pressed="false">Array of arrays</button>
+            </div>
           </div>
           <label class="switch" data-opt="json sql"><input id="exp-typed" type="checkbox" checked><span>Typed values</span></label>
-          <label class="flex items-center gap-2 text-xs text-gray-400" data-opt="sql">
-            Table
+          <label class="field-group" data-opt="sql">
+            <span class="field-label">Table</span>
             <input id="exp-table" class="input input-mono w-40" value="data" spellcheck="false" aria-label="SQL table name">
           </label>
-          <label class="flex items-center gap-2 text-xs text-gray-400" data-opt="sql">
-            Dialect
+          <label class="field-group" data-opt="sql">
+            <span class="field-label">Dialect</span>
             <select id="exp-dialect" class="select" aria-label="SQL dialect">
               <option value="ansi">PostgreSQL / SQLite / standard</option>
               <option value="mysql">MySQL / MariaDB</option>
             </select>
           </label>
+          <button id="btn-exp-reset" type="button" class="btn btn-secondary btn-sm ml-auto hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <p id="exp-count" class="stats text-gray-400"></p>
-          <div class="flex gap-1.5">
-            <button id="btn-copy" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
-            <button id="btn-download" type="button" class="btn btn-primary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+        <section class="editor" style="--editor-h: 18rem">
+          <div class="editor-bar">
+            <h2 id="export-heading" class="pane-title">Export preview</h2>
+            <div class="pane-actions">
+              <button id="btn-copy" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+              <button id="btn-download" type="button" class="btn btn-primary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+            </div>
           </div>
-        </div>
-        <textarea id="exp-out" class="cs-out" readonly spellcheck="false" aria-label="Export preview"></textarea>
-        <p id="exp-note" class="text-xs text-gray-500 mt-1.5 hidden"></p>
+          <div class="editor-body">
+            <textarea id="exp-out" class="textarea textarea-code" readonly spellcheck="false" aria-label="Export preview"></textarea>
+          </div>
+          <div class="editor-foot">
+            <span id="exp-count"></span>
+            <span id="exp-note" class="hidden"></span>
+          </div>
+        </section>
       </section>
     </div>
-
-    <p id="empty-state" class="text-sm text-gray-500 border border-dashed border-gray-800 rounded-xl p-8 text-center">Drop a file, paste some CSV, or load the sample to get started.</p>
 
   </main>
 
@@ -551,6 +567,7 @@
       expDelim: $('exp-delim'), expQuoteAll: $('exp-quote-all'), expHeader: $('exp-header'),
       expTyped: $('exp-typed'), expTable: $('exp-table'), expDialect: $('exp-dialect'), expCount: $('exp-count'),
       expOut: $('exp-out'), expNote: $('exp-note'), copy: $('btn-copy'), download: $('btn-download'),
+      sample2: $('btn-sample-2'), expReset: $('btn-exp-reset'),
     };
 
     const DELIM_NAMES = { ',': 'comma', ';': 'semicolon', '\t': 'tab', '|': 'pipe' };
@@ -587,11 +604,24 @@
     let redoStack = [];
     let editing = null;
 
+    // Export options + the column-filter toggle persist; the data never does.
+    const PREFS_KEY = 'csv-studio:prefs';
+    const EXP_DEFAULTS = { fmt: 'csv', shape: 'objects', delim: ',', quoteAll: false, header: true, typed: true, dialect: 'ansi' };
+    function loadPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        return p && typeof p === 'object' ? p : {};
+      } catch { return {}; }
+    }
+    const prefs = loadPrefs();
     const exp = { fmt: 'csv', shape: 'objects' };
+    if (['csv', 'tsv', 'json', 'md', 'sql'].includes(prefs.fmt)) exp.fmt = prefs.fmt;
+    if (['objects', 'arrays'].includes(prefs.shape)) exp.shape = prefs.shape;
 
     // ── Helpers ────────────────────────────────────────────────────
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const cellOf = (r, id) => r[id] ?? '';
+    const setPressed = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
     const fmtInt = (n) => n.toLocaleString('en-US');
     const fmtNum = (n) => Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { maximumFractionDigits: 4 });
     function fmtBytes(n) {
@@ -867,7 +897,7 @@
           : '';
         html.push(
           `<div class="cs-th${isSel ? ' sel' : ''}" data-col="${c.id}">` +
-            `<button type="button" class="cs-name" draggable="true" data-sort="${c.id}" title="${esc(c.name)}${sorted ? (sort.dir > 0 ? ' (sorted ascending)' : ' (sorted descending)') : ''} — click to sort, drag to reorder"><span class="t">${esc(c.name)}</span>${arrow}</button>` +
+            `<button type="button" class="cs-name" data-check-ignore="raw-control" draggable="true" data-sort="${c.id}" title="${esc(c.name)}${sorted ? (sort.dir > 0 ? ' (sorted ascending)' : ' (sorted descending)') : ''} — click to sort, drag to reorder"><span class="t">${esc(c.name)}</span>${arrow}</button>` +
             `<div class="cs-meta"><span class="badge ${TYPE_BADGE[t]}">${t}</span></div>` +
             filter +
           '</div>',
@@ -927,7 +957,8 @@
 
     // ── Status, toolbar, parse bar ─────────────────────────────────
     function updateStatus() {
-      const parts = [`${fmtInt(rows.length)} rows × ${fmtInt(cols.length)} columns`];
+      const plural = (n, w) => `${fmtInt(n)} ${w}${n === 1 ? '' : 's'}`;
+      const parts = [`${plural(rows.length, 'row')} × ${plural(cols.length, 'column')}`];
       if (view.length !== rows.length) parts.unshift(`Showing ${fmtInt(view.length)} of ${fmtInt(rows.length)}`);
       if (source) {
         parts.push(fmtBytes(source.size));
@@ -938,7 +969,7 @@
     }
 
     function updateParseBar() {
-      document.querySelectorAll('[data-delim]').forEach((b) => b.classList.toggle('on', b.dataset.delim === delimMode));
+      document.querySelectorAll('[data-delim]').forEach((b) => setPressed(b, b.dataset.delim === delimMode));
       els.detected.textContent = delimMode === 'auto' ? `detected: ${DELIM_NAMES[delim]}` : '';
       els.hasHeader.checked = hasHeader;
       const msgs = [];
@@ -1474,6 +1505,7 @@
     els.q.addEventListener('input', () => { globalQ = els.q.value; filterChanged(); });
     els.colFilters.addEventListener('change', () => {
       showColFilters = els.colFilters.checked;
+      savePrefs();
       renderHead();
       filterChanged();
     });
@@ -1495,7 +1527,8 @@
       els.workspace.classList.remove('hidden');
       els.empty.classList.add('hidden');
       els.clear.classList.remove('hidden');
-      els.sourceLabel.textContent = name ? `${name} · ${fmtBytes(size)}` : '';
+      els.drop.classList.add('compact');
+      els.sourceLabel.textContent = name ? `${name} · ${fmtBytes(size)}` : 'Nothing loaded';
       if (!exp.tableTouched) els.expTable.value = stemOf(name).replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '') || 'data';
       els.grid.scrollTop = 0;
       els.grid.scrollLeft = 0;
@@ -1531,7 +1564,8 @@
       if (!keepPaste) els.paste.value = '';
       els.file.value = '';
       els.paste.placeholder = 'id,name,city\n1,Ada,London\n2,Grace,"New York, NY"';
-      els.sourceLabel.textContent = '';
+      els.sourceLabel.textContent = 'Nothing loaded';
+      els.drop.classList.remove('compact');
       els.workspace.classList.add('hidden');
       els.empty.classList.remove('hidden');
       els.clear.classList.toggle('hidden', !els.paste.value);
@@ -1553,6 +1587,20 @@
       els.drop.classList.remove('dragover');
       const f = e.dataTransfer.files && e.dataTransfer.files[0];
       if (f) loadFile(f);
+    });
+
+    // Drop anywhere: a file dropped outside the drop zone loads too.
+    let dragDepth = 0;
+    const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+    document.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; dragDepth++; document.body.classList.add('cs-drag'); });
+    document.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('cs-drag'); });
+    document.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    document.addEventListener('drop', (e) => {
+      dragDepth = 0;
+      document.body.classList.remove('cs-drag');
+      if (e.defaultPrevented || !hasFiles(e)) return;
+      e.preventDefault();
+      loadFile(e.dataTransfer.files[0]);
     });
 
     let pasteTimer = 0;
@@ -1594,10 +1642,12 @@
       '1024,Yusuf Kaya,yusuf@example.com,Ankara,2026-01-26,Team,20,580.00,true,',
     ].join('\n');
 
-    els.sample.addEventListener('click', () => {
+    function loadSample() {
       els.paste.value = SAMPLE;
       loadText(SAMPLE, 'sample.csv', new TextEncoder().encode(SAMPLE).length);
-    });
+    }
+    els.sample.addEventListener('click', loadSample);
+    els.sample2.addEventListener('click', loadSample);
     els.clear.addEventListener('click', () => clearAll());
 
     // ── Export ─────────────────────────────────────────────────────
@@ -1704,8 +1754,10 @@
     function scheduleExport() { clearTimeout(exportTimer); exportTimer = setTimeout(renderExport, 80); }
 
     function renderExport() {
-      document.querySelectorAll('[data-fmt]').forEach((b) => b.classList.toggle('on', b.dataset.fmt === exp.fmt));
-      document.querySelectorAll('[data-shape]').forEach((b) => b.classList.toggle('on', b.dataset.shape === exp.shape));
+      document.querySelectorAll('[data-fmt]').forEach((b) => setPressed(b, b.dataset.fmt === exp.fmt));
+      document.querySelectorAll('[data-shape]').forEach((b) => setPressed(b, b.dataset.shape === exp.shape));
+      savePrefs();
+      els.expReset.classList.toggle('hidden', expIsDefault());
       document.querySelectorAll('[data-opt]').forEach((n) => n.classList.toggle('hidden', !n.dataset.opt.split(' ').includes(exp.fmt)));
       if (!source) return;
       const sortCol = sort.dir ? colById(sort.colId) : null;
@@ -1724,8 +1776,36 @@
     document.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => { exp.fmt = b.dataset.fmt; renderExport(); }));
     document.querySelectorAll('[data-shape]').forEach((b) => b.addEventListener('click', () => { exp.shape = b.dataset.shape; renderExport(); }));
     [els.expDelim, els.expQuoteAll, els.expHeader, els.expTyped].forEach((n) => n.addEventListener('change', renderExport));
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify({
+          fmt: exp.fmt, shape: exp.shape, delim: els.expDelim.value, quoteAll: els.expQuoteAll.checked,
+          header: els.expHeader.checked, typed: els.expTyped.checked, dialect: els.expDialect.value,
+          colFilters: showColFilters,
+        }));
+      } catch {}
+    }
+    function expIsDefault() {
+      return exp.fmt === EXP_DEFAULTS.fmt && exp.shape === EXP_DEFAULTS.shape && els.expDelim.value === EXP_DEFAULTS.delim &&
+        els.expQuoteAll.checked === EXP_DEFAULTS.quoteAll && els.expHeader.checked === EXP_DEFAULTS.header &&
+        els.expTyped.checked === EXP_DEFAULTS.typed && els.expDialect.value === EXP_DEFAULTS.dialect;
+    }
+    function applyExpPrefs(p) {
+      if ([',', ';', '|', 'tab'].includes(p.delim)) els.expDelim.value = p.delim;
+      if (typeof p.quoteAll === 'boolean') els.expQuoteAll.checked = p.quoteAll;
+      if (typeof p.header === 'boolean') els.expHeader.checked = p.header;
+      if (typeof p.typed === 'boolean') els.expTyped.checked = p.typed;
+      if (['ansi', 'mysql'].includes(p.dialect)) els.expDialect.value = p.dialect;
+    }
+    els.expReset.addEventListener('click', () => {
+      exp.fmt = EXP_DEFAULTS.fmt;
+      exp.shape = EXP_DEFAULTS.shape;
+      applyExpPrefs(EXP_DEFAULTS);
+      renderExport();
+    });
     els.expTable.addEventListener('input', () => { exp.tableTouched = true; scheduleExport(); });
-    els.expDialect.addEventListener('change', scheduleExport);
+    els.expDialect.addEventListener('change', () => { savePrefs(); els.expReset.classList.toggle('hidden', expIsDefault()); scheduleExport(); });
 
     els.copy.addEventListener('click', async () => {
       commitEdit();
@@ -1746,13 +1826,15 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${stemOf(source && source.name !== 'pasted' ? source.name : 'data')}.${EXT[exp.fmt]}`;
+      a.download = `${source && source.name !== 'pasted' ? stemOf(source.name) : 'csv-studio'}.${EXT[exp.fmt]}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
+    applyExpPrefs(prefs);
+    if (prefs.colFilters === true) { showColFilters = true; els.colFilters.checked = true; }
     renderExport();
   })();
   </script>
