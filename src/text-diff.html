@@ -15,57 +15,50 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .diff-added   { background: rgba(63,185,80,.12);  border-left: 3px solid #3fb950; }
-    .diff-removed { background: rgba(248,81,73,.12);  border-left: 3px solid #f85149; }
-    .diff-changed { background: rgba(210,153,34,.12); border-left: 3px solid #d2991e; }
-
-    .badge-added   { background: rgba(63,185,80,.15);  color: #3fb950; }
-    .badge-removed { background: rgba(248,81,73,.15);  color: #f85149; }
-    .badge-changed { background: rgba(210,153,34,.15); color: #d2991e; }
-
-    mark.wd-rem { background: rgba(248,81,73,.40); color: inherit; border-radius: 2px; padding: 0 1px; }
-    mark.wd-add { background: rgba(63,185,80,.40);  color: inherit; border-radius: 2px; padding: 0 1px; }
-
-    .split-panel {
-      height: 24rem;
-      overflow: auto;
-      border: 1px solid #374151;
-      border-radius: 0.5rem;
-      background: #111827;
-      font-family: 'SFMono-Regular', Consolas, monospace;
-      font-size: 0.8rem;
-      line-height: 1.6;
-      resize: vertical;
+    /* text-diff — tool-local pieces (tokens only, no light overrides needed) */
+    .td-added   { --td-c: var(--success); }
+    .td-removed { --td-c: var(--danger); }
+    .td-changed { --td-c: var(--warn); }
+    .editor.td-drop { border-color: var(--accent); outline: 3px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+    .td-same .empty-state-icon { color: var(--success); }
+    .td-warn { display: flex; flex-direction: column; gap: 0.25rem; }
+    /* Split view: two scroll columns inside the output body */
+    .td-split { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
+    .td-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .td-side + .td-side { border-left: 1px solid var(--border); }
+    .td-side-title { padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--border); font: 600 0.65rem/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
+    .td-pane { flex: 1; min-height: 0; padding: 0.5rem 0; }
+    .td-pane:focus-visible { outline: 2px solid var(--accent-h); outline-offset: -2px; }
+    @media (max-width: 767px) {
+      .td-split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .td-side + .td-side { border-left: 0; border-top: 1px solid var(--border); }
     }
-    .diff-row { display: flex; min-width: max-content; width: 100%; }
-    .line-no {
-      min-width: 3rem;
-      color: #4b5563;
-      text-align: right;
-      padding: 0 0.5rem 0 0.75rem;
-      user-select: none;
-      flex-shrink: 0;
+    .td-rows { min-width: max-content; }
+    .td-row { display: flex; min-height: 1.6em; border-left: 3px solid transparent; }
+    .td-row.td-added, .td-row.td-removed, .td-row.td-changed { background: color-mix(in srgb, var(--td-c) 11%, transparent); border-left-color: var(--td-c); }
+    .td-row.td-hit { box-shadow: inset 0 0 0 1px var(--accent); }
+    .td-no { min-width: 3rem; padding: 0 0.5rem 0 0.5rem; text-align: right; color: var(--text-subtle); user-select: none; flex-shrink: 0; }
+    .td-sym { width: 1.25ch; margin-right: 0.375rem; flex-shrink: 0; font-weight: 700; color: var(--td-c, transparent); user-select: none; }
+    .td-txt { flex: 1; white-space: pre; padding-right: 0.75rem; }
+    .td-row.td-same .td-txt { color: var(--text-muted); }
+    .td-row.td-gap { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-subtle) 10%, transparent) 0 4px, transparent 4px 8px); }
+    mark.td-wrem { background: color-mix(in srgb, var(--danger) 38%, transparent); color: inherit; border-radius: 2px; }
+    mark.td-wadd { background: color-mix(in srgb, var(--success) 38%, transparent); color: inherit; border-radius: 2px; }
+    .td-fold {
+      display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 1.6em; padding: 0 0.75rem 0 3.5rem; border: 0;
+      background: color-mix(in srgb, var(--accent) 7%, transparent); color: var(--text-subtle); font: inherit; text-align: left; cursor: pointer;
     }
-    .line-txt {
-      flex: 1;
-      white-space: pre;
-      padding: 0 0.75rem 0 0.25rem;
-    }
-    .line-empty {
-      background: repeating-linear-gradient(
-        135deg,
-        rgba(255,255,255,.025) 0px,
-        rgba(255,255,255,.025) 4px,
-        transparent 4px,
-        transparent 8px
-      );
-    }
+    .td-fold:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+    .td-fold:focus-visible { outline: 2px solid var(--accent-h); outline-offset: -2px; }
+    .td-legend { display: inline-flex; align-items: center; gap: 0.375rem; }
+    .td-sw { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 2px; background: color-mix(in srgb, var(--td-c) 35%, transparent); border-left: 2px solid var(--td-c); }
+    .td-legend b { color: var(--text); font-weight: 600; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Text Diff","url":"https://tools.mazipan.space/text-diff","description":"Compare two plain-text inputs line-by-line with word-level inline highlighting, split view, line numbers, and scroll sync. Runs in your browser — no installs, no tracking.","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"HTML Tools","url":"https://tools.mazipan.space/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"HTML Tools","item":"https://tools.mazipan.space/"},{"@type":"ListItem","position":2,"name":"Text Diff","item":"https://tools.mazipan.space/text-diff"}]}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is this different from JSON Diff?","acceptedAnswer":{"@type":"Answer","text":"JSON Diff understands JSON structure — it compares keys, values, and nested objects semantically. Text Diff is format-agnostic: it diffs any two plain-text files line by line, so it works on code, prose, config files, or anything else."}},{"@type":"Question","name":"What does 'Ignore whitespace' do?","acceptedAnswer":{"@type":"Answer","text":"When checked, leading and trailing whitespace on each line is trimmed before comparing. A line that only changed indentation won't show as modified."}},{"@type":"Question","name":"What does 'Show unchanged lines' do?","acceptedAnswer":{"@type":"Answer","text":"By default only changed lines are shown (like git diff --unified=0). Enabling this option also renders unchanged context lines between hunks so you can see where each change sits."}},{"@type":"Question","name":"What format does 'Copy diff' produce?","acceptedAnswer":{"@type":"Answer","text":"A plain +/- prefixed text block: lines prefixed with + were added, - were removed, and unchanged context lines (if shown) have no prefix. It's human-readable without any special tooling."}},{"@type":"Question","name":"Does any text leave my browser?","acceptedAnswer":{"@type":"Answer","text":"No. The comparison runs entirely in your browser using a vanilla-JS LCS algorithm — there's no upload, no server, no network request of any kind."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is this different from JSON Diff?","acceptedAnswer":{"@type":"Answer","text":"JSON Diff understands JSON structure — it compares keys, values, and nested objects semantically. Text Diff is format-agnostic: it diffs any two plain-text files line by line, so it works on code, prose, config files, or anything else."}},{"@type":"Question","name":"What does 'Ignore whitespace' do?","acceptedAnswer":{"@type":"Answer","text":"When checked, leading and trailing whitespace on each line is trimmed before comparing. A line that only changed indentation won't show as modified."}},{"@type":"Question","name":"What does 'Show unchanged lines' do?","acceptedAnswer":{"@type":"Answer","text":"By default only changed lines are shown (like git diff --unified=0). Enabling this option also renders unchanged context lines between hunks so you can see where each change sits."}},{"@type":"Question","name":"What format does 'Copy as +/- lines' produce?","acceptedAnswer":{"@type":"Answer","text":"A plain +/- prefixed text block: lines prefixed with + were added, - were removed, and unchanged context lines (if shown) have no prefix. It's human-readable without any special tooling."}},{"@type":"Question","name":"Does any text leave my browser?","acceptedAnswer":{"@type":"Answer","text":"No. The comparison runs entirely in your browser using a Myers diff written in plain JavaScript — there's no upload, no server, no network request of any kind."}}]}</script>
   <!-- END:json-ld -->
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
@@ -86,67 +79,102 @@
 
     <header class="mb-7">
       <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-diff"/></svg></span>Text Diff</h1>
-      <p class="mt-1.5 text-sm text-gray-500">Paste two plain-text blocks then compare line-by-line with word-level inline highlighting.</p>
+      <p class="mt-1.5 text-sm text-gray-500">Paste two plain-text blocks and compare them line by line, with word-level highlights on changed lines.</p>
     </header>
 
-    <!-- Inputs -->
-    <div class="flex justify-end mb-2">
-      <button onclick="loadSample()" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
-    </div>
-    <div class="grid grid-cols-2 gap-4 mb-4 max-md:grid-cols-1">
-      <div>
-        <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-2">Original</label>
-        <textarea id="left" placeholder="Paste original text here…" spellcheck="false"
-                  class="w-full h-72 rounded-lg border border-gray-700 bg-gray-900 text-gray-200
-                         font-mono text-[0.8rem] leading-relaxed p-4 resize-y outline-none
-                         focus:border-blue-400 transition-colors"></textarea>
-      </div>
-      <div>
-        <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-2">Modified</label>
-        <textarea id="right" placeholder="Paste modified text here…" spellcheck="false"
-                  class="w-full h-72 rounded-lg border border-gray-700 bg-gray-900 text-gray-200
-                         font-mono text-[0.8rem] leading-relaxed p-4 resize-y outline-none
-                         focus:border-blue-400 transition-colors"></textarea>
-      </div>
+    <div class="toolbar mb-4">
+      <span class="inline-flex items-center gap-1.5">
+        <label class="switch"><input id="opt-ws" type="checkbox"><span>Ignore whitespace</span></label>
+        <span class="tooltip" tabindex="0"><span class="tooltip-trigger" aria-hidden="true">i</span><span class="tooltip-text" role="tooltip">Leading and trailing whitespace on each line is ignored, so a line whose only change is indentation counts as unchanged.</span></span>
+      </span>
+      <label class="switch"><input id="opt-ctx" type="checkbox"><span>Show unchanged lines</span></label>
+      <button id="btn-swap" type="button" class="btn btn-secondary btn-sm ml-auto"><svg class="icon" aria-hidden="true"><use href="#lu-arrow-left-right"/></svg> Swap sides</button>
     </div>
 
-    <!-- Toolbar -->
-    <div class="flex flex-wrap items-center gap-3 mb-6">
-      <button onclick="runCompare()" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#lu-git-compare"/></svg> Compare</button>
-      <button onclick="runReset()" class="btn btn-danger"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
-      <button id="copy-btn" onclick="copyDiff()" class="btn btn-secondary" style="display:none"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy diff</button>
-      <label class="flex items-center gap-2 cursor-pointer select-none text-sm text-gray-400 hover:text-gray-200 transition-colors">
-        <input type="checkbox" id="ignore-ws"
-               class="w-4 h-4 rounded border-gray-600 bg-gray-800 accent-blue-400 cursor-pointer">
-        Ignore whitespace
-      </label>
-    </div>
-
-    <!-- Diff output -->
-    <div id="diff-output" style="display:none">
-
-      <!-- Summary badges -->
-      <div id="diff-summary" class="flex flex-wrap items-center gap-2 mb-4"></div>
-
-      <!-- Split view -->
-      <div class="flex items-center justify-between mb-2">
-        <div class="grid grid-cols-2 gap-4 flex-1 max-md:grid-cols-1">
-          <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Original</label>
-          <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Modified</label>
+    <div class="layout-split mb-6" style="--editor-h: 18rem">
+      <section id="left-editor" class="editor">
+        <div class="editor-bar">
+          <label for="left" class="pane-title">Original</label>
+          <div class="pane-actions">
+            <button id="btn-sample" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
+            <button id="left-open" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-folder-open"/></svg> Open</button>
+            <input id="left-file" type="file" accept=".txt,.text,.md,.markdown,.log,.csv,.tsv,.json,.yaml,.yml,.toml,.ini,.env,.xml,.html,.htm,.css,.js,.mjs,.ts,.tsx,.jsx,.py,.rb,.go,.rs,.java,.c,.h,.cpp,.sh,.sql,.diff,.patch,text/*,application/json,application/xml" class="sr-only" tabindex="-1">
+            <button id="left-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear original" title="Clear original"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+          </div>
         </div>
-        <label class="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-200 cursor-pointer select-none ml-4">
-          <input type="checkbox" id="lock-scroll" checked
-                 class="w-3.5 h-3.5 accent-blue-400 cursor-pointer">
-          Lock scroll
-        </label>
-      </div>
-      <div class="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-        <div id="left-panel" class="split-panel"></div>
-        <div id="right-panel" class="split-panel"></div>
-      </div>
+        <div class="editor-body">
+          <textarea id="left" class="textarea textarea-code" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste the original text or drop a file…"></textarea>
+        </div>
+        <div class="editor-foot">
+          <span id="left-meta" class="editor-foot-group" aria-live="polite">Ln 1, Col 1</span>
+        </div>
+      </section>
 
+      <section id="right-editor" class="editor">
+        <div class="editor-bar">
+          <label for="right" class="pane-title">Modified</label>
+          <div class="pane-actions">
+            <button id="right-open" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-folder-open"/></svg> Open</button>
+            <input id="right-file" type="file" accept=".txt,.text,.md,.markdown,.log,.csv,.tsv,.json,.yaml,.yml,.toml,.ini,.env,.xml,.html,.htm,.css,.js,.mjs,.ts,.tsx,.jsx,.py,.rb,.go,.rs,.java,.c,.h,.cpp,.sh,.sql,.diff,.patch,text/*,application/json,application/xml" class="sr-only" tabindex="-1">
+            <button id="right-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear modified" title="Clear modified"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <textarea id="right" class="textarea textarea-code" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste the modified text or drop a file…"></textarea>
+        </div>
+        <div class="editor-foot">
+          <span id="right-meta" class="editor-foot-group" aria-live="polite">Ln 1, Col 1</span>
+        </div>
+      </section>
     </div>
 
+    <section id="out-editor" class="editor">
+      <div class="editor-bar">
+        <h2 class="pane-title">Differences</h2>
+        <div id="out-actions" class="pane-actions hidden">
+          <button id="btn-prev" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Previous change" title="Previous change (Shift+F7)"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up"/></svg></button>
+          <button id="btn-next" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Next change" title="Next change (F7)"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-down"/></svg></button>
+          <label class="switch"><input id="opt-lock" type="checkbox" checked><span>Lock scroll</span></label>
+          <button id="btn-copy" type="button" class="btn btn-secondary btn-sm" title="Copy as +/- lines"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+          <button id="btn-download" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> .diff</button>
+        </div>
+      </div>
+
+      <div class="editor-body" style="--editor-h: 26rem">
+        <div id="empty" class="empty-state">
+          <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-diff"/></svg>
+          <p id="empty-title" class="empty-state-title">Nothing to compare yet</p>
+          <p id="empty-hint" class="empty-state-hint">Paste the original text on the left and the modified version on the right, open or drop files, or start from a sample. The diff updates as you type and never leaves your browser.</p>
+          <div class="empty-state-actions">
+            <button id="btn-sample-2" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+          </div>
+        </div>
+
+        <div id="same" class="empty-state td-same hidden" role="status">
+          <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-circle-check"/></svg>
+          <p class="empty-state-title">No differences</p>
+          <p id="same-hint" class="empty-state-hint">Both texts are identical.</p>
+        </div>
+
+        <div id="warn" class="warn-bar editor-inset td-warn hidden" role="status"></div>
+
+        <div id="split" class="td-split hidden">
+          <div class="td-side">
+            <div class="td-side-title" id="left-pane-title">Original</div>
+            <div id="left-pane" class="editor-scroll td-pane" role="region" aria-labelledby="left-pane-title" tabindex="0"></div>
+          </div>
+          <div class="td-side">
+            <div class="td-side-title" id="right-pane-title">Modified</div>
+            <div id="right-pane" class="editor-scroll td-pane" role="region" aria-labelledby="right-pane-title" tabindex="0"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-foot">
+        <span id="summary" class="editor-foot-group" aria-live="polite"></span>
+        <span id="out-meta" class="editor-foot-group stats"></span>
+      </div>
+    </section>
   </main>
 
   <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
@@ -158,11 +186,10 @@
       <div>
         <h2 class="text-xl font-bold text-white mb-4">How to use</h2>
         <ol class="text-gray-400 leading-relaxed space-y-2 list-decimal list-inside">
-          <li>Paste the original text in the left panel.</li>
-          <li>Paste the updated version in the right panel.</li>
-          <li>Click <strong class="text-gray-300">🆚 Compare</strong> to run the diff.</li>
-          <li>Toggle <strong class="text-gray-300">Show unchanged lines</strong> to add context around each hunk.</li>
-          <li>Use <strong class="text-gray-300">📋 Copy diff</strong> to copy a <code class="text-gray-300">+/-</code> formatted summary.</li>
+          <li>Paste, open or drop the original text in the left pane (drop two files to fill both sides).</li>
+          <li>Paste the updated version in the right pane — the diff updates as you type.</li>
+          <li>Turn on <strong class="text-gray-300">Show unchanged lines</strong> for full context, or click a folded <em>unchanged lines</em> row to open just that part.</li>
+          <li>Jump between changes with the arrow buttons (or <kbd class="kbd">F7</kbd> / <kbd class="kbd">Shift+F7</kbd>), then <strong class="text-gray-300">Copy</strong> or download a <code class="text-gray-300">+/-</code> formatted summary.</li>
         </ol>
       </div>
       <div>
@@ -177,9 +204,9 @@
       <div>
         <h2 class="text-xl font-bold text-white mb-4">Tips</h2>
         <ul class="text-gray-400 leading-relaxed space-y-2 list-disc list-inside">
-          <li>Tick <strong class="text-gray-300">Ignore whitespace</strong> when only indentation changed and you care about content only.</li>
+          <li>Turn on <strong class="text-gray-300">Ignore whitespace</strong> when only indentation changed and you care about content only.</li>
           <li>Amber lines are <em>changed</em> — the specific words that differ are highlighted brighter within the line.</li>
-          <li>Scroll either panel; the other follows when <strong class="text-gray-300">Lock scroll</strong> is checked.</li>
+          <li>Scroll either side; the other follows while <strong class="text-gray-300">Lock scroll</strong> is on. Windows (CRLF) and Unix (LF) line endings compare as equal.</li>
         </ul>
       </div>
     </div>
@@ -202,12 +229,12 @@
         <div class="disclosure-content"><div class="disclosure-body">By default only changed lines are shown (like git diff --unified=0). Enabling this option also renders unchanged context lines between hunks so you can see where each change sits.</div></div>
       </details>
       <details class="disclosure">
-        <summary>What format does 'Copy diff' produce?</summary>
+        <summary>What format does 'Copy as +/- lines' produce?</summary>
         <div class="disclosure-content"><div class="disclosure-body">A plain +/- prefixed text block: lines prefixed with + were added, - were removed, and unchanged context lines (if shown) have no prefix. It's human-readable without any special tooling.</div></div>
       </details>
       <details class="disclosure">
         <summary>Does any text leave my browser?</summary>
-        <div class="disclosure-content"><div class="disclosure-body">No. The comparison runs entirely in your browser using a vanilla-JS LCS algorithm — there's no upload, no server, no network request of any kind.</div></div>
+        <div class="disclosure-content"><div class="disclosure-body">No. The comparison runs entirely in your browser using a Myers diff written in plain JavaScript — there's no upload, no server, no network request of any kind.</div></div>
       </details>
     </div>
   </section>
@@ -358,168 +385,17 @@
 
   <include src="_partials/footer-script.html"></include>
   <script>
-    const leftEl        = document.getElementById('left');
-    const rightEl       = document.getElementById('right');
-    const diffOutput    = document.getElementById('diff-output');
-    const diffSummary   = document.getElementById('diff-summary');
-    const leftPanel     = document.getElementById('left-panel');
-    const rightPanel    = document.getElementById('right-panel');
-    const copyBtn       = document.getElementById('copy-btn');
-    const ignoreWsCb    = document.getElementById('ignore-ws');
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
 
-    let lastRows = null;
-    let isSyncing = false;
-
-    // ── Scroll sync ────────────────────────────────────────────────
-    function setupScrollSync() {
-      function sync(src, tgt) {
-        src.addEventListener('scroll', () => {
-          if (!document.getElementById('lock-scroll').checked || isSyncing) return;
-          isSyncing = true;
-          tgt.scrollTop  = src.scrollTop;
-          tgt.scrollLeft = src.scrollLeft;
-          requestAnimationFrame(() => { isSyncing = false; });
-        });
-      }
-      sync(leftPanel, rightPanel);
-      sync(rightPanel, leftPanel);
-    }
-    setupScrollSync();
-
-    // ── Helpers ────────────────────────────────────────────────────
-    function escHtml(s) {
-      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    }
-
-    // ── LCS-based line diff ────────────────────────────────────────
-    function computeLineDiff(aLines, bLines, ignoreWS) {
-      const norm = s => ignoreWS ? s.trim() : s;
-      const A = aLines.map(norm), B = bLines.map(norm);
-      const m = A.length, n = B.length;
-
-      const dp = Array.from({length: m+1}, () => new Int32Array(n+1));
-      for (let i = m-1; i >= 0; i--)
-        for (let j = n-1; j >= 0; j--)
-          dp[i][j] = A[i] === B[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
-
-      const ops = [];
-      let i = 0, j = 0;
-      while (i < m || j < n) {
-        if (i < m && j < n && A[i] === B[j]) {
-          ops.push({op:'eq', ai:i, bi:j}); i++; j++;
-        } else if (j < n && (i >= m || dp[i][j+1] >= dp[i+1][j])) {
-          ops.push({op:'ins', bi:j}); j++;
-        } else {
-          ops.push({op:'del', ai:i}); i++;
-        }
-      }
-
-      // Group consecutive del/ins — pair them as 'changed', remainder as pure add/remove
-      const rows = [];
-      let k = 0;
-      while (k < ops.length) {
-        const op = ops[k];
-        if (op.op === 'eq') {
-          rows.push({type:'unchanged', leftLine:aLines[op.ai], rightLine:bLines[op.bi], leftNo:op.ai+1, rightNo:op.bi+1});
-          k++;
-        } else {
-          const dels = [], inss = [];
-          while (k < ops.length && ops[k].op !== 'eq') {
-            (ops[k].op === 'del' ? dels : inss).push(ops[k]); k++;
-          }
-          const paired = Math.min(dels.length, inss.length);
-          for (let p = 0; p < paired; p++)
-            rows.push({type:'changed', leftLine:aLines[dels[p].ai], rightLine:bLines[inss[p].bi], leftNo:dels[p].ai+1, rightNo:inss[p].bi+1});
-          for (let p = paired; p < dels.length; p++)
-            rows.push({type:'removed', leftLine:aLines[dels[p].ai], rightLine:null, leftNo:dels[p].ai+1, rightNo:null});
-          for (let p = paired; p < inss.length; p++)
-            rows.push({type:'added', leftLine:null, rightLine:bLines[inss[p].bi], leftNo:null, rightNo:inss[p].bi+1});
-        }
-      }
-      return rows;
-    }
-
-    // ── Word-level diff for changed line pairs ─────────────────────
-    function wordDiff(aText, bText) {
-      const tokA = aText.match(/\S+|\s+/g) || [];
-      const tokB = bText.match(/\S+|\s+/g) || [];
-      const m = tokA.length, n = tokB.length;
-      const dp = Array.from({length: m+1}, () => new Int32Array(n+1));
-      for (let i = m-1; i >= 0; i--)
-        for (let j = n-1; j >= 0; j--)
-          dp[i][j] = tokA[i] === tokB[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
-
-      let lHtml = '', rHtml = '', i = 0, j = 0;
-      while (i < m || j < n) {
-        if (i < m && j < n && tokA[i] === tokB[j]) {
-          lHtml += escHtml(tokA[i]); rHtml += escHtml(tokB[j]); i++; j++;
-        } else if (j < n && (i >= m || dp[i][j+1] >= dp[i+1][j])) {
-          rHtml += `<mark class="wd-add">${escHtml(tokB[j])}</mark>`; j++;
-        } else {
-          lHtml += `<mark class="wd-rem">${escHtml(tokA[i])}</mark>`; i++;
-        }
-      }
-      return {lHtml, rHtml};
-    }
-
-    // ── Render split panels ────────────────────────────────────────
-    function renderPanels(rows) {
-      let lHtml = '', rHtml = '';
-
-      for (const row of rows) {
-
-        const isLeft  = row.type !== 'added';
-        const isRight = row.type !== 'removed';
-        const cls = row.type === 'unchanged' ? '' : `diff-${row.type}`;
-
-        let lTxt, rTxt;
-        if (row.type === 'unchanged') {
-          const esc = escHtml(row.leftLine);
-          lTxt = `<span class="text-gray-600">${esc}</span>`;
-          rTxt = `<span class="text-gray-600">${escHtml(row.rightLine)}</span>`;
-        } else if (row.type === 'changed') {
-          const {lHtml: lw, rHtml: rw} = wordDiff(row.leftLine, row.rightLine);
-          lTxt = lw; rTxt = rw;
-        } else {
-          lTxt = isLeft  ? escHtml(row.leftLine)  : '';
-          rTxt = isRight ? escHtml(row.rightLine) : '';
-        }
-
-        lHtml += `<div class="diff-row${isLeft && cls ? ' '+cls : ''}${!isLeft ? ' line-empty' : ''}">`
-          + `<span class="line-no">${row.leftNo ?? ''}</span>`
-          + `<span class="line-txt">${lTxt}</span></div>`;
-
-        rHtml += `<div class="diff-row${isRight && cls ? ' '+cls : ''}${!isRight ? ' line-empty' : ''}">`
-          + `<span class="line-no">${row.rightNo ?? ''}</span>`
-          + `<span class="line-txt">${rTxt}</span></div>`;
-      }
-
-      leftPanel.innerHTML  = lHtml || '<div class="p-4 text-gray-600 text-sm">No changes to show.</div>';
-      rightPanel.innerHTML = rHtml || '<div class="p-4 text-gray-600 text-sm">No changes to show.</div>';
-    }
-
-    // ── Summary badges ─────────────────────────────────────────────
-    function renderSummary(rows) {
-      let added = 0, removed = 0, changed = 0;
-      for (const r of rows) {
-        if (r.type === 'added')   added++;
-        else if (r.type === 'removed') removed++;
-        else if (r.type === 'changed') changed++;
-      }
-      const badge = (cls, label) =>
-        `<span class="badge-${cls} text-xs font-semibold px-2.5 py-1 rounded-full">${label}</span>`;
-      diffSummary.innerHTML = added === 0 && removed === 0 && changed === 0
-        ? '<span class="text-xs text-gray-500">No differences found.</span>'
-        : [
-            added   ? badge('added',   `+${added} added`)     : '',
-            removed ? badge('removed', `-${removed} removed`)  : '',
-            changed ? badge('changed', `~${changed} changed`)  : '',
-          ].join('');
-    }
-
-    // ── Actions ────────────────────────────────────────────────────
-    function loadSample() {
-      leftEl.value = `The quick brown fox jumps over the lazy dog.
+    // ── 1. Constants & defaults ─────────────────────────────────
+    const PREFS_KEY = 'text-diff:prefs';
+    const DEFAULTS = { ws: false, ctx: false, lock: true };
+    const MAX_D = 3000;          // edit-distance cap for the line diff (keeps memory bounded)
+    const MAX_WORD_D = 400;      // same for the word diff inside a changed line
+    const SIDES = ['left', 'right'];
+    const SAMPLE_LEFT = `The quick brown fox jumps over the lazy dog.
 A journey of a thousand miles begins with a single step.
 All that glitters is not gold.
 To be or not to be, that is the question.
@@ -531,7 +407,7 @@ It always seems impossible until it is done.
 
 The best time to plant a tree was twenty years ago.
 The second best time is now.`;
-      rightEl.value = `The quick brown fox jumps over the lazy dog.
+    const SAMPLE_RIGHT = `The quick brown fox jumps over the lazy dog.
 A journey of a thousand miles begins with a single step.
 All that glitters is not gold.
 To be or not to be, that is the answer.
@@ -544,61 +420,457 @@ It always seems impossible until it is done.
 The best time to plant a tree was twenty years ago.
 The second best time is today.
 Small steps every day lead to big results.`;
+
+    // ── 2. State ────────────────────────────────────────────────
+    const state = {
+      ...DEFAULTS,
+      ...loadPrefs(),
+      stem: { left: '', right: '' },   // file names, for the download
+      eol: { left: '', right: '' },    // line endings of loaded files
+      result: null,                    // { rows, counts, notes, aLines, bLines }
+      open: new Set(),                 // unchanged runs the user unfolded (by first row index)
+      hunk: -1,                        // index into the hunk list for prev / next
+    };
+
+    // ── 3. Elements ─────────────────────────────────────────────
+    const side = {};
+    for (const s of SIDES) {
+      side[s] = { input: $(s), file: $(`${s}-file`), editor: $(`${s}-editor`), meta: $(`${s}-meta`), clear: $(`${s}-clear`), pane: $(`${s}-pane`) };
+    }
+    const els = {
+      ws: $('opt-ws'), ctx: $('opt-ctx'), lock: $('opt-lock'),
+      outActions: $('out-actions'), copy: $('btn-copy'), download: $('btn-download'),
+      empty: $('empty'), emptyTitle: $('empty-title'), emptyHint: $('empty-hint'),
+      same: $('same'), sameHint: $('same-hint'), warn: $('warn'), split: $('split'),
+      summary: $('summary'), outMeta: $('out-meta'),
+    };
+
+    // ── 4. Pure logic ───────────────────────────────────────────
+    function loadPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        return p && typeof p === 'object' ? p : {};
+      } catch { return {}; }
+    }
+    function savePrefs() {
+      const { ws, ctx, lock } = state;
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify({ ws, ctx, lock })); } catch {}
     }
 
-    function runCompare() {
-      const a = leftEl.value;
-      const b = rightEl.value;
-      if (!a && !b) return;
-
-      const aLines = a.split('\n');
-      const bLines = b.split('\n');
-      const ignoreWS = ignoreWsCb.checked;
-
-      lastRows = computeLineDiff(aLines, bLines, ignoreWS);
-
-      renderSummary(lastRows);
-      renderPanels(lastRows);
-      diffOutput.style.display = '';
-      copyBtn.style.display = '';
-
-      leftPanel.scrollTop = 0;
-      rightPanel.scrollTop = 0;
-    }
-
-    function runReset() {
-      leftEl.value = '';
-      rightEl.value = '';
-      diffOutput.style.display = 'none';
-      copyBtn.style.display = 'none';
-      lastRows = null;
-    }
-
-    async function copyDiff() {
-      if (!lastRows) return;
-      const lines = [];
-      for (const row of lastRows) {
-        if (row.type === 'unchanged') {
-          lines.push(' ' + row.leftLine);
-        } else if (row.type === 'removed') {
-          lines.push('-' + row.leftLine);
-        } else if (row.type === 'added') {
-          lines.push('+' + row.rightLine);
-        } else {
-          lines.push('-' + row.leftLine);
-          lines.push('+' + row.rightLine);
+    // Myers O(ND) diff over two integer arrays. Returns a list of
+    // { op: 'eq' | 'del' | 'ins', ai, bi } or null when the edit distance
+    // exceeds maxD (the trace grows with D², so it is capped).
+    function myers(a, b, maxD) {
+      const n = a.length, m = b.length, max = n + m, O = max + 1;
+      const V = new Int32Array(2 * max + 3);
+      const trace = [];
+      for (let d = 0; d <= max; d++) {
+        if (d > maxD) return null;
+        trace.push(V.slice(O - d, O + d + 1));
+        for (let k = -d; k <= d; k += 2) {
+          let x = k === -d || (k !== d && V[O + k - 1] < V[O + k + 1]) ? V[O + k + 1] : V[O + k - 1] + 1;
+          let y = x - k;
+          while (x < n && y < m && a[x] === b[y]) { x++; y++; }
+          V[O + k] = x;
+          if (x >= n && y >= m) return backtrack(trace, n, m);
         }
       }
-      try {
-        await navigator.clipboard.writeText(lines.join('\n'));
-        const orig = copyBtn.innerHTML;
-        copyBtn.textContent = '✅ Copied!';
-        setTimeout(() => { copyBtn.innerHTML = orig; }, 1500);
-      } catch {
-        /* clipboard not available */
+      return [];
+    }
+    function backtrack(trace, n, m) {
+      const ops = [];
+      let x = n, y = m;
+      for (let d = trace.length - 1; d >= 0; d--) {
+        const t = trace[d];
+        const k = x - y;
+        const pk = k === -d || (k !== d && t[k - 1 + d] < t[k + 1 + d]) ? k + 1 : k - 1;
+        const px = d === 0 ? 0 : t[pk + d];
+        const py = px - pk;
+        while (x > px && y > py) { x--; y--; ops.push({ op: 'eq', ai: x, bi: y }); }
+        if (d > 0) {
+          if (x === px) ops.push({ op: 'ins', bi: py });
+          else ops.push({ op: 'del', ai: px });
+        }
+        x = px; y = py;
+      }
+      return ops.reverse();
+    }
+
+    // Line diff: trim the common head/tail, intern lines as ints, Myers on
+    // the middle. Runs of deletions + insertions are paired as "changed".
+    function diffLines(aLines, bLines, ignoreWs) {
+      const norm = ignoreWs ? (s) => s.trim() : (s) => s;
+      const ids = new Map();
+      const id = (s) => { const k = norm(s); let v = ids.get(k); if (v === undefined) { v = ids.size; ids.set(k, v); } return v; };
+      const A = aLines.map(id), B = bLines.map(id);
+      let head = 0;
+      while (head < A.length && head < B.length && A[head] === B[head]) head++;
+      let tail = 0;
+      while (tail < A.length - head && tail < B.length - head && A[A.length - 1 - tail] === B[B.length - 1 - tail]) tail++;
+      const midA = A.slice(head, A.length - tail), midB = B.slice(head, B.length - tail);
+      let mid = myers(midA, midB, MAX_D);
+      const capped = !mid;
+      if (!mid) mid = [...midA.map((_, i) => ({ op: 'del', ai: i })), ...midB.map((_, j) => ({ op: 'ins', bi: j }))];
+      const ops = [];
+      for (let i = 0; i < head; i++) ops.push({ op: 'eq', ai: i, bi: i });
+      for (const o of mid) ops.push({ op: o.op, ai: o.ai === undefined ? undefined : o.ai + head, bi: o.bi === undefined ? undefined : o.bi + head });
+      for (let t = tail; t > 0; t--) ops.push({ op: 'eq', ai: A.length - t, bi: B.length - t });
+
+      const rows = [];
+      let k = 0;
+      while (k < ops.length) {
+        const op = ops[k];
+        if (op.op === 'eq') {
+          rows.push({ type: 'unchanged', l: aLines[op.ai], r: bLines[op.bi], ln: op.ai + 1, rn: op.bi + 1 });
+          k++;
+          continue;
+        }
+        const dels = [], inss = [];
+        while (k < ops.length && ops[k].op !== 'eq') { (ops[k].op === 'del' ? dels : inss).push(ops[k]); k++; }
+        const paired = Math.min(dels.length, inss.length);
+        for (let p = 0; p < paired; p++) rows.push({ type: 'changed', l: aLines[dels[p].ai], r: bLines[inss[p].bi], ln: dels[p].ai + 1, rn: inss[p].bi + 1 });
+        for (let p = paired; p < dels.length; p++) rows.push({ type: 'removed', l: aLines[dels[p].ai], r: null, ln: dels[p].ai + 1, rn: null });
+        for (let p = paired; p < inss.length; p++) rows.push({ type: 'added', l: null, r: bLines[inss[p].bi], ln: null, rn: inss[p].bi + 1 });
+      }
+      return { rows, capped };
+    }
+
+    // Word diff for a changed pair: returns HTML for both sides with the
+    // differing tokens wrapped in <mark>. Everything is escaped first.
+    function wordDiff(a, b) {
+      const ta = a.match(/\S+|\s+/g) || [], tb = b.match(/\S+|\s+/g) || [];
+      const ids = new Map();
+      const id = (s) => { let v = ids.get(s); if (v === undefined) { v = ids.size; ids.set(s, v); } return v; };
+      const ops = myers(ta.map(id), tb.map(id), MAX_WORD_D);
+      if (!ops) return { l: `<mark class="td-wrem">${esc(a)}</mark>`, r: `<mark class="td-wadd">${esc(b)}</mark>` };
+      let l = '', r = '';
+      for (const o of ops) {
+        if (o.op === 'eq') { l += esc(ta[o.ai]); r += esc(tb[o.bi]); }
+        else if (o.op === 'del') l += `<mark class="td-wrem">${esc(ta[o.ai])}</mark>`;
+        else r += `<mark class="td-wadd">${esc(tb[o.bi])}</mark>`;
+      }
+      return { l: l.replace(/<\/mark><mark class="td-wrem">/g, ''), r: r.replace(/<\/mark><mark class="td-wadd">/g, '') };
+    }
+
+    // Split text into lines, normalising CRLF / CR and dropping one final newline.
+    const eolOf = (text) => (/\r\n/.test(text) ? 'CRLF' : /\r/.test(text) ? 'CR' : /\n/.test(text) ? 'LF' : '');
+    function splitLines(text) {
+      const finalNl = /\r?\n$|\r$/.test(text);
+      const body = text.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+      return { lines: body.length || finalNl ? body.split('\n') : [], finalNl };
+    }
+
+    function compare(a, b, ignoreWs, eol) {
+      const A = splitLines(a), B = splitLines(b);
+      const { rows, capped } = diffLines(A.lines, B.lines, ignoreWs);
+      const counts = { added: 0, removed: 0, changed: 0 };
+      for (const r of rows) if (r.type !== 'unchanged') counts[r.type]++;
+      const notes = [];
+      // Textareas normalise line endings to LF, so the files' own endings are tracked on load.
+      if (eol.left && eol.right && eol.left !== eol.right) notes.push(`Line endings differ (Original file uses ${eol.left}, Modified uses ${eol.right}) — they are ignored in the comparison.`);
+      if (a && b && A.finalNl !== B.finalNl) notes.push(`Only the ${A.finalNl ? 'Original' : 'Modified'} text ends with a newline — that difference is not shown as a line.`);
+      if (capped) notes.push(`The texts differ in more than ${MAX_D.toLocaleString()} places, so the differing middle section is shown as one block of removed and added lines instead of being matched line by line.`);
+      return { rows, counts, notes, aCount: A.lines.length, bCount: B.lines.length };
+    }
+
+    // Rows → what's displayed: with "Show unchanged lines" off, each run of
+    // unchanged lines collapses into one fold row unless the user opened it.
+    function visibleItems(rows, showAll, open) {
+      if (showAll) return rows.map((row, i) => ({ row, i }));
+      const items = [];
+      for (let i = 0; i < rows.length; ) {
+        if (rows[i].type !== 'unchanged') { items.push({ row: rows[i], i }); i++; continue; }
+        let j = i;
+        while (j < rows.length && rows[j].type === 'unchanged') j++;
+        if (open.has(i)) for (let k = i; k < j; k++) items.push({ row: rows[k], i: k });
+        else items.push({ fold: true, start: i, count: j - i });
+        i = j;
+      }
+      return items;
+    }
+
+    function patchText(rows, showAll) {
+      const out = [];
+      for (const r of rows) {
+        if (r.type === 'unchanged') { if (showAll) out.push(` ${r.l}`); }
+        else if (r.type === 'removed') out.push(`-${r.l}`);
+        else if (r.type === 'added') out.push(`+${r.r}`);
+        else out.push(`-${r.l}`, `+${r.r}`);
+      }
+      return out.join('\n');
+    }
+
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function formatBytes(n) {
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} kB`;
+      return `${(n / 1024 / 1024).toFixed(2)} MB`;
+    }
+    const byteLen = (s) => new TextEncoder().encode(s).length;
+    const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
+
+    // ── 5. Render ───────────────────────────────────────────────
+    function show(el, on) { el.classList.toggle('hidden', !on); }
+
+    function renderOptions() {
+      els.ws.checked = !!state.ws;
+      els.ctx.checked = !!state.ctx;
+      els.lock.checked = !!state.lock;
+    }
+
+    function updateMeta(s) {
+      const ta = side[s].input, v = ta.value;
+      const caret = ta.selectionStart ?? 0;
+      const before = v.slice(0, caret);
+      const parts = [`Ln ${before.split('\n').length}, Col ${caret - before.lastIndexOf('\n')}`];
+      if (v) parts.push(plural(v.split('\n').length, 'line'), formatBytes(byteLen(v)));
+      side[s].meta.textContent = parts.join(' · ');
+    }
+
+    function run() {
+      const a = side.left.input.value, b = side.right.input.value;
+      for (const s of SIDES) { show(side[s].clear, side[s].input.value.length > 0); updateMeta(s); }
+      state.open.clear();
+      state.hunk = -1;
+      if (!a || !b) {
+        state.result = null;
+        els.emptyTitle.textContent = a || b ? `Waiting for the ${a ? 'modified' : 'original'} text` : 'Nothing to compare yet';
+        els.emptyHint.textContent = a || b
+          ? `The diff appears as soon as both sides hold text. Paste, open or drop a file into the ${a ? 'Modified' : 'Original'} pane.`
+          : 'Paste the original text on the left and the modified version on the right, open or drop files, or start from a sample. The diff updates as you type and never leaves your browser.';
+        render();
+        return;
+      }
+      state.result = compare(a, b, state.ws, state.eol);
+      render({ scrollTop: true });
+    }
+
+    function render({ scrollTop = false } = {}) {
+      const r = state.result;
+      const changes = r ? r.counts.added + r.counts.removed + r.counts.changed : 0;
+      show(els.empty, !r);
+      show(els.same, !!r && changes === 0);
+      show(els.split, !!r && changes > 0);
+      show(els.outActions, !!r && changes > 0);
+      els.warn.replaceChildren(...(r ? r.notes : []).map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+      show(els.warn, !!r && r.notes.length > 0);
+      if (r && changes === 0) els.sameHint.textContent = state.ws ? 'The texts match once leading and trailing whitespace is ignored.' : 'Both texts are identical, line for line.';
+      renderSummary();
+      if (!r || changes === 0) { side.left.pane.replaceChildren(); side.right.pane.replaceChildren(); return; }
+      renderPanes();
+      if (scrollTop) for (const s of SIDES) { side[s].pane.scrollTop = 0; side[s].pane.scrollLeft = 0; }
+    }
+
+    function renderSummary() {
+      const r = state.result;
+      els.summary.replaceChildren();
+      els.outMeta.textContent = '';
+      if (!r) return;
+      const add = (cls, n, label) => {
+        const s = document.createElement('span');
+        s.className = `td-legend ${cls}`;
+        s.innerHTML = `<span class="td-sw" aria-hidden="true"></span><b></b> ${label}`;
+        s.querySelector('b').textContent = n.toLocaleString();
+        els.summary.append(s);
+      };
+      add('td-added', r.counts.added, 'added');
+      add('td-removed', r.counts.removed, 'removed');
+      add('td-changed', r.counts.changed, 'changed');
+      els.outMeta.textContent = `${plural(r.aCount, 'line')} → ${plural(r.bCount, 'line')}`;
+    }
+
+    function renderPanes() {
+      const r = state.result;
+      const items = visibleItems(r.rows, state.ctx, state.open);
+      let L = '', R = '';
+      const SYM = { added: '+', removed: '−', changed: '~', unchanged: '' };
+      for (const it of items) {
+        if (it.fold) {
+          const label = `⋯ ${plural(it.count, 'unchanged line')}`;
+          const btn = `<button type="button" class="td-fold" data-check-ignore="raw-control" data-fold="${it.start}" aria-label="Show ${plural(it.count, 'unchanged line')}">${label}</button>`;
+          L += btn; R += btn;
+          continue;
+        }
+        const row = it.row;
+        const type = row.type;
+        let lt, rt;
+        if (type === 'changed') { const w = wordDiff(row.l, row.r); lt = w.l; rt = w.r; }
+        else { lt = row.l === null ? '' : esc(row.l); rt = row.r === null ? '' : esc(row.r); }
+        const lCls = type === 'unchanged' ? 'td-same' : type === 'added' ? 'td-gap' : `td-${type}`;
+        const rCls = type === 'unchanged' ? 'td-same' : type === 'removed' ? 'td-gap' : `td-${type}`;
+        const lSym = type === 'added' ? '' : SYM[type], rSym = type === 'removed' ? '' : SYM[type];
+        L += `<div class="td-row ${lCls}" data-i="${it.i}"><span class="td-no">${row.ln ?? ''}</span><span class="td-sym" aria-hidden="true">${lSym}</span><span class="td-txt">${lt}</span></div>`;
+        R += `<div class="td-row ${rCls}" data-i="${it.i}"><span class="td-no">${row.rn ?? ''}</span><span class="td-sym" aria-hidden="true">${rSym}</span><span class="td-txt">${rt}</span></div>`;
+      }
+      side.left.pane.innerHTML = `<div class="td-rows">${L}</div>`;
+      side.right.pane.innerHTML = `<div class="td-rows">${R}</div>`;
+    }
+
+    // Hunks: first row index of every run of changes.
+    function hunkStarts() {
+      const rows = state.result?.rows || [];
+      const out = [];
+      for (let i = 0; i < rows.length; i++) if (rows[i].type !== 'unchanged' && (i === 0 || rows[i - 1].type === 'unchanged')) out.push(i);
+      return out;
+    }
+    function gotoHunk(step) {
+      const hs = hunkStarts();
+      if (!hs.length) return;
+      state.hunk = (state.hunk + step + hs.length) % hs.length;
+      const i = hs[state.hunk];
+      for (const s of SIDES) {
+        const pane = side[s].pane;
+        pane.querySelectorAll('.td-hit').forEach((el) => el.classList.remove('td-hit'));
+        const el = pane.querySelector(`.td-row[data-i="${i}"]`);
+        if (!el) continue;
+        el.classList.add('td-hit');
+        pane.scrollTop = Math.max(0, el.offsetTop - pane.clientHeight / 3);
       }
     }
 
+    // ── 6. Events ───────────────────────────────────────────────
+    let timer;
+    for (const s of SIDES) {
+      const ta = side[s].input;
+      ta.addEventListener('input', () => {
+        if (!ta.value) { state.stem[s] = ''; state.eol[s] = ''; }
+        clearTimeout(timer);
+        timer = setTimeout(run, ta.value.length > 2e5 ? 400 : 200);
+      });
+      ['keyup', 'click', 'select'].forEach((ev) => ta.addEventListener(ev, () => updateMeta(s)));
+      ta.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          document.execCommand('insertText', false, '  ');
+        }
+      });
+      $(`${s}-open`).addEventListener('click', () => side[s].file.click());
+      side[s].file.addEventListener('change', () => { loadFile(s, side[s].file.files[0]); side[s].file.value = ''; });
+      side[s].clear.addEventListener('click', () => { ta.value = ''; state.stem[s] = ''; state.eol[s] = ''; run(); ta.focus(); });
+    }
+
+    async function loadFile(s, f) {
+      if (!f) return;
+      const text = await f.text();
+      side[s].input.value = text;
+      side[s].input.scrollTop = 0;
+      state.stem[s] = f.name.replace(/\.[^.]+$/, '');
+      state.eol[s] = eolOf(text);
+      run();
+    }
+
+    function loadSample() {
+      side.left.input.value = SAMPLE_LEFT;
+      side.right.input.value = SAMPLE_RIGHT;
+      state.stem = { left: '', right: '' };
+      state.eol = { left: '', right: '' };
+      run();
+    }
+    $('btn-sample').addEventListener('click', loadSample);
+    $('btn-sample-2').addEventListener('click', loadSample);
+    $('btn-swap').addEventListener('click', () => {
+      const a = side.left.input.value;
+      side.left.input.value = side.right.input.value;
+      side.right.input.value = a;
+      state.stem = { left: state.stem.right, right: state.stem.left };
+      state.eol = { left: state.eol.right, right: state.eol.left };
+      run();
+    });
+
+    // Drop files anywhere: two files fill both sides; one file goes to the
+    // pane it's dropped on, else to the first empty pane (Original if both are).
+    let dragDepth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    const dropTarget = (e) => {
+      for (const s of SIDES) if (side[s].editor.contains(e.target)) return s;
+      return !side.left.input.value || side.right.input.value ? 'left' : 'right';
+    };
+    const clearDrop = () => SIDES.forEach((s) => side[s].editor.classList.remove('td-drop'));
+    document.addEventListener('dragenter', (e) => { if (hasFiles(e)) dragDepth++; });
+    document.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; clearDrop(); } });
+    document.addEventListener('dragover', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      const t = dropTarget(e);
+      SIDES.forEach((s) => side[s].editor.classList.toggle('td-drop', s === t));
+    });
+    document.addEventListener('drop', async (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      const t = dropTarget(e);
+      clearDrop();
+      const files = [...e.dataTransfer.files];
+      if (files.length >= 2) {
+        for (const [i, s] of SIDES.entries()) {
+          const text = await files[i].text();
+          side[s].input.value = text;
+          state.stem[s] = files[i].name.replace(/\.[^.]+$/, '');
+          state.eol[s] = eolOf(text);
+        }
+        run();
+      } else loadFile(t, files[0]);
+    });
+
+    // Options
+    els.ws.addEventListener('change', () => { state.ws = els.ws.checked; savePrefs(); run(); });
+    els.ctx.addEventListener('change', () => { state.ctx = els.ctx.checked; savePrefs(); state.hunk = -1; render(); });
+    els.lock.addEventListener('change', () => { state.lock = els.lock.checked; savePrefs(); });
+
+    // Fold rows expand on click (in either pane).
+    for (const s of SIDES) {
+      side[s].pane.addEventListener('click', (e) => {
+        const btn = e.target.closest('.td-fold');
+        if (!btn) return;
+        const keepTop = side[s].pane.scrollTop;
+        state.open.add(Number(btn.dataset.fold));
+        renderPanes();
+        for (const t of SIDES) side[t].pane.scrollTop = keepTop;
+      });
+    }
+
+    // Scroll sync between the two panes.
+    let syncing = false;
+    for (const [s, t] of [['left', 'right'], ['right', 'left']]) {
+      side[s].pane.addEventListener('scroll', () => {
+        if (!state.lock || syncing) return;
+        syncing = true;
+        side[t].pane.scrollTop = side[s].pane.scrollTop;
+        side[t].pane.scrollLeft = side[s].pane.scrollLeft;
+        requestAnimationFrame(() => { syncing = false; });
+      });
+    }
+
+    $('btn-prev').addEventListener('click', () => gotoHunk(-1));
+    $('btn-next').addEventListener('click', () => gotoHunk(1));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'F7' && state.result) { e.preventDefault(); gotoHunk(e.shiftKey ? -1 : 1); }
+    });
+
+    // Output actions
+    function flash(btn, text = '✓ Copied!') {
+      const orig = btn.innerHTML;
+      btn.textContent = text;
+      setTimeout(() => { btn.innerHTML = orig; }, 1500);
+    }
+    els.copy.addEventListener('click', async () => {
+      if (!state.result) return;
+      try { await navigator.clipboard.writeText(patchText(state.result.rows, state.ctx)); flash(els.copy); } catch { flash(els.copy, 'Copy failed'); }
+    });
+    els.download.addEventListener('click', () => {
+      if (!state.result) return;
+      const blob = new Blob([`${patchText(state.result.rows, state.ctx)}\n`], { type: 'text/x-diff' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${state.stem.right || state.stem.left || 'text-diff'}.diff`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
+    // ── 7. Init ─────────────────────────────────────────────────
+    renderOptions();
+    run();
+  })();
   </script>
 
 </body>

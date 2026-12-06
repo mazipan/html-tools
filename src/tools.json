@@ -1308,12 +1308,12 @@
           "a": "By default only changed lines are shown (like git diff --unified=0). Enabling this option also renders unchanged context lines between hunks so you can see where each change sits."
         },
         {
-          "q": "What format does 'Copy diff' produce?",
+          "q": "What format does 'Copy as +/- lines' produce?",
           "a": "A plain +/- prefixed text block: lines prefixed with + were added, - were removed, and unchanged context lines (if shown) have no prefix. It's human-readable without any special tooling."
         },
         {
           "q": "Does any text leave my browser?",
-          "a": "No. The comparison runs entirely in your browser using a vanilla-JS LCS algorithm — there's no upload, no server, no network request of any kind."
+          "a": "No. The comparison runs entirely in your browser using a Myers diff written in plain JavaScript — there's no upload, no server, no network request of any kind."
         }
       ],
       "maxWidth": "1200px"
@@ -1398,7 +1398,7 @@
         },
         {
           "q": "Does my Markdown ever leave my browser?",
-          "a": "No. Parsing and rendering happen entirely in your browser using the marked library bundled with the page — no upload, no server, no network request of any kind."
+          "a": "No. Parsing and rendering happen entirely in your browser using the marked library bundled with the page; nothing is uploaded. The one exception is images: if your Markdown links to a remote image, your browser fetches it from that address to show it, as any page would."
         },
         {
           "q": "Can I copy the rendered HTML?",
@@ -1410,7 +1410,7 @@
         },
         {
           "q": "How do I save my Markdown?",
-          "a": "Click '⬇️ Download .md' to save the editor content as a .md file. Your browser handles the download — nothing is sent to a server."
+          "a": "Click 'Download .md' to save the editor content as a .md file (or Download .html in the HTML view). Your browser handles the download — nothing is sent to a server."
         }
       ],
       "maxWidth": "1200px"
