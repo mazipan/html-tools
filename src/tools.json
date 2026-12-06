@@ -394,7 +394,7 @@
         },
         {
           "q": "Are my regex and test text saved anywhere?",
-          "a": "No. The page is a single static HTML file; nothing leaves your browser. We don't even persist to localStorage."
+          "a": "No. Everything runs in your browser and nothing is sent anywhere. Only your mode and flag choices are remembered in localStorage; your pattern and test text are not saved."
         }
       ],
       "maxWidth": "1200px",

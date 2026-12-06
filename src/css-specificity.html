@@ -15,55 +15,35 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Column colours — data colours, not accent states. */
+    /* css-specificity — tool-local pieces. Column colours are data colours (with a light override); everything else is tokens. */
     :root { --sp-a: #f87171; --sp-b: #fbbf24; --sp-c: #34d399; }
     html[data-theme="light"] { --sp-a: #dc2626; --sp-b: #d97706; --sp-c: #059669; }
-
-    .sp-key { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: #9ca3af; }
-    .sp-key::before { content: ''; width: 0.75rem; height: 0.75rem; border-radius: 3px; background: var(--k); }
-    .sp-row {
-      display: grid;
-      grid-template-columns: 3.25rem minmax(0, 1.3fr) minmax(0, 1fr) 7.5rem;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.6rem 0.75rem;
-      border: 1px solid #1f2937;
-      border-radius: 0.6rem;
-    }
-    .sp-row.is-winner { border-color: color-mix(in srgb, var(--accent-h) 70%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
-    .sp-sel { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.82rem; color: #f3f4f6; word-break: break-word; }
-    .sp-notes { font-size: 0.72rem; color: #9ca3af; margin-top: 0.2rem; }
-    .sp-notes .warn { color: #fbbf24; }
-    .sp-bar-track { width: 100%; min-width: 0; }
-    .sp-bar { display: flex; height: 1.5rem; border-radius: 0.35rem; overflow: hidden; min-width: 1.5rem; }
-    .sp-seg {
-      display: flex; align-items: center; justify-content: center;
-      min-width: 1.5rem;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.72rem; font-weight: 700;
-      color: #0b1220;
-    }
+    .sp-key { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: var(--text-muted); }
+    .sp-key::before { content: ''; width: 0.7rem; height: 0.7rem; border-radius: 3px; background: var(--k); }
+    .sp-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+    .sp-list { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.5rem; }
+    .sp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 0.35rem 0.75rem; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+    .sp-row.is-winner { border-color: color-mix(in srgb, var(--accent-h) 70%, transparent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+    .sp-row.is-bad { border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+    .sp-sel { font: 0.8rem/1.45 var(--font-mono); color: var(--text-strong); overflow-wrap: anywhere; }
+    .sp-notes { margin-top: 0.15rem; font-size: 0.7rem; color: var(--text-muted); }
+    .sp-notes .is-warn { color: var(--warn); }
+    .sp-err { margin-top: 0.15rem; font-size: 0.72rem; color: var(--danger); }
+    .sp-tuple { font: 600 0.82rem var(--font-mono); color: var(--text-strong); text-align: right; white-space: nowrap; }
+    .sp-weight { font-size: 0.66rem; color: var(--text-subtle); text-align: right; white-space: nowrap; }
+    .sp-bar-track { grid-column: 2 / -1; min-width: 0; }
+    .sp-bar { display: flex; height: 1.25rem; border-radius: var(--radius-sm); overflow: hidden; min-width: 1.5rem; }
+    .sp-seg { display: flex; align-items: center; justify-content: center; min-width: 1.4rem; font: 700 0.68rem var(--font-mono); color: var(--bg); }
     .sp-seg.a { background: var(--sp-a); }
     .sp-seg.b { background: var(--sp-b); }
     .sp-seg.c { background: var(--sp-c); }
-    html[data-theme="light"] .sp-seg { color: #ffffff; }
-    .sp-zero { font-size: 0.72rem; color: #6b7280; }
-    .sp-tuple { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.85rem; color: #f3f4f6; text-align: right; }
-    .sp-weight { font-size: 0.7rem; color: #6b7280; text-align: right; }
-    .sp-verdict { font-size: 0.9rem; line-height: 1.55; }
-    .sp-verdict strong { color: #fff; }
-    html[data-theme="light"] .sp-key { color: #4b5563; }
-    html[data-theme="light"] .sp-row { border-color: #e5e7eb; }
-    html[data-theme="light"] .sp-sel,
-    html[data-theme="light"] .sp-tuple { color: #111827; }
-    html[data-theme="light"] .sp-notes { color: #4b5563; }
-    html[data-theme="light"] .sp-notes .warn { color: #b45309; }
-    html[data-theme="light"] .sp-verdict strong { color: #111827; }
-
-    @media (max-width: 720px) {
-      .sp-row { grid-template-columns: 3rem minmax(0, 1fr) auto; }
-      .sp-row .sp-bar-track { grid-column: 1 / -1; grid-row: 2; }
-    }
+    .sp-zero { font-size: 0.7rem; color: var(--text-subtle); }
+    .sp-snippet { margin: 0.4rem 0 0; padding: 0.4rem 0.55rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.72rem/1.5 var(--font-mono); white-space: pre; overflow-x: auto; }
+    .sp-verdict { padding: 0.9rem 1.1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; line-height: 1.6; color: var(--text); }
+    .sp-verdict strong { color: var(--text-strong); }
+    .sp-verdict-note { margin-top: 0.4rem; font-size: 0.74rem; color: var(--text-subtle); }
+    .sp-vs-tuple { display: inline-flex; gap: 0.35rem; align-items: center; margin-right: 0.75rem; font: 600 0.8rem var(--font-mono); color: var(--text-strong); }
+    #in-editor.is-drag { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -93,80 +73,140 @@
       <p class="mt-1.5 text-sm text-gray-500">Paste selectors to see their specificity as (ID, class, type) bars, ranked from strongest to weakest.</p>
     </header>
 
-    <!-- Input -->
-    <section aria-labelledby="input-h" class="space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="input-h" class="text-sm font-semibold uppercase tracking-wider text-gray-500"><label for="selectors">Selectors — one per line</label></h2>
-        <div class="flex gap-2">
-          <button type="button" id="load-sample" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
-          <button type="button" id="clear" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+    <!-- Options -->
+    <div class="toolbar mb-4">
+      <div class="field-group">
+        <span id="sort-label" class="field-label">Order</span>
+        <div class="flex gap-1" role="group" aria-labelledby="sort-label">
+          <button type="button" class="pill pill-sm" data-sort="spec" aria-pressed="true">Strongest first</button>
+          <button type="button" class="pill pill-sm" data-sort="input" aria-pressed="false">Input order</button>
         </div>
       </div>
-      <textarea id="selectors" class="textarea input-mono w-full" rows="7" spellcheck="false" autocomplete="off" placeholder="#nav .item > a:hover"></textarea>
-      <div id="limit-warn" class="warn-bar hidden" role="status"></div>
-    </section>
+      <label class="switch"><input id="opt-weight" type="checkbox" checked><span>Show weight</span></label>
+    </div>
 
-    <!-- Results -->
-    <section aria-labelledby="results-h" class="mt-8 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="results-h" class="text-sm font-semibold uppercase tracking-wider text-gray-500">Ranking</h2>
-        <div class="flex flex-wrap gap-4">
-          <span class="sp-key" style="--k: var(--sp-a)">IDs</span>
-          <span class="sp-key" style="--k: var(--sp-b)">Classes, attributes, pseudo-classes</span>
-          <span class="sp-key" style="--k: var(--sp-c)">Types, pseudo-elements</span>
+    <div class="layout-split mb-6" style="--editor-h: 26rem">
+
+      <!-- Input -->
+      <section id="in-editor" class="editor">
+        <div class="editor-bar">
+          <label for="selectors" class="pane-title">Selectors — one per line</label>
+          <div class="pane-actions">
+            <button type="button" id="load-sample" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
+            <button type="button" id="clear" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear selectors" title="Clear selectors"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+          </div>
         </div>
-      </div>
-      <div id="results" class="space-y-2" aria-live="polite"></div>
-      <p id="empty" class="text-sm text-gray-500 hidden">Type a selector above to see its specificity.</p>
-    </section>
+        <div class="editor-body">
+          <textarea id="selectors" class="textarea textarea-code" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="#nav .item > a:hover&#10;.card :is(h2, h3)&#10;…or paste whole rules, or drop a .css file"></textarea>
+        </div>
+        <div class="editor-foot">
+          <span id="in-meta" class="editor-foot-group">Ln 1, Col 1</span>
+          <span id="in-badge" class="badge hidden"></span>
+        </div>
+      </section>
+
+      <!-- Output -->
+      <section class="editor">
+        <div class="editor-bar">
+          <h2 class="pane-title">Ranking</h2>
+          <div id="out-actions" class="pane-actions hidden">
+            <button id="btn-copy" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <div id="empty" class="empty-state">
+            <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-crosshair"/></svg>
+            <p class="empty-state-title">No selectors yet</p>
+            <p class="empty-state-hint">Type one selector per line on the left. A comma-separated list is split into its selectors, and a pasted rule’s <code>{ … }</code> body is ignored.</p>
+            <div class="empty-state-actions">
+              <button id="load-sample-2" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+            </div>
+          </div>
+          <div id="error" class="error-bar editor-inset hidden" role="alert">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p id="error-where" class="font-semibold"></p>
+                <p id="error-msg" class="mt-0.5"></p>
+              </div>
+              <button id="btn-goto" type="button" class="btn btn-secondary btn-xs"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input</button>
+            </div>
+            <pre id="error-snippet" class="sp-snippet"></pre>
+          </div>
+          <div id="limit-warn" class="warn-bar editor-inset hidden" role="status"></div>
+          <div id="results-wrap" class="editor-scroll hidden" tabindex="0" aria-label="Ranking">
+            <div class="sp-legend" aria-hidden="true">
+              <span class="sp-key" style="--k: var(--sp-a)">IDs</span>
+              <span class="sp-key" style="--k: var(--sp-b)">Classes, attributes, pseudo-classes</span>
+              <span class="sp-key" style="--k: var(--sp-c)">Types, pseudo-elements</span>
+            </div>
+            <div id="results" class="sp-list"></div>
+          </div>
+        </div>
+        <div class="editor-foot">
+          <span id="out-meta" class="editor-foot-group stats" aria-live="polite"></span>
+        </div>
+      </section>
+    </div>
 
     <!-- Conflict explainer -->
-    <section aria-labelledby="vs-h" class="mt-10 card space-y-4">
-      <h2 id="vs-h" class="text-lg font-semibold text-white">Which selector wins?</h2>
-      <p class="text-xs text-gray-500 -mt-2">Two selectors that match the same element, with all else equal (same origin, layer and importance).</p>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <label class="block">
-          <span class="block text-xs text-gray-500 mb-1">Selector A</span>
-          <input id="vs-a" class="input input-mono w-full" spellcheck="false" autocomplete="off" value="#sidebar a">
-        </label>
-        <label class="block">
-          <span class="block text-xs text-gray-500 mb-1">Selector B</span>
-          <input id="vs-b" class="input input-mono w-full" spellcheck="false" autocomplete="off" value=".sidebar ul li a:hover">
-        </label>
+    <section aria-labelledby="vs-h" class="mb-6">
+      <div class="pane-head">
+        <h2 id="vs-h" class="pane-title">Which selector wins?</h2>
+        <div class="pane-actions">
+          <button id="vs-swap" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-arrow-left-right"/></svg> Swap</button>
+        </div>
       </div>
-      <div id="vs-out" class="sp-verdict text-gray-300" aria-live="polite"></div>
+      <div class="grid gap-4 sm:grid-cols-2 mb-4">
+        <div class="field">
+          <label class="field-label" for="vs-a">Selector A</label>
+          <input id="vs-a" class="input input-mono" spellcheck="false" autocomplete="off" autocapitalize="off" value="#sidebar a">
+        </div>
+        <div class="field">
+          <label class="field-label" for="vs-b">Selector B</label>
+          <input id="vs-b" class="input input-mono" spellcheck="false" autocomplete="off" autocapitalize="off" value=".sidebar ul li a:hover">
+        </div>
+      </div>
+      <div id="vs-error" class="error-bar hidden" role="alert">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p id="vs-error-where" class="font-semibold"></p>
+            <p id="vs-error-msg" class="mt-0.5"></p>
+          </div>
+          <button id="vs-goto" type="button" class="btn btn-secondary btn-xs"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input</button>
+        </div>
+      </div>
+      <div id="vs-out" class="sp-verdict" aria-live="polite"></div>
+      <p class="field-hint mt-2">Two selectors that match the same element, with all else equal (same origin, layer and importance).</p>
     </section>
 
     <!-- Cheat sheet -->
-    <section class="mt-8">
-      <details class="disclosure">
-        <summary><svg class="icon" aria-hidden="true"><use href="#lu-book-open"/></svg> Cheat sheet — what counts where</summary>
-        <div class="disclosure-content"><div class="disclosure-body">
-          <div class="overflow-x-auto">
-            <table class="cheat-table w-full">
-              <thead><tr><th>Selector</th><th>Counts as</th><th>Example → specificity</th></tr></thead>
-              <tbody>
-                <tr><td>style="…"</td><td>Inline style — beats every selector</td><td>—</td></tr>
-                <tr><td>!important</td><td>Not specificity: important declarations win before specificity is compared</td><td>—</td></tr>
-                <tr><td>#id</td><td>ID column (A)</td><td>#nav → (1,0,0)</td></tr>
-                <tr><td>.class</td><td>Class column (B)</td><td>.btn.primary → (0,2,0)</td></tr>
-                <tr><td>[attr]</td><td>Class column (B)</td><td>[type="text"] → (0,1,0)</td></tr>
-                <tr><td>:pseudo-class</td><td>Class column (B)</td><td>a:hover → (0,1,1)</td></tr>
-                <tr><td>element</td><td>Type column (C)</td><td>ul li → (0,0,2)</td></tr>
-                <tr><td>::pseudo-element</td><td>Type column (C); legacy :before / :after / :first-line / :first-letter too</td><td>p::first-line → (0,0,2)</td></tr>
-                <tr><td>*  &gt;  +  ~  (space)</td><td>Universal selector and combinators add nothing</td><td>* &gt; p → (0,0,1)</td></tr>
-                <tr><td>:is() :not() :has()</td><td>Replaced by the most specific selector in the argument</td><td>:is(.a, #b) → (1,0,0)</td></tr>
-                <tr><td>:where()</td><td>Always zero, whatever is inside</td><td>:where(#a .b) → (0,0,0)</td></tr>
-                <tr><td>:nth-child(… of S)</td><td>One pseudo-class plus the most specific selector in S</td><td>:nth-child(2 of .x) → (0,2,0)</td></tr>
-                <tr><td>:host() ::slotted()</td><td>Pseudo-class / pseudo-element plus their argument</td><td>::slotted(span) → (0,0,2)</td></tr>
-                <tr><td>&amp;</td><td>Nesting selector — takes the parent rule's specificity (counted as 0 here)</td><td>—</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="mt-3 text-xs">Columns are compared left to right: one ID beats any number of classes, so (1,0,0) &gt; (0,15,0). The single-number “weight” shown in results (A×100 + B×10 + C) is only a reading aid.</p>
-        </div></div>
-      </details>
-    </section>
+    <details class="disclosure">
+      <summary><svg class="icon" aria-hidden="true"><use href="#lu-book-open"/></svg> Cheat sheet — what counts where</summary>
+      <div class="disclosure-content"><div class="disclosure-body">
+        <div class="overflow-x-auto">
+          <table class="cheat-table w-full">
+            <thead><tr><th>Selector</th><th>Counts as</th><th>Example → specificity</th></tr></thead>
+            <tbody>
+              <tr><td>style="…"</td><td>Inline style — beats every selector</td><td>—</td></tr>
+              <tr><td>!important</td><td>Not specificity: important declarations win before specificity is compared</td><td>—</td></tr>
+              <tr><td>#id</td><td>ID column (A)</td><td>#nav → (1,0,0)</td></tr>
+              <tr><td>.class</td><td>Class column (B)</td><td>.btn.primary → (0,2,0)</td></tr>
+              <tr><td>[attr]</td><td>Class column (B)</td><td>[type="text"] → (0,1,0)</td></tr>
+              <tr><td>:pseudo-class</td><td>Class column (B)</td><td>a:hover → (0,1,1)</td></tr>
+              <tr><td>element</td><td>Type column (C)</td><td>ul li → (0,0,2)</td></tr>
+              <tr><td>::pseudo-element</td><td>Type column (C); legacy :before / :after / :first-line / :first-letter too</td><td>p::first-line → (0,0,2)</td></tr>
+              <tr><td>*  &gt;  +  ~  (space)</td><td>Universal selector and combinators add nothing</td><td>* &gt; p → (0,0,1)</td></tr>
+              <tr><td>:is() :not() :has()</td><td>Replaced by the most specific selector in the argument</td><td>:is(.a, #b) → (1,0,0)</td></tr>
+              <tr><td>:where()</td><td>Always zero, whatever is inside</td><td>:where(#a .b) → (0,0,0)</td></tr>
+              <tr><td>:nth-child(… of S)</td><td>One pseudo-class plus the most specific selector in S</td><td>:nth-child(2 of .x) → (0,2,0)</td></tr>
+              <tr><td>:host() ::slotted()</td><td>Pseudo-class / pseudo-element plus their argument</td><td>::slotted(span) → (0,0,2)</td></tr>
+              <tr><td>&amp;</td><td>Nesting selector — takes the parent rule's specificity (counted as 0 here)</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-xs">Columns are compared left to right: one ID beats any number of classes, so (1,0,0) &gt; (0,15,0). The single-number “weight” shown in results (A×100 + B×10 + C) is only a reading aid.</p>
+      </div></div>
+    </details>
 
   </main>
 
@@ -340,171 +380,18 @@
   </footer>
 
   <script>
-    // ════════════════════════════════════════════════════════════
-    //  Specificity engine — Selectors Level 4
-    // ════════════════════════════════════════════════════════════
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+
+    // ── 1. Constants & defaults ─────────────────────────────────
+    const PREFS_KEY = 'css-specificity:prefs';
+    const DEFAULTS = { sort: 'spec', weight: true };
+    const MAX = 200;
     const LEGACY_PSEUDO_ELEMENTS = new Set(['before', 'after', 'first-line', 'first-letter']);
     const MATCHES_ANY = new Set(['is', 'not', 'has', 'matches', '-webkit-any', '-moz-any']);
     const FORGIVING = new Set(['is', 'where', 'matches', '-webkit-any', '-moz-any']);
     const NTH_OF = new Set(['nth-child', 'nth-last-child']);
-
-    const cmpSpec = (x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
-    const addSpec = (x, y) => [x[0] + y[0], x[1] + y[1], x[2] + y[2]];
-
-    // Split on top-level commas, respecting (), [] and quoted strings.
-    function splitList(str) {
-      const out = [];
-      let depth = 0, quote = null, start = 0;
-      for (let i = 0; i < str.length; i++) {
-        const ch = str[i];
-        if (ch === '\\') { i++; continue; }
-        if (quote) { if (ch === quote) quote = null; continue; }
-        if (ch === '"' || ch === "'") quote = ch;
-        else if (ch === '(' || ch === '[') depth++;
-        else if (ch === ')' || ch === ']') depth--;
-        else if (ch === ',' && depth === 0) { out.push(str.slice(start, i)); start = i + 1; }
-      }
-      out.push(str.slice(start));
-      return out.map((s) => s.trim());
-    }
-
-    const isIdentChar = (ch) => /[A-Za-z0-9_-]/.test(ch) || ch.charCodeAt(0) >= 0x80;
-
-    // Most specific selector in a list; forgiving lists drop invalid entries.
-    function maxOfList(arg, forgiving) {
-      let best = [0, 0, 0];
-      for (const part of splitList(arg)) {
-        if (!part) { if (forgiving) continue; throw new Error('Empty selector in argument list'); }
-        let s;
-        try { s = specificity(part); } catch (err) { if (forgiving) continue; throw err; }
-        if (cmpSpec(s, best) > 0) best = s;
-      }
-      return best;
-    }
-
-    // Specificity of ONE complex selector → [a, b, c]. Throws on bad syntax.
-    function specificity(sel) {
-      let a = 0, b = 0, c = 0, i = 0;
-      const n = sel.length;
-
-      function ident() {
-        let s = '';
-        while (i < n) {
-          const ch = sel[i];
-          if (ch === '\\') {
-            const hex = /^[0-9a-fA-F]{1,6} ?/.exec(sel.slice(i + 1));
-            if (hex) { s += String.fromCodePoint(parseInt(hex[0], 16) || 0xfffd); i += 1 + hex[0].length; }
-            else if (i + 1 < n) { s += sel[i + 1]; i += 2; }
-            else throw new Error('Dangling escape');
-          } else if (isIdentChar(ch)) { s += ch; i++; }
-          else break;
-        }
-        return s;
-      }
-      function parens() {
-        // sel[i] === '(' — returns inner text, leaves i after ')'
-        let depth = 0, quote = null;
-        const start = i + 1;
-        for (; i < n; i++) {
-          const ch = sel[i];
-          if (ch === '\\') { i++; continue; }
-          if (quote) { if (ch === quote) quote = null; continue; }
-          if (ch === '"' || ch === "'") quote = ch;
-          else if (ch === '(') depth++;
-          else if (ch === ')' && --depth === 0) { i++; return sel.slice(start, i - 1); }
-        }
-        throw new Error('Unclosed "("');
-      }
-      function typeAfterNamespace() {
-        // called with sel[i] just after a single '|'
-        if (sel[i] === '*') { i++; return; }
-        if (!ident()) throw new Error('Expected element name after "|"');
-        c++;
-      }
-
-      while (i < n) {
-        const ch = sel[i];
-        if (/\s/.test(ch) || ch === '>' || ch === '+' || ch === '~') { i++; continue; }
-        if (ch === '|' && sel[i + 1] === '|') { i += 2; continue; } // column combinator
-        if (ch === '#') {
-          i++;
-          if (!ident()) throw new Error('Expected a name after "#"');
-          a++;
-        } else if (ch === '.') {
-          i++;
-          if (!ident()) throw new Error('Expected a name after "."');
-          b++;
-        } else if (ch === '[') {
-          let quote = null;
-          for (i++; i < n; i++) {
-            const x = sel[i];
-            if (x === '\\') { i++; continue; }
-            if (quote) { if (x === quote) quote = null; continue; }
-            if (x === '"' || x === "'") quote = x;
-            else if (x === ']') break;
-          }
-          if (i >= n) throw new Error('Unclosed "["');
-          i++;
-          b++;
-        } else if (ch === '*') {
-          i++;
-          if (sel[i] === '|' && sel[i + 1] !== '|') { i++; typeAfterNamespace(); }
-        } else if (ch === '|') {
-          i++;
-          typeAfterNamespace();
-        } else if (ch === '&') {
-          i++; // nesting selector: parent's specificity, unknown here → 0
-        } else if (ch === ':') {
-          if (sel[i + 1] === ':') {
-            i += 2;
-            const name = ident().toLowerCase();
-            if (!name) throw new Error('Expected a pseudo-element name after "::"');
-            c++;
-            if (sel[i] === '(') {
-              const arg = parens();
-              if (name === 'slotted') { const s = specificity(arg.trim()); a += s[0]; b += s[1]; c += s[2]; }
-            }
-          } else {
-            i++;
-            const name = ident().toLowerCase();
-            if (!name) throw new Error('Expected a pseudo-class name after ":"');
-            if (LEGACY_PSEUDO_ELEMENTS.has(name) && sel[i] !== '(') { c++; continue; }
-            if (sel[i] === '(') {
-              const arg = parens();
-              let add = [0, 0, 0];
-              if (name === 'where') add = [0, 0, 0];
-              else if (MATCHES_ANY.has(name)) {
-                if (!arg.trim() && !FORGIVING.has(name)) throw new Error(`:${name}() needs an argument`);
-                add = maxOfList(arg, FORGIVING.has(name));
-              } else if (NTH_OF.has(name)) {
-                const m = /\bof\b([\s\S]*)$/i.exec(arg);
-                add = addSpec([0, 1, 0], m ? maxOfList(m[1], false) : [0, 0, 0]);
-              } else if (name === 'host' || name === 'host-context') {
-                add = addSpec([0, 1, 0], specificity(arg.trim()));
-              } else add = [0, 1, 0];
-              a += add[0]; b += add[1]; c += add[2];
-            } else b++;
-          }
-        } else if (isIdentChar(ch) || ch === '\\') {
-          if (/[0-9]/.test(ch) || (ch === '-' && /[0-9]/.test(sel[i + 1] || ''))) throw new Error(`Unexpected "${ch}"`);
-          ident();
-          if (sel[i] === '|' && sel[i + 1] !== '|') { i++; typeAfterNamespace(); }
-          else c++;
-        } else {
-          throw new Error(`Unexpected "${ch}"`);
-        }
-      }
-      return [a, b, c];
-    }
-
-    // ════════════════════════════════════════════════════════════
-    //  UI
-    // ════════════════════════════════════════════════════════════
-    const MAX = 20;
-    const $ = (id) => document.getElementById(id);
-    const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
-    const tuple = (s) => `(${s[0]}, ${s[1]}, ${s[2]})`;
-
     const SAMPLE = [
       '*',
       'li',
@@ -519,34 +406,252 @@
       'article:has(> img.cover)',
     ].join('\n');
 
+    function loadPrefs() {
+      try { const p = JSON.parse(localStorage.getItem(PREFS_KEY)); return p && typeof p === 'object' ? p : {}; } catch { return {}; }
+    }
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify({ sort: state.sort, weight: state.weight })); } catch {}
+    }
+
+    // ── 2. State ────────────────────────────────────────────────
+    const state = { ...DEFAULTS, ...loadPrefs(), firstError: null, vsError: null, rows: [] };
+    if (state.sort !== 'spec' && state.sort !== 'input') state.sort = 'spec';
+    state.weight = state.weight !== false;
+
+    // ── 3. Elements ─────────────────────────────────────────────
+    const els = {
+      input: $('selectors'), inEditor: $('in-editor'), inMeta: $('in-meta'), inBadge: $('in-badge'),
+      clear: $('clear'), empty: $('empty'), error: $('error'), errorWhere: $('error-where'), errorMsg: $('error-msg'),
+      errorSnippet: $('error-snippet'), goto: $('btn-goto'), limit: $('limit-warn'), wrap: $('results-wrap'),
+      results: $('results'), outMeta: $('out-meta'), outActions: $('out-actions'), copy: $('btn-copy'),
+      weight: $('opt-weight'), vsA: $('vs-a'), vsB: $('vs-b'), vsOut: $('vs-out'), vsError: $('vs-error'),
+      vsWhere: $('vs-error-where'), vsMsg: $('vs-error-msg'), vsGoto: $('vs-goto'),
+    };
+
+    // ── 4. Pure logic: specificity engine (Selectors Level 4) ───
+    const cmpSpec = (x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+    const addSpec = (x, y) => [x[0] + y[0], x[1] + y[1], x[2] + y[2]];
+    const tuple = (s) => `(${s[0]}, ${s[1]}, ${s[2]})`;
+
+    function fail(msg, pos) { const e = new Error(msg); e.pos = pos; return e; }
+    // Re-throw an error from a nested parse with its position shifted into the outer string.
+    function shift(err, by) { err.pos = (err.pos ?? 0) + by; return err; }
+
+    // Split on top-level commas, respecting (), [] and quoted strings. Keeps each part's offset.
+    function splitListPos(str) {
+      const out = [];
+      let depth = 0, quote = null, start = 0;
+      const push = (end) => {
+        const raw = str.slice(start, end);
+        const lead = raw.length - raw.trimStart().length;
+        out.push({ text: raw.trim(), start: start + lead });
+      };
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === '\\') { i++; continue; }
+        if (quote) { if (ch === quote) quote = null; continue; }
+        if (ch === '"' || ch === "'") quote = ch;
+        else if (ch === '(' || ch === '[') depth++;
+        else if (ch === ')' || ch === ']') depth--;
+        else if (ch === ',' && depth === 0) { push(i); start = i + 1; }
+      }
+      push(str.length);
+      return out;
+    }
+
+    const isIdentChar = (ch) => /[A-Za-z0-9_-]/.test(ch) || ch.charCodeAt(0) >= 0x80;
+
+    // Most specific selector in a list; forgiving lists drop invalid entries.
+    function maxOfList(arg, forgiving, base) {
+      let best = [0, 0, 0];
+      for (const part of splitListPos(arg)) {
+        if (!part.text) { if (forgiving) continue; throw fail('Empty selector in the argument list', base + part.start); }
+        let s;
+        try { s = specificity(part.text); } catch (err) { if (forgiving) continue; throw shift(err, base + part.start); }
+        if (cmpSpec(s, best) > 0) best = s;
+      }
+      return best;
+    }
+
+    // Specificity of ONE complex selector → [a, b, c]. Throws Error with .pos (offset in sel) on bad syntax.
+    function specificity(sel) {
+      let a = 0, b = 0, c = 0, i = 0;
+      const n = sel.length;
+
+      function ident() {
+        let s = '';
+        while (i < n) {
+          const ch = sel[i];
+          if (ch === '\\') {
+            const hex = /^[0-9a-fA-F]{1,6} ?/.exec(sel.slice(i + 1));
+            if (hex) { s += String.fromCodePoint(parseInt(hex[0], 16) || 0xfffd); i += 1 + hex[0].length; }
+            else if (i + 1 < n) { s += sel[i + 1]; i += 2; }
+            else throw fail('Dangling “\\” escape at the end', i);
+          } else if (isIdentChar(ch)) { s += ch; i++; }
+          else break;
+        }
+        return s;
+      }
+      function parens() {
+        // sel[i] === '(' — returns { text, start }, leaves i after ')'
+        let depth = 0, quote = null;
+        const open = i, start = i + 1;
+        for (; i < n; i++) {
+          const ch = sel[i];
+          if (ch === '\\') { i++; continue; }
+          if (quote) { if (ch === quote) quote = null; continue; }
+          if (ch === '"' || ch === "'") quote = ch;
+          else if (ch === '(') depth++;
+          else if (ch === ')' && --depth === 0) { i++; return { text: sel.slice(start, i - 1), start }; }
+        }
+        throw fail('Unclosed “(” — add a matching “)”', open);
+      }
+      function nested(arg) {
+        const lead = arg.text.length - arg.text.trimStart().length;
+        try { return specificity(arg.text.trim()); } catch (err) { throw shift(err, arg.start + lead); }
+      }
+      function typeAfterNamespace() {
+        // called with sel[i] just after a single '|'
+        if (sel[i] === '*') { i++; return; }
+        if (!ident()) throw fail('Expected an element name after “|”', i);
+        c++;
+      }
+
+      while (i < n) {
+        const ch = sel[i];
+        if (/\s/.test(ch) || ch === '>' || ch === '+' || ch === '~') { i++; continue; }
+        if (ch === '|' && sel[i + 1] === '|') { i += 2; continue; } // column combinator
+        if (ch === '#') {
+          i++;
+          if (!ident()) throw fail('Expected a name after “#”', i - 1);
+          a++;
+        } else if (ch === '.') {
+          i++;
+          if (!ident()) throw fail('Expected a class name after “.”', i - 1);
+          b++;
+        } else if (ch === '[') {
+          const open = i;
+          let quote = null;
+          for (i++; i < n; i++) {
+            const x = sel[i];
+            if (x === '\\') { i++; continue; }
+            if (quote) { if (x === quote) quote = null; continue; }
+            if (x === '"' || x === "'") quote = x;
+            else if (x === ']') break;
+          }
+          if (i >= n) throw fail('Unclosed “[” — add a matching “]”', open);
+          i++;
+          b++;
+        } else if (ch === '*') {
+          i++;
+          if (sel[i] === '|' && sel[i + 1] !== '|') { i++; typeAfterNamespace(); }
+        } else if (ch === '|') {
+          i++;
+          typeAfterNamespace();
+        } else if (ch === '&') {
+          i++; // nesting selector: parent's specificity, unknown here → 0
+        } else if (ch === ':') {
+          const at = i;
+          if (sel[i + 1] === ':') {
+            i += 2;
+            const name = ident().toLowerCase();
+            if (!name) throw fail('Expected a pseudo-element name after “::”', at);
+            c++;
+            if (sel[i] === '(') {
+              const arg = parens();
+              if (name === 'slotted') { const s = nested(arg); a += s[0]; b += s[1]; c += s[2]; }
+            }
+          } else {
+            i++;
+            const name = ident().toLowerCase();
+            if (!name) throw fail('Expected a pseudo-class name after “:”', at);
+            if (LEGACY_PSEUDO_ELEMENTS.has(name) && sel[i] !== '(') { c++; continue; }
+            if (sel[i] === '(') {
+              const arg = parens();
+              let add = [0, 1, 0];
+              if (name === 'where') add = [0, 0, 0];
+              else if (MATCHES_ANY.has(name)) {
+                if (!arg.text.trim() && !FORGIVING.has(name)) throw fail(`:${name}() needs at least one selector`, at);
+                add = maxOfList(arg.text, FORGIVING.has(name), arg.start);
+              } else if (NTH_OF.has(name)) {
+                const m = /\bof\b([\s\S]*)$/i.exec(arg.text);
+                add = addSpec([0, 1, 0], m ? maxOfList(m[1], false, arg.start + m.index + 2) : [0, 0, 0]);
+              } else if (name === 'host' || name === 'host-context') {
+                add = addSpec([0, 1, 0], nested(arg));
+              }
+              a += add[0]; b += add[1]; c += add[2];
+            } else b++;
+          }
+        } else if (isIdentChar(ch) || ch === '\\') {
+          if (/[0-9]/.test(ch) || (ch === '-' && /[0-9]/.test(sel[i + 1] || ''))) throw fail(`A name can’t start with “${ch}” — escape it (e.g. “\\${ch.charCodeAt(0).toString(16)} ”)`, i);
+          ident();
+          if (sel[i] === '|' && sel[i + 1] !== '|') { i++; typeAfterNamespace(); }
+          else c++;
+        } else if (ch === ')' || ch === ']') {
+          throw fail(`Unexpected “${ch}” with no opening “${ch === ')' ? '(' : '['}”`, i);
+        } else {
+          throw fail(`Unexpected “${ch}”`, i);
+        }
+      }
+      return [a, b, c];
+    }
+
+    // Self-check: 34 cases run once at load; failures are logged, never shown to users.
+    const SELF_CHECK = [
+      ['*', [0, 0, 0]], ['li', [0, 0, 1]], ['ul li', [0, 0, 2]], ['ul ol + li', [0, 0, 3]],
+      ['.a', [0, 1, 0]], ['#x', [1, 0, 0]], ['#x .a b', [1, 1, 1]], ['a:hover', [0, 1, 1]],
+      ['a::before', [0, 0, 2]], ['a:before', [0, 0, 2]], ['p::first-line', [0, 0, 2]], ['[type="text"]', [0, 1, 0]],
+      ['input[type=email]:focus', [0, 2, 1]], [':is(.a, #b)', [1, 0, 0]], [':where(#a .b)', [0, 0, 0]], [':not(.a, .b.c)', [0, 2, 0]],
+      ['article:has(> img.cover)', [0, 1, 2]], [':nth-child(2 of .x)', [0, 2, 0]], [':nth-child(2n+1)', [0, 1, 0]],
+      [':nth-last-child(odd of #a, .b)', [1, 1, 0]], ['::slotted(span)', [0, 0, 2]], [':host(.dark)', [0, 2, 0]], [':host', [0, 1, 0]],
+      ['ns|a', [0, 0, 1]], ['*|*', [0, 0, 0]], ['.a\\:b', [0, 1, 0]], ['#\\31 23', [1, 0, 0]],
+      ['a:is(.x, :where(#y))', [0, 1, 1]], [':is(.a, 1bad)', [0, 1, 0]], ['& .a', [0, 1, 0]], ['col || td', [0, 0, 2]],
+      ['#', 'error'], ['a[href', 'error'], [':not()', 'error'],
+    ];
+    function selfCheck() {
+      const failed = [];
+      for (const [sel, want] of SELF_CHECK) {
+        let got;
+        try { got = specificity(sel); } catch { got = 'error'; }
+        if (String(got) !== String(want)) failed.push(`${sel}: got ${got}, want ${want}`);
+      }
+      if (failed.length) console.warn(`css-specificity self-check: ${failed.length}/${SELF_CHECK.length} failed\n${failed.join('\n')}`);
+      return { total: SELF_CHECK.length, failed };
+    }
+
     function notesFor(raw) {
       const notes = [];
       if (/:where\(/i.test(raw)) notes.push(':where() adds 0');
       if (/:(is|not|has|matches)\(/i.test(raw)) notes.push(':is() / :not() / :has() take their most specific argument');
       if (/(^|[\s>+~(,])\*(?![|=])/.test(raw)) notes.push('* adds 0');
       if (/(^|[^:]):(before|after|first-line|first-letter)\b/i.test(raw)) notes.push('legacy :pseudo-element counts as a type');
-      if (/&/.test(raw.replace(/\[[^\]]*\]/g, ''))) notes.push('& takes the parent rule\'s specificity (counted as 0)');
+      if (/&/.test(raw.replace(/\[[^\]]*\]/g, ''))) notes.push('& takes the parent rule’s specificity (counted as 0)');
       return notes;
     }
 
+    // Every selector in the textarea, with its absolute offset so errors can point back into the input.
     function analyse(text) {
       const rows = [];
-      let truncated = 0;
+      let truncated = 0, lineStart = 0, lineNo = 0;
       for (const line of text.split('\n')) {
-        let raw = line.trim();
-        if (!raw) continue;
+        lineNo++;
+        const base = lineStart;
+        lineStart += line.length + 1;
+        let body = line;
+        // tolerate pasted "sel { … }" and trailing "!important" without moving offsets
+        const brace = body.indexOf('{');
+        if (brace >= 0) body = body.slice(0, brace);
         let important = false;
-        if (/!\s*important\b/i.test(raw)) { important = true; raw = raw.replace(/!\s*important\b/ig, '').trim(); }
-        raw = raw.replace(/\s*\{[\s\S]*$/, '').trim(); // tolerate pasted "sel { … }"
-        if (!raw) continue;
-        const parts = splitList(raw);
-        for (const sel of parts) {
+        body = body.replace(/!\s*important\b/gi, (m) => { important = true; return ' '.repeat(m.length); });
+        if (/^\s*\}?\s*$/.test(body)) continue;
+        const parts = splitListPos(body);
+        for (const p of parts) {
           if (rows.length >= MAX) { truncated++; continue; }
-          const row = { sel, important, fromList: parts.length > 1, notes: [] };
-          if (!sel) row.error = 'Empty selector in list';
+          const row = { sel: p.text, important, fromList: parts.length > 1, notes: [], line: lineNo, at: base + p.start, idx: rows.length };
+          if (!p.text) { row.error = 'Empty selector in the list — remove the extra comma'; row.errPos = row.at; }
           else {
-            try { row.spec = specificity(sel); row.notes = notesFor(sel); }
-            catch (err) { row.error = err.message; }
+            try { row.spec = specificity(p.text); row.notes = notesFor(p.text); }
+            catch (err) { row.error = err.message; row.errPos = row.at + (err.pos ?? 0); }
           }
           rows.push(row);
         }
@@ -554,46 +659,139 @@
       return { rows, truncated };
     }
 
+    function lineCol(text, pos) {
+      const before = text.slice(0, pos);
+      const line = before.split('\n').length;
+      return { line, col: pos - before.lastIndexOf('\n') };
+    }
+    function snippetAt(text, pos) {
+      const { line, col } = lineCol(text, pos);
+      const src = text.split('\n')[line - 1] || '';
+      const gutter = `${line} | `;
+      return `${gutter}${src}\n${' '.repeat(gutter.length + col - 1)}^`;
+    }
+
+    // ── 5. Render ───────────────────────────────────────────────
+    function h(tag, cls, text) {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text != null) el.textContent = text;
+      return el;
+    }
+
+    function renderRow(r, maxTotal, multi) {
+      const row = h('div', 'sp-row');
+      if (!r.spec) {
+        row.classList.add('is-bad');
+        row.append(h('span', 'badge badge-error', 'Error'));
+        const mid = h('div', 'min-w-0');
+        mid.append(h('div', 'sp-sel', r.sel || '(empty)'));
+        const { line, col } = lineCol(els.input.value, r.errPos);
+        mid.append(h('div', 'sp-err', `Line ${line}, column ${col}: ${r.error}`));
+        row.append(mid);
+        const btn = h('button', 'btn btn-secondary btn-xs', 'Show');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `Show error on line ${line} in input`);
+        btn.addEventListener('click', () => selectInput(els.input, r.errPos, r.errPos + 1));
+        row.append(btn);
+        return row;
+      }
+      const [A, B, C] = r.spec;
+      const total = A + B + C;
+      const winner = multi && r.rank === 1;
+      if (winner) row.classList.add('is-winner');
+      const badge = h('span', `badge ${winner ? 'badge-done' : 'badge-queued'}`, `#${r.rank}`);
+      badge.title = winner ? 'Highest specificity' : `Rank ${r.rank}`;
+      row.append(badge);
+      const mid = h('div', 'min-w-0');
+      mid.append(h('div', 'sp-sel', r.sel));
+      const notes = [...r.notes];
+      if (r.important || notes.length) {
+        const n = h('div', 'sp-notes');
+        if (r.important) n.append(h('span', 'is-warn', '!important is not part of the selector — an important declaration beats any specificity'), notes.length ? ' · ' : '');
+        n.append(notes.join(' · '));
+        mid.append(n);
+      }
+      row.append(mid);
+      const right = h('div');
+      right.append(h('div', 'sp-tuple', tuple(r.spec)));
+      if (state.weight) right.append(h('div', 'sp-weight', `weight ${A * 100 + B * 10 + C}`));
+      row.append(right);
+      const track = h('div', 'sp-bar-track');
+      if (total) {
+        const bar = h('div', 'sp-bar');
+        bar.style.width = `${Math.max(8, (total / maxTotal) * 100)}%`;
+        for (const [k, v, label] of [['a', A, 'ID'], ['b', B, 'class / attribute / pseudo-class'], ['c', C, 'type / pseudo-element']]) {
+          if (!v) continue;
+          const seg = h('span', `sp-seg ${k}`, String(v));
+          seg.style.flexGrow = v;
+          seg.title = `${v} ${label}${v === 1 ? '' : 's'}`;
+          bar.append(seg);
+        }
+        track.append(bar);
+      } else track.append(h('span', 'sp-zero', '0 — no specificity'));
+      row.append(track);
+      return row;
+    }
+
+    function orderedRows() {
+      const rows = state.rows;
+      if (state.sort === 'input') return [...rows];
+      return [...rows].sort((x, y) => {
+        if (!x.spec || !y.spec) return (x.spec ? 1 : 0) - (y.spec ? 1 : 0) || x.idx - y.idx; // errors first
+        return cmpSpec(y.spec, x.spec) || x.idx - y.idx;
+      });
+    }
+
     function renderResults() {
-      $('clear').classList.toggle('hidden', !$('selectors').value);
-      const { rows, truncated } = analyse($('selectors').value);
-      const warn = $('limit-warn');
-      warn.classList.toggle('hidden', !truncated);
-      warn.textContent = truncated ? `Only the first ${MAX} selectors are shown — ${truncated} more ignored.` : '';
-      $('empty').classList.toggle('hidden', rows.length > 0);
+      const text = els.input.value;
+      els.clear.classList.toggle('hidden', !text);
+      const { rows, truncated } = analyse(text);
+      state.rows = rows;
+      els.limit.classList.toggle('hidden', !truncated);
+      els.limit.textContent = truncated ? `Only the first ${MAX} selectors are ranked — ${truncated} more ignored.` : '';
 
       const valid = rows.filter((r) => r.spec);
-      const maxTotal = Math.max(1, ...valid.map((r) => r.spec[0] + r.spec[1] + r.spec[2]));
+      const bad = rows.filter((r) => !r.spec);
       for (const r of valid) r.rank = 1 + valid.filter((o) => cmpSpec(o.spec, r.spec) > 0).length;
-      const order = [...rows].sort((x, y) => {
-        if (!x.spec || !y.spec) return (x.spec ? -1 : 0) + (y.spec ? 1 : 0);
-        return cmpSpec(y.spec, x.spec);
-      });
-      const multi = valid.length > 1;
+      const maxTotal = Math.max(1, ...valid.map((r) => r.spec[0] + r.spec[1] + r.spec[2]));
 
-      $('results').innerHTML = order.map((r) => {
-        if (!r.spec) {
-          return `<div class="sp-row"><span class="badge badge-error">Error</span>
-            <div class="min-w-0"><div class="sp-sel">${esc(r.sel || '(empty)')}</div><div class="sp-notes warn">${esc(r.error)}</div></div>
-            <div class="sp-bar-track"></div><div></div></div>`;
-        }
-        const [A, B, C] = r.spec;
-        const total = A + B + C;
-        const segs = [['a', A, 'ID'], ['b', B, 'class / attribute / pseudo-class'], ['c', C, 'type / pseudo-element']]
-          .filter(([, v]) => v > 0)
-          .map(([k, v, label]) => `<span class="sp-seg ${k}" style="flex-grow:${v}" title="${v} ${label}${v === 1 ? '' : 's'}">${v}</span>`).join('');
-        const notes = [...r.notes];
-        if (r.important) notes.unshift('<span class="warn">!important is not part of the selector — an important declaration beats any specificity</span>');
-        const winner = multi && r.rank === 1;
-        return `<div class="sp-row${winner ? ' is-winner' : ''}">
-          <span class="badge ${winner ? 'badge-done' : 'badge-queued'}" title="${winner ? 'Highest specificity' : `Rank ${r.rank}`}">#${r.rank}</span>
-          <div class="min-w-0"><div class="sp-sel">${esc(r.sel)}</div>${notes.length ? `<div class="sp-notes">${notes.map((n) => n.startsWith('<span') ? n : esc(n)).join(' · ')}</div>` : ''}</div>
-          <div class="sp-bar-track">${total
-            ? `<div class="sp-bar" style="width:${Math.max(8, (total / maxTotal) * 100)}%">${segs}</div>`
-            : '<span class="sp-zero">0 — no specificity</span>'}</div>
-          <div><div class="sp-tuple">${tuple(r.spec)}</div><div class="sp-weight">weight ${A * 100 + B * 10 + C}</div></div>
-        </div>`;
-      }).join('');
+      els.empty.classList.toggle('hidden', rows.length > 0);
+      els.wrap.classList.toggle('hidden', rows.length === 0);
+      els.outActions.classList.toggle('hidden', valid.length === 0);
+
+      // Error bar: the first invalid selector, with where + snippet
+      state.firstError = bad[0] || null;
+      els.error.classList.toggle('hidden', !state.firstError);
+      if (state.firstError) {
+        const e = state.firstError;
+        const { line, col } = lineCol(text, e.errPos);
+        els.errorWhere.textContent = `Line ${line}, column ${col}${bad.length > 1 ? ` · ${bad.length} invalid selectors` : ''}`;
+        els.errorMsg.textContent = e.error;
+        els.errorSnippet.textContent = snippetAt(text, e.errPos);
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const r of orderedRows()) frag.append(renderRow(r, maxTotal, valid.length > 1));
+      els.results.replaceChildren(frag);
+
+      // Feet
+      els.inBadge.classList.toggle('hidden', rows.length === 0);
+      els.inBadge.className = `badge ${bad.length ? 'badge-error' : 'badge-done'}${rows.length ? '' : ' hidden'}`;
+      els.inBadge.textContent = bad.length ? `${bad.length} invalid` : 'Valid';
+      if (valid.length) {
+        const top = valid.find((r) => r.rank === 1);
+        els.outMeta.textContent = `${valid.length} selector${valid.length === 1 ? '' : 's'} · strongest ${tuple(top.spec)}`;
+      } else els.outMeta.textContent = '';
+      renderCaret();
+    }
+
+    function renderCaret() {
+      const v = els.input.value;
+      const { line, col } = lineCol(v, els.input.selectionStart || 0);
+      const lines = v ? v.split('\n').length : 0;
+      const n = state.rows.length;
+      els.inMeta.textContent = `Ln ${line}, Col ${col} · ${lines} line${lines === 1 ? '' : 's'} · ${n} selector${n === 1 ? '' : 's'}`;
     }
 
     // ── Conflict explainer ──────────────────────────────────────
@@ -603,54 +801,152 @@
       ['type selector or pseudo-element', 'type selectors or pseudo-elements'],
     ];
     function bestOf(text) {
-      const parts = splitList(text.replace(/!\s*important\b/ig, '').trim());
+      const masked = text.replace(/!\s*important\b/gi, (m) => ' '.repeat(m.length));
+      const parts = splitListPos(masked);
       let best = null;
       for (const p of parts) {
-        if (!p) throw new Error('Empty selector in list');
-        const s = specificity(p);
+        if (!p.text) throw fail('Empty selector in the list — remove the extra comma', p.start);
+        let s;
+        try { s = specificity(p.text); } catch (err) { throw shift(err, p.start); }
         if (!best || cmpSpec(s, best) > 0) best = s;
       }
       return { spec: best, list: parts.length > 1 };
     }
     function renderVs() {
-      const out = $('vs-out');
-      const ta = $('vs-a').value.trim(), tb = $('vs-b').value.trim();
-      if (!ta || !tb) { out.innerHTML = '<span class="text-gray-500">Enter two selectors to compare.</span>'; return; }
-      let A, B;
-      try { A = bestOf(ta); } catch (e) { out.innerHTML = `<div class="error-bar">Selector A: ${esc(e.message)}</div>`; return; }
-      try { B = bestOf(tb); } catch (e) { out.innerHTML = `<div class="error-bar">Selector B: ${esc(e.message)}</div>`; return; }
-      const head = `A <strong>${tuple(A.spec)}</strong> vs B <strong>${tuple(B.spec)}</strong>. `;
-      const c = cmpSpec(A.spec, B.spec);
-      let body;
-      if (c === 0) {
-        body = '<strong>It\'s a tie.</strong> With equal specificity, the rule that appears <strong>later</strong> in the stylesheet wins (source order).';
-      } else {
-        const [win, lose, wName, lName] = c > 0 ? [A.spec, B.spec, 'A', 'B'] : [B.spec, A.spec, 'B', 'A'];
-        const col = win[0] !== lose[0] ? 0 : win[1] !== lose[1] ? 1 : 2;
-        const diff = win[col] - lose[col];
-        body = `<strong>Selector ${wName} wins</strong> because it has ${diff} more ${COLS[col][diff === 1 ? 0 : 1]} (${win[col]} vs ${lose[col]})`;
-        if (col > 0) body += `, after tying on ${col === 1 ? 'IDs' : 'IDs and classes'}`;
-        body += '.';
-        if (col === 0 && (lose[1] > win[1] || lose[2] > win[2])) {
-          body += ` ${lName}'s extra class- or type-level selectors can't outweigh an ID — columns are compared left to right.`;
-        } else if (col === 1 && lose[2] > win[2]) {
-          body += ` ${lName}'s extra type selectors don't matter — columns are compared left to right.`;
+      const out = els.vsOut;
+      state.vsError = null;
+      els.vsError.classList.add('hidden');
+      out.classList.remove('hidden');
+      const ta = els.vsA.value, tb = els.vsB.value;
+      if (!ta.trim() || !tb.trim()) { out.replaceChildren(h('span', 'text-gray-500', 'Enter two selectors to compare.')); return; }
+      const res = {};
+      for (const [key, input, text] of [['A', els.vsA, ta], ['B', els.vsB, tb]]) {
+        try { res[key] = bestOf(text); } catch (e) {
+          const pos = e.pos ?? 0;
+          state.vsError = { input, pos };
+          els.vsWhere.textContent = `Selector ${key} — column ${pos + 1}`;
+          els.vsMsg.textContent = e.message;
+          els.vsError.classList.remove('hidden');
+          out.classList.add('hidden');
+          return;
         }
       }
-      const listNote = A.list || B.list ? '<div class="text-xs text-gray-500 mt-2">For a selector list, the highest specificity in the list is used — in a real page it\'s whichever selector actually matches.</div>' : '';
-      out.innerHTML = head + body + listNote + '<div class="text-xs text-gray-500 mt-2">Before specificity, the cascade checks origin &amp; <code>!important</code>, then cascade layers and scope; inline styles beat any selector.</div>';
+      const A = res.A.spec, B = res.B.spec;
+      const head = h('p');
+      const ta2 = h('span', 'sp-vs-tuple', `A ${tuple(A)}`);
+      const tb2 = h('span', 'sp-vs-tuple', `B ${tuple(B)}`);
+      head.append(ta2, tb2);
+      const body = h('p', 'mt-1');
+      const c = cmpSpec(A, B);
+      const strong = (t) => h('strong', null, t);
+      if (c === 0) {
+        body.append(strong('It’s a tie. '), 'With equal specificity, the rule that appears ', strong('later'), ' in the stylesheet wins (source order).');
+      } else {
+        const [win, lose, wName, lName] = c > 0 ? [A, B, 'A', 'B'] : [B, A, 'B', 'A'];
+        const col = win[0] !== lose[0] ? 0 : win[1] !== lose[1] ? 1 : 2;
+        const diff = win[col] - lose[col];
+        let tail = ` because it has ${diff} more ${COLS[col][diff === 1 ? 0 : 1]} (${win[col]} vs ${lose[col]})`;
+        if (col > 0) tail += `, after tying on ${col === 1 ? 'IDs' : 'IDs and classes'}`;
+        tail += '.';
+        if (col === 0 && (lose[1] > win[1] || lose[2] > win[2])) tail += ` ${lName}’s extra class- or type-level selectors can’t outweigh an ID — columns are compared left to right.`;
+        else if (col === 1 && lose[2] > win[2]) tail += ` ${lName}’s extra type selectors don’t matter — columns are compared left to right.`;
+        body.append(strong(`Selector ${wName} wins`), tail);
+      }
+      const nodes = [head, body];
+      if (res.A.list || res.B.list) nodes.push(h('p', 'sp-verdict-note', 'For a selector list, the highest specificity in the list is used — in a real page it’s whichever selector actually matches.'));
+      nodes.push(h('p', 'sp-verdict-note', 'Before specificity, the cascade checks origin and !important, then cascade layers and scope; inline styles beat any selector.'));
+      out.replaceChildren(...nodes);
     }
 
-    // ── Wiring ──────────────────────────────────────────────────
-    $('selectors').addEventListener('input', renderResults);
-    $('vs-a').addEventListener('input', renderVs);
-    $('vs-b').addEventListener('input', renderVs);
-    $('load-sample').addEventListener('click', () => { $('selectors').value = SAMPLE; renderResults(); });
-    $('clear').addEventListener('click', () => { $('selectors').value = ''; renderResults(); $('selectors').focus(); });
+    // ── 6. Events ───────────────────────────────────────────────
+    function selectInput(input, start, end) {
+      input.focus();
+      input.setSelectionRange(start, Math.max(end, start + 1));
+      if (input.tagName === 'TEXTAREA') {
+        const { line } = lineCol(input.value, start);
+        const lh = parseFloat(getComputedStyle(input).lineHeight) || 20;
+        input.scrollTop = Math.max(0, (line - 3) * lh);
+      }
+      renderCaret();
+    }
 
-    $('selectors').value = SAMPLE;
+    let t;
+    els.input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(renderResults, 120); });
+    for (const ev of ['keyup', 'click', 'select']) els.input.addEventListener(ev, renderCaret);
+    els.input.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        els.input.setRangeText('  ', els.input.selectionStart, els.input.selectionEnd, 'end');
+        els.input.dispatchEvent(new Event('input'));
+      }
+    });
+
+    const loadSample = () => { els.input.value = SAMPLE; renderResults(); };
+    $('load-sample').addEventListener('click', loadSample);
+    $('load-sample-2').addEventListener('click', loadSample);
+    els.clear.addEventListener('click', () => { els.input.value = ''; renderResults(); els.input.focus(); });
+    els.goto.addEventListener('click', () => { const e = state.firstError; if (e) selectInput(els.input, e.errPos, e.errPos + 1); });
+
+    for (const btn of document.querySelectorAll('[data-sort]')) {
+      btn.addEventListener('click', () => {
+        state.sort = btn.dataset.sort;
+        syncOptions();
+        savePrefs();
+        renderResults();
+      });
+    }
+    els.weight.addEventListener('change', () => { state.weight = els.weight.checked; savePrefs(); renderResults(); });
+    function syncOptions() {
+      for (const btn of document.querySelectorAll('[data-sort]')) {
+        const on = btn.dataset.sort === state.sort;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', String(on));
+      }
+      els.weight.checked = state.weight;
+    }
+
+    els.copy.addEventListener('click', async () => {
+      const lines = orderedRows().filter((r) => r.spec).map((r) => `${tuple(r.spec).padEnd(12)} ${r.sel}`);
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        const orig = els.copy.innerHTML;
+        els.copy.textContent = '✓ Copied!';
+        setTimeout(() => { els.copy.innerHTML = orig; }, 1500);
+      } catch {}
+    });
+
+    els.vsA.addEventListener('input', renderVs);
+    els.vsB.addEventListener('input', renderVs);
+    $('vs-swap').addEventListener('click', () => { [els.vsA.value, els.vsB.value] = [els.vsB.value, els.vsA.value]; renderVs(); });
+    els.vsGoto.addEventListener('click', () => { const e = state.vsError; if (e) selectInput(e.input, e.pos, e.pos + 1); });
+
+    // Drop a .css / text file anywhere on the page → its selectors go into the input
+    let dragDepth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; dragDepth++; els.inEditor.classList.add('is-drag'); });
+    window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; els.inEditor.classList.remove('is-drag'); } });
+    window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    window.addEventListener('drop', async (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0; els.inEditor.classList.remove('is-drag');
+      const file = e.dataTransfer.files[0];
+      if (!file || file.size > 5 * 1024 * 1024) return;
+      const text = await file.text();
+      // A stylesheet: keep only the selector part of each rule, one per line.
+      els.input.value = /\{[\s\S]*\}/.test(text)
+        ? text.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map((r) => r.split('{')[0].trim().replace(/\s*\n\s*/g, ' ')).filter((s) => s && !s.startsWith('@')).join('\n')
+        : text;
+      renderResults();
+    });
+
+    // ── 7. Init ─────────────────────────────────────────────────
+    selfCheck();
+    syncOptions();
+    if (!els.input.value) els.input.value = SAMPLE;
     renderResults();
     renderVs();
+  })();
   </script>
 
 </body>

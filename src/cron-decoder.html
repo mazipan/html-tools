@@ -15,188 +15,46 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Cron expression display — fat monospace strip with per-field highlight. */
-    .cron-strip {
-      display: flex;
-      align-items: stretch;
-      gap: 0;
-      border: 1px solid #374151;
-      border-radius: 0.5rem;
-      background: #111827;
-      overflow: hidden;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-    }
-    .cron-strip .cf {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      padding: 0;
-      border-right: 1px solid #1f2937;
-      background: transparent;
-    }
-    .cron-strip .cf:last-child { border-right: none; }
-    .cron-strip .cf-label {
-      font-family: inherit;
-      font-size: 0.6rem;
-      color: #6b7280;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      padding: 0.4rem 0.5rem 0.15rem;
-      text-align: center;
-    }
-    .cron-strip .cf-input {
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #e5e7eb;
-      font-family: inherit;
-      font-size: 1rem;
-      padding: 0.45rem 0.5rem 0.65rem;
-      text-align: center;
-      width: 100%;
-      min-width: 0;
-    }
-    .cron-strip .cf.invalid .cf-input { color: #fca5a5; }
-    .cron-strip .cf.invalid { background: color-mix(in srgb, #ef4444 8%, transparent); }
-    .cron-strip .cf:focus-within { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    /* cron-decoder — tool-local pieces (tokens only, no light overrides needed) */
+    .cd-expr { font-size: 1.05rem; letter-spacing: 0.04em; padding-top: 0.65rem; padding-bottom: 0.65rem; }
+    .cd-row { display: flex; gap: 0.5rem; align-items: stretch; }
+    .cd-row .input { flex: 1; min-width: 0; }
 
-    /* Decode-mode single input — same look as cron-strip but as one line */
-    .cron-single {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      border: 1px solid #374151;
-      border-radius: 0.5rem;
-      background: #111827;
-      overflow: hidden;
-    }
-    .cron-single:focus-within { border-color: var(--accent-h); }
-    .cron-single input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #e5e7eb;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 1rem;
-      letter-spacing: 0.04em;
-      padding: 0.7rem 0.9rem;
-      min-width: 0;
-    }
-    .cron-single button {
-      background: transparent;
-      border: none;
-      border-left: 1px solid #1f2937;
-      color: #9ca3af;
-      padding: 0 0.85rem;
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 0.8rem;
-      align-self: stretch;
-    }
-    .cron-single button:hover { color: #f9fafb; background: #1f2937; }
+    /* Field breakdown: one cell per token, the bad one marked */
+    .cd-fields { display: grid; grid-template-columns: repeat(var(--cd-n, 5), minmax(0, 1fr)); gap: 0.5rem; }
+    .cd-cell { min-width: 0; padding: 0.5rem 0.625rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+    .cd-cell-tok { display: block; font: 600 0.9rem/1.3 var(--font-mono); color: var(--text-strong); overflow-wrap: anywhere; }
+    .cd-cell-label { display: block; margin-top: 0.15rem; font-size: 0.65rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
+    .cd-cell-desc { display: block; margin-top: 0.25rem; font-size: 0.72rem; color: var(--text-muted); overflow-wrap: anywhere; }
+    .cd-cell.is-bad { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    .cd-cell.is-bad .cd-cell-tok, .cd-cell.is-bad .cd-cell-desc { color: var(--danger); }
+    .cd-cell.is-approx { border-color: var(--warn); }
 
-    /* Description "highlighted block" */
-    .cron-desc {
-      padding: 1rem 1.15rem;
-      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-      background: color-mix(in srgb, var(--accent) 8%, transparent);
-      border-radius: 0.5rem;
-      color: #e5e7eb;
-      font-size: 0.95rem;
-      line-height: 1.5;
-    }
-    .cron-desc .cron-tz {
-      display: block;
-      margin-top: 0.4rem;
-      font-size: 0.7rem;
-      color: #9ca3af;
-    }
+    /* Build mode: one card per field */
+    .cd-build { display: grid; grid-template-columns: repeat(var(--cd-n, 5), minmax(0, 1fr)); gap: 0.75rem; }
+    .cd-card { min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .cd-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+    .cd-card-range { font: 0.65rem var(--font-mono); color: var(--text-subtle); white-space: nowrap; }
+    .cd-card .input { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+    .cd-card.is-bad .input { border-color: var(--danger); color: var(--danger); }
+    .cd-card.is-bad .field-hint { color: var(--danger); }
+    .cd-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 
-    /* Run-times list */
-    .run-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-    .run-list li {
-      display: grid;
-      grid-template-columns: 2rem 1fr auto;
-      gap: 0.6rem;
-      align-items: baseline;
-      padding: 0.5rem 0.25rem;
-      border-bottom: 1px solid #1f2937;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.8rem;
-    }
-    .run-list li:last-child { border-bottom: none; }
-    .run-list .run-num { color: #6b7280; font-size: 0.7rem; text-align: right; }
-    .run-list .run-when { color: #e5e7eb; }
-    .run-list .run-rel { color: #9ca3af; font-size: 0.7rem; text-align: right; }
+    /* Results */
+    .cd-desc { padding: 1rem 1.15rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: var(--radius); color: var(--text-strong); font-size: 1rem; line-height: 1.5; }
+    .cd-runs { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+    .cd-runs li { display: grid; grid-template-columns: 2rem 1fr auto; gap: 0.6rem; align-items: baseline; padding: 0.5rem 0.75rem; border-top: 1px solid var(--border); font: 0.8rem var(--font-mono); }
+    .cd-runs li:first-child { border-top: 0; }
+    .cd-run-num { color: var(--text-subtle); font-size: 0.7rem; text-align: right; }
+    .cd-run-when { color: var(--text); }
+    .cd-run-rel { color: var(--text-muted); font-size: 0.72rem; text-align: right; }
 
-    /* Field-explainer card (Build mode) */
-    .field-card {
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      padding: 0.7rem 0.85rem;
-      background: #0b1220;
+    @media (max-width: 900px) {
+      .cd-build { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    .field-card .fc-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.6rem;
-      margin-bottom: 0.45rem;
+    @media (max-width: 560px) {
+      .cd-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
-    .field-card .fc-title {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #9ca3af;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-    .field-card .fc-range { font-size: 0.65rem; color: #6b7280; font-family: 'IBM Plex Mono', ui-monospace, monospace; }
-    .field-card input.fc-input {
-      width: 100%;
-      background: #111827;
-      border: 1px solid #374151;
-      color: #e5e7eb;
-      border-radius: 6px;
-      padding: 0.4rem 0.6rem;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.85rem;
-      outline: none;
-      transition: border-color 0.12s;
-    }
-    .field-card input.fc-input:focus { border-color: var(--accent-h); }
-    .field-card.invalid input.fc-input { border-color: #ef4444; color: #fca5a5; }
-    .field-card .fc-chips {
-      margin-top: 0.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.3rem;
-    }
-    .field-card .fc-chip {
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.68rem;
-      padding: 0.15rem 0.45rem;
-      border-radius: 4px;
-      border: 1px solid #374151;
-      background: #111827;
-      color: #9ca3af;
-      cursor: pointer;
-      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
-    }
-    .field-card .fc-chip:hover { color: #f9fafb; border-color: #4b5563; }
-    .field-card .fc-desc {
-      margin-top: 0.45rem;
-      font-size: 0.7rem;
-      color: #9ca3af;
-      min-height: 1em;
-    }
-    .field-card.invalid .fc-desc { color: #fca5a5; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -226,78 +84,112 @@
     </header>
 
     <!-- Mode tabs -->
-    <div class="flex gap-1 mb-5 border-b border-gray-800">
-      <button id="tab-decode" class="tab-btn tab-btn-active" onclick="setMode('decode')"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg> Decode</button>
-      <button id="tab-build" class="tab-btn" onclick="setMode('build')"><svg class="icon" aria-hidden="true"><use href="#lu-hammer"/></svg> Build</button>
-    </div>
-
-    <!-- Common presets -->
-    <div class="flex flex-wrap items-center gap-1.5 mb-4">
-      <span class="text-xs text-gray-500 mr-1">Presets:</span>
-      <button class="chip" data-preset="@hourly"  onclick="loadPreset('@hourly')">⏰ @hourly</button>
-      <button class="chip" data-preset="@daily"   onclick="loadPreset('@daily')">📅 @daily</button>
-      <button class="chip" data-preset="@weekly"  onclick="loadPreset('@weekly')">🗓️ @weekly</button>
-      <button class="chip" data-preset="@monthly" onclick="loadPreset('@monthly')">📆 @monthly</button>
-      <button class="chip" data-preset="@yearly"  onclick="loadPreset('@yearly')">🎉 @yearly</button>
-      <span class="w-px h-4 bg-gray-700 mx-1"></span>
-      <button class="chip" data-preset="0 9 * * 1-5" onclick="loadPreset('0 9 * * 1-5')">💼 Weekdays 9 AM</button>
-      <button class="chip" data-preset="*/5 * * * *" onclick="loadPreset('*/5 * * * *')">⏲️ Every 5 min</button>
-      <button class="chip" data-preset="0 0 * * 0"   onclick="loadPreset('0 0 * * 0')">🌙 Sun midnight</button>
-      <button class="chip" data-preset="0 */6 * * *" onclick="loadPreset('0 */6 * * *')">⏳ Every 6 h</button>
+    <div class="flex gap-1 mb-5 border-b border-gray-800" role="tablist" aria-label="Mode">
+      <button id="tab-decode" type="button" class="tab-btn tab-btn-active" role="tab" aria-selected="true" aria-controls="panel-decode" data-mode="decode"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg> Decode</button>
+      <button id="tab-build" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-build" data-mode="build"><svg class="icon" aria-hidden="true"><use href="#lu-hammer"/></svg> Build</button>
     </div>
 
     <!-- ── Decode mode ──────────────────────────────────────────── -->
-    <section id="panel-decode" class="mb-6">
-      <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Cron expression</label>
-      <div class="cron-single mb-2">
-        <input id="decode-input" type="text" placeholder="e.g. 0 9 * * 1-5  or  @daily  or  0 */15 * * * *"
-               spellcheck="false" autocomplete="off" autocapitalize="off">
-        <button onclick="copyExpr()" title="Copy expression"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
-        <button onclick="clearDecode()" title="Clear"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+    <section id="panel-decode" class="mb-6" role="tabpanel" aria-labelledby="tab-decode">
+      <div class="pane-head">
+        <label for="decode-input" class="pane-title">Cron expression</label>
+        <div id="decode-actions" class="pane-actions hidden">
+          <button id="btn-copy-decode" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+          <button id="btn-clear" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Clear expression" title="Clear expression"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+        </div>
       </div>
-      <p class="text-[0.7rem] text-gray-600 leading-snug">
-        Supports 5-field (<code>min hour DOM mon DOW</code>) and 6-field (<code>sec min hour DOM mon DOW</code>) expressions, the <code>@</code> shortcuts, and step / range / list / name forms.
-      </p>
+      <input id="decode-input" type="text" class="input input-mono cd-expr" placeholder="e.g. 0 9 * * 1-5  or  @daily  or  0 */15 * * * *" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="decode-hint">
+      <p id="decode-hint" class="field-hint mt-1.5">5-field (<code>min hour DOM mon DOW</code>) or 6-field (<code>sec min hour DOM mon DOW</code>), the <code>@</code> shortcuts, and step / range / list / name forms.</p>
     </section>
 
     <!-- ── Build mode ───────────────────────────────────────────── -->
-    <section id="panel-build" class="mb-6 hidden">
-      <div class="flex items-center justify-between mb-2">
-        <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Fields</label>
-        <label class="switch text-xs">
-          <input type="checkbox" id="build-seconds" onchange="rebuildBuilder()">
-          <span>Include seconds (6-field)</span>
-        </label>
+    <section id="panel-build" class="mb-6 hidden" role="tabpanel" aria-labelledby="tab-build">
+      <div class="pane-head">
+        <h2 class="pane-title">Fields</h2>
+        <div class="pane-actions">
+          <label class="switch"><input type="checkbox" id="build-seconds"><span>Include seconds (6-field)</span></label>
+        </div>
       </div>
-      <div id="build-grid" class="grid gap-2.5 mb-3 grid-cols-5 max-md:grid-cols-2"></div>
-
-      <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Assembled expression</label>
-      <div class="cron-single">
-        <input id="build-output" type="text" readonly>
-        <button onclick="copyExpr()" title="Copy expression"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+      <div id="build-grid" class="cd-build mb-4"></div>
+      <div class="pane-head">
+        <label for="build-output" class="pane-title">Assembled expression</label>
+        <div class="pane-actions">
+          <button id="btn-copy-build" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+        </div>
       </div>
+      <input id="build-output" type="text" class="input input-mono cd-expr" readonly>
     </section>
 
+    <!-- Presets (fill either mode) -->
+    <div class="toolbar mb-6">
+      <div class="field-group">
+        <span id="presets-label" class="field-label">Presets</span>
+        <div class="flex flex-wrap gap-1" role="group" aria-labelledby="presets-label">
+          <button type="button" class="chip" data-preset="@hourly" aria-pressed="false">⏰ @hourly</button>
+          <button type="button" class="chip" data-preset="@daily" aria-pressed="false">📅 @daily</button>
+          <button type="button" class="chip" data-preset="@weekly" aria-pressed="false">🗓️ @weekly</button>
+          <button type="button" class="chip" data-preset="@monthly" aria-pressed="false">📆 @monthly</button>
+          <button type="button" class="chip" data-preset="@yearly" aria-pressed="false">🎉 @yearly</button>
+          <button type="button" class="chip" data-preset="0 9 * * 1-5" aria-pressed="false">💼 Weekdays 9 AM</button>
+          <button type="button" class="chip" data-preset="*/5 * * * *" aria-pressed="false">⏲️ Every 5 min</button>
+          <button type="button" class="chip" data-preset="0 0 * * 0" aria-pressed="false">🌙 Sun midnight</button>
+          <button type="button" class="chip" data-preset="0 */6 * * *" aria-pressed="false">⏳ Every 6 h</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Error / warn bars -->
-    <div id="cron-error" class="error-bar mb-4 hidden"></div>
-    <div id="cron-warn"  class="warn-bar mb-4 hidden"></div>
+    <div id="cron-error" class="error-bar mb-4 hidden" role="alert">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0">
+          <p id="cron-error-where" class="font-semibold"></p>
+          <p id="cron-error-msg" class="mt-0.5"></p>
+        </div>
+        <button id="btn-goto" type="button" class="btn btn-secondary btn-xs hidden"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input</button>
+      </div>
+    </div>
+    <div id="cron-warn" class="warn-bar mb-4 hidden" role="status"></div>
+
+    <!-- Field breakdown (Decode mode) -->
+    <section id="breakdown" class="mb-6 hidden" aria-labelledby="breakdown-heading">
+      <h2 id="breakdown-heading" class="pane-title mb-2">Fields</h2>
+      <div id="fields" class="cd-fields"></div>
+    </section>
+
+    <!-- Empty state -->
+    <div id="empty" class="empty-state mb-6 hidden">
+      <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-clock"/></svg>
+      <p class="empty-state-title">No expression yet</p>
+      <p class="empty-state-hint">Type or paste a cron expression above, or start from a preset. The description and next runs update as you type.</p>
+      <div class="empty-state-actions">
+        <button id="btn-sample" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+      </div>
+    </div>
 
     <!-- Results -->
-    <div id="results" class="hidden">
-      <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Human description</h2>
-      <div id="desc-box" class="cron-desc mb-6"></div>
-
-      <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Next 10 runs <span id="tz-label" class="text-gray-600 normal-case font-normal"></span></h2>
-      <ol id="run-list" class="run-list mb-6"></ol>
+    <div id="results" class="grid gap-6 lg:grid-cols-2 mb-6 hidden">
+      <section aria-labelledby="desc-heading">
+        <div class="pane-head"><h2 id="desc-heading" class="pane-title">Human description</h2></div>
+        <div id="desc-box" class="cd-desc" aria-live="polite"></div>
+      </section>
+      <section aria-labelledby="runs-heading">
+        <div class="pane-head">
+          <h2 id="runs-heading" class="pane-title">Next 10 runs <span id="tz-label" class="normal-case font-normal text-gray-500"></span></h2>
+          <div class="pane-actions">
+            <button id="btn-copy-runs" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+          </div>
+        </div>
+        <ol id="run-list" class="cd-runs"></ol>
+      </section>
     </div>
 
     <!-- Cheat sheet -->
-    <details class="disclosure mt-2">
+    <details class="disclosure">
       <summary><svg class="icon" aria-hidden="true"><use href="#lu-book-open"/></svg> Cron cheat sheet</summary>
       <div class="disclosure-content"><div class="disclosure-body">
         <div class="grid gap-4 md:grid-cols-2">
           <div>
-            <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Field layout</h3>
+            <h3 class="field-label mb-2">Field layout</h3>
             <table class="cheat-table">
               <tbody>
                 <tr><td>*</td><td>any value</td></tr>
@@ -305,14 +197,14 @@
                 <tr><td>a-b</td><td>range — a to b inclusive</td></tr>
                 <tr><td>a,b,c</td><td>list of specific values</td></tr>
                 <tr><td>a-b/n</td><td>range with step</td></tr>
-                <tr><td>L</td><td>last day (DOM/DOW) — approximate</td></tr>
+                <tr><td>L</td><td>last day of month (DOM); last weekday (DOW) — approximate</td></tr>
                 <tr><td>W</td><td>nearest weekday — approximate</td></tr>
                 <tr><td>5#2</td><td>2nd Friday — approximate</td></tr>
               </tbody>
             </table>
           </div>
           <div>
-            <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">@ shortcuts</h3>
+            <h3 class="field-label mb-2">@ shortcuts</h3>
             <table class="cheat-table">
               <tbody>
                 <tr><td>@hourly</td><td>0 * * * *</td></tr>
@@ -323,7 +215,7 @@
                 <tr><td>@reboot</td><td>run at startup (not schedulable)</td></tr>
               </tbody>
             </table>
-            <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mt-4 mb-2">Field order</h3>
+            <h3 class="field-label mt-4 mb-2">Field order</h3>
             <table class="cheat-table">
               <tbody>
                 <tr><td>5-field</td><td>min hour DOM month DOW</td></tr>
@@ -372,6 +264,8 @@
   </main>
 
   <script>
+  (() => {
+    'use strict';
     // ── Constants ──────────────────────────────────────────────
     const MONTH_NAMES = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
     const DOW_NAMES   = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
@@ -398,10 +292,6 @@
       '@hourly':   '0 * * * *'
     };
 
-    // ── State ──────────────────────────────────────────────────
-    let mode = 'decode';
-    let lastExpr = '';
-
     // ── Cron parser ────────────────────────────────────────────
     // Returns: { fields: [{type, values, raw, approximate, error}], hasSeconds, approximate, reboot, error }
     function parseCron(raw) {
@@ -421,7 +311,7 @@
 
       const parts = trimmed.split(/\s+/);
       if (parts.length !== 5 && parts.length !== 6) {
-        return { error: `Expected 5 or 6 fields, got ${parts.length}.`, fields: [], hasSeconds: false };
+        return { error: `Expected 5 or 6 fields, got ${parts.length}.`, fields: [], hasSeconds: false, countError: true };
       }
       const hasSeconds = parts.length === 6;
       const offset = hasSeconds ? 0 : 1;  // index into FIELDS
@@ -429,14 +319,16 @@
       const fields = [];
       let approximate = false;
       let firstErr = null;
+      let errorField = -1;
       for (let i = 0; i < parts.length; i++) {
         const schema = FIELDS[i + offset];
         const parsed = parseField(parts[i], schema);
+        parsed.schema = schema;
         fields.push(parsed);
         if (parsed.approximate) approximate = true;
-        if (parsed.error && !firstErr) firstErr = `${schema.label}: ${parsed.error}`;
+        if (parsed.error && !firstErr) { firstErr = `${schema.label}: ${parsed.error}`; errorField = i; }
       }
-      return { fields, hasSeconds, approximate, error: firstErr };
+      return { fields, hasSeconds, approximate, error: firstErr, errorField };
     }
 
     // Parse a single field token into { type, values, raw, error?, approximate? }.
@@ -520,7 +412,7 @@
         body = seg.slice(0, slashIdx);
         const stepStr = seg.slice(slashIdx + 1);
         const stepN = parseInt(stepStr, 10);
-        if (!Number.isFinite(stepN) || stepN < 1) return { error: `bad step "/${stepStr}"` };
+        if (!/^\d+$/.test(stepStr) || !Number.isFinite(stepN) || stepN < 1) return { error: `bad step "/${stepStr}"` };
         step = stepN;
       }
 
@@ -529,23 +421,26 @@
         start = schema.min;
         end = schema.max;
       } else if (body.includes('-')) {
-        const [a, b] = body.split('-');
+        const [a, b, extra] = body.split('-');
+        if (extra !== undefined) return { error: `bad range "${body}"` };
         start = resolveName(a, schema);
-        end   = resolveName(b, schema);
-        if (start === null || end === null) return { error: `bad range "${body}"` };
+        // Day-of-week ranges may end at 7 (Sunday): 5-7 = Fri–Sun.
+        end   = schema.key === 'dow' && String(b).trim() === '7' ? 7 : resolveName(b, schema);
+        if (start === null || end === null) return { error: `bad range "${body}" (allowed ${schema.range})` };
       } else {
         const v = resolveName(body, schema);
-        if (v === null) return { error: `bad value "${body}"` };
+        if (v === null) return { error: `bad value "${body}" (allowed ${schema.range})` };
         // A single value with /step expands to a range from value→max
         if (slashIdx !== -1) { start = v; end = schema.max; }
         else                 { start = v; end = v; }
       }
 
       if (start > end) return { error: `range ${start}-${end} reversed` };
-      if (start < schema.min || end > schema.max) {
+      const hi = schema.key === 'dow' ? 7 : schema.max;
+      if (start < schema.min || end > hi) {
         return { error: `${start}-${end} out of range ${schema.min}-${schema.max}` };
       }
-      for (let v = start; v <= end; v += step) out.values.push(v);
+      for (let v = start; v <= end; v += step) out.values.push(schema.key === 'dow' ? v % 7 : v);
       return out;
     }
 
@@ -647,7 +542,8 @@
       if (isOne(min) && isOne(hour)) return `at ${pad(only(hour))}:${pad(only(min))}`;
 
       // Specific minutes within specific hours
-      if (isOne(hour)) return `at ${listPhrase(min, FIELDS[1])} past hour ${only(hour)}`;
+      const minsPhrase = `minute${min.values.size === 1 ? '' : 's'} ${listPhrase(min, FIELDS[1])}`;
+      if (isOne(hour)) return `at ${minsPhrase} past hour ${only(hour)}`;
       if (isOne(min))  return `at minute ${only(min)} of ${listPhrase(hour, FIELDS[2])}`;
 
       // Step-in-range fallback
@@ -656,7 +552,7 @@
         return `every ${step === 1 ? '' : step + ' '}minute${step === 1 ? '' : 's'} of ${listPhrase(hour, FIELDS[2])}`;
       }
 
-      return `at ${listPhrase(min, FIELDS[1])} of ${listPhrase(hour, FIELDS[2])}`;
+      return `at ${minsPhrase} of ${listPhrase(hour, FIELDS[2])}`;
     }
 
     // True if values look like a consistent arithmetic progression covering the whole range.
@@ -670,6 +566,10 @@
       for (let i = 1; i < vals.length; i++) {
         if (vals[i] - vals[i - 1] !== step) return false;
       }
+      // Only a progression that spans the whole field reads as "every N";
+      // 5,10 is two specific minutes, not "every 5 minutes".
+      const s = fld.schema;
+      if (s && (vals[0] - s.min >= step || s.max - vals[vals.length - 1] >= step)) return false;
       return true;
     }
     function stepOf(fld) {
@@ -887,278 +787,307 @@
     }
 
     // ── DOM wiring ─────────────────────────────────────────────
-    const $ = id => document.getElementById(id);
+    const $ = (id) => document.getElementById(id);
+    const PREFS_KEY = 'cron-decoder:prefs';
+    const DEFAULTS = { mode: 'decode', seconds: false };
+    const SAMPLE = '0 9 * * 1-5';
+    function loadPrefs() {
+      try { const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); return p && typeof p === 'object' ? p : {}; } catch { return {}; }
+    }
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify({ mode: state.mode, seconds: state.seconds })); } catch {}
+    }
+    const state = { ...DEFAULTS, ...loadPrefs(), expr: '', runs: [], error: null };
+    if (state.mode !== 'build') state.mode = 'decode';
+    state.seconds = !!state.seconds;
 
-    function setMode(m) {
-      mode = m;
-      $('tab-decode').classList.toggle('tab-btn-active', m === 'decode');
-      $('tab-build').classList.toggle('tab-btn-active', m === 'build');
-      $('panel-decode').classList.toggle('hidden', m !== 'decode');
-      $('panel-build').classList.toggle('hidden', m !== 'build');
-      run();
+    const els = {
+      decodeInput: $('decode-input'), decodeActions: $('decode-actions'), buildGrid: $('build-grid'),
+      buildOutput: $('build-output'), seconds: $('build-seconds'), error: $('cron-error'),
+      errorWhere: $('cron-error-where'), errorMsg: $('cron-error-msg'), goto: $('btn-goto'), warn: $('cron-warn'),
+      breakdown: $('breakdown'), fields: $('fields'), empty: $('empty'), results: $('results'),
+      desc: $('desc-box'), tz: $('tz-label'), runList: $('run-list'), copyRuns: $('btn-copy-runs'),
+    };
+    const show = (el, on) => el.classList.toggle('hidden', !on);
+    const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+    function flash(btn, text = '✓ Copied!') {
+      const orig = btn.innerHTML;
+      btn.textContent = text;
+      setTimeout(() => { btn.innerHTML = orig; }, 1500);
+    }
+    async function copyText(btn, text) {
+      if (!text) return;
+      try { await navigator.clipboard.writeText(text); flash(btn); } catch { flash(btn, 'Copy failed'); }
+    }
+
+    function setMode(m, carry = true) {
+      state.mode = m;
+      savePrefs();
+      for (const [k, tab] of [['decode', $('tab-decode')], ['build', $('tab-build')]]) {
+        tab.classList.toggle('tab-btn-active', k === m);
+        tab.setAttribute('aria-selected', String(k === m));
+        tab.tabIndex = k === m ? 0 : -1;
+      }
+      show($('panel-decode'), m === 'decode');
+      show($('panel-build'), m === 'build');
+      if (m === 'build') {
+        // Carry a valid decoded expression over into the builder.
+        const p = parseCron(els.decodeInput.value);
+        if (carry && els.decodeInput.value.trim() && !p.error && !p.reboot) loadIntoBuilder(PRESET_EXPAND[els.decodeInput.value.trim().toLowerCase()] || els.decodeInput.value.trim());
+        else updateBuildOutput();
+      } else run();
+    }
+
+    function markPreset(preset) {
+      document.querySelectorAll('.chip[data-preset]').forEach((b) => {
+        const on = b.dataset.preset === preset;
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+      });
     }
 
     function loadPreset(preset) {
-      document.querySelectorAll('.chip[data-preset]').forEach(el => {
-        el.classList.toggle('on', el.dataset.preset === preset);
-      });
+      markPreset(preset);
       // @ shortcuts get expanded so they can fill the per-field inputs in Build mode.
       const expr = PRESET_EXPAND[preset.toLowerCase()] || preset;
-      if (mode === 'build') {
-        loadIntoBuilder(expr);
-      } else {
-        $('decode-input').value = preset;
-        run();
-      }
+      if (state.mode === 'build') loadIntoBuilder(expr);
+      else { els.decodeInput.value = preset; run(); }
     }
 
     function loadIntoBuilder(expr) {
       const parts = expr.trim().split(/\s+/);
+      // Keep the user's seconds choice: a 5-field expression gets second 0.
+      if (parts.length === 5 && els.seconds.checked) parts.unshift('0');
       const wantSeconds = parts.length === 6;
-      const secondsBox = $('build-seconds');
-      if (secondsBox.checked !== wantSeconds) {
-        secondsBox.checked = wantSeconds;
+      if (els.seconds.checked !== wantSeconds) {
+        els.seconds.checked = wantSeconds;
+        state.seconds = wantSeconds; savePrefs();
         rebuildBuilder();
       }
-      const inputs = $('build-grid').querySelectorAll('.fc-input');
-      inputs.forEach((el, i) => { el.value = parts[i] ?? '*'; });
+      els.buildGrid.querySelectorAll('input').forEach((el, i) => { el.value = parts[i] ?? '*'; });
       updateBuildOutput();
     }
 
-    function clearDecode() {
-      $('decode-input').value = '';
-      document.querySelectorAll('.chip[data-preset]').forEach(el => el.classList.remove('on'));
-      run();
-    }
-
-    function copyExpr() {
-      if (!lastExpr) return;
-      navigator.clipboard.writeText(lastExpr).then(() => flashCopied());
-    }
-    function flashCopied() {
-      const banner = document.createElement('div');
-      banner.textContent = 'Copied!';
-      banner.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2937;color:#f9fafb;padding:0.5rem 1rem;border-radius:6px;font-size:0.8rem;z-index:9999;border:1px solid var(--accent-h);';
-      document.body.appendChild(banner);
-      setTimeout(() => banner.remove(), 1200);
-    }
-
     // ── Builder UI ─────────────────────────────────────────────
-    // The builder is rebuilt from scratch when seconds toggle changes.
     function rebuildBuilder() {
-      const grid = $('build-grid');
-      const hasSeconds = $('build-seconds').checked;
-      grid.classList.toggle('grid-cols-5', !hasSeconds);
-      grid.classList.toggle('grid-cols-6', hasSeconds);
-      grid.innerHTML = '';
-      const fieldsForMode = hasSeconds ? FIELDS : FIELDS.slice(1);
-      for (const schema of fieldsForMode) {
-        grid.appendChild(buildFieldCard(schema));
-      }
+      const fieldsForMode = els.seconds.checked ? FIELDS : FIELDS.slice(1);
+      els.buildGrid.style.setProperty('--cd-n', fieldsForMode.length);
+      els.buildGrid.replaceChildren(...fieldsForMode.map(buildFieldCard));
       updateBuildOutput();
     }
 
     function buildFieldCard(schema) {
-      const card = document.createElement('div');
-      card.className = 'field-card';
+      const card = mk('div', 'cd-card');
       card.dataset.field = schema.key;
-
-      const head = document.createElement('div');
-      head.className = 'fc-head';
-      head.innerHTML = `<span class="fc-title">${schema.label}</span><span class="fc-range">${schema.range}</span>`;
-      card.appendChild(head);
-
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.className = 'fc-input';
-      input.value = '*';
-      input.spellcheck = false;
-      input.autocomplete = 'off';
-      input.autocapitalize = 'off';
-      input.addEventListener('input', () => { updateBuildOutput(); });
-      card.appendChild(input);
-
-      const chips = document.createElement('div');
-      chips.className = 'fc-chips';
-      const presetChips = builderChipsForField(schema);
-      for (const c of presetChips) {
-        const btn = document.createElement('button');
+      const id = `build-${schema.key}`;
+      const head = mk('div', 'cd-card-head');
+      const label = mk('label', 'field-label', schema.label);
+      label.htmlFor = id;
+      head.append(label, mk('span', 'cd-card-range', schema.range));
+      const input = mk('input', 'input input-mono');
+      input.type = 'text'; input.id = id; input.value = '*';
+      input.spellcheck = false; input.autocomplete = 'off'; input.setAttribute('autocapitalize', 'off');
+      input.setAttribute('aria-describedby', `${id}-desc`);
+      input.addEventListener('input', () => { markPreset(null); updateBuildOutput(); });
+      const chips = mk('div', 'cd-chips');
+      for (const c of builderChipsForField(schema)) {
+        const btn = mk('button', 'pill pill-sm', c.label);
         btn.type = 'button';
-        btn.className = 'fc-chip';
-        btn.textContent = c.label;
         btn.title = c.title || c.label;
-        btn.addEventListener('click', () => { input.value = c.value; updateBuildOutput(); input.focus(); });
-        chips.appendChild(btn);
+        btn.addEventListener('click', () => { input.value = c.value; markPreset(null); updateBuildOutput(); input.focus(); });
+        chips.append(btn);
       }
-      card.appendChild(chips);
-
-      const desc = document.createElement('div');
-      desc.className = 'fc-desc';
-      card.appendChild(desc);
-
+      const desc = mk('p', 'field-hint');
+      desc.id = `${id}-desc`;
+      desc.setAttribute('aria-live', 'polite');
+      card.append(head, input, chips, desc);
       return card;
     }
 
     function builderChipsForField(schema) {
       const k = schema.key;
-      if (k === 'sec' || k === 'min') return [
-        { label: '*', value: '*' },
-        { label: '0', value: '0' },
-        { label: '*/5', value: '*/5' },
-        { label: '*/15', value: '*/15' },
-        { label: '*/30', value: '*/30' }
-      ];
-      if (k === 'hour') return [
-        { label: '*', value: '*' },
-        { label: '0', value: '0' },
-        { label: '9', value: '9' },
-        { label: '*/6', value: '*/6' },
-        { label: '9-17', value: '9-17' }
-      ];
-      if (k === 'dom') return [
-        { label: '*', value: '*' },
-        { label: '1', value: '1' },
-        { label: '15', value: '15' },
-        { label: 'L', value: 'L', title: 'Last day of month (approximate)' }
-      ];
-      if (k === 'month') return [
-        { label: '*', value: '*' },
-        { label: '1', value: '1' },
-        { label: '*/3', value: '*/3' },
-        { label: '1,7', value: '1,7' }
-      ];
-      if (k === 'dow') return [
-        { label: '*', value: '*' },
-        { label: '1-5', value: '1-5', title: 'Mon-Fri' },
-        { label: '0,6', value: '0,6', title: 'Sat-Sun' },
-        { label: '0', value: '0', title: 'Sunday' },
-        { label: '1', value: '1', title: 'Monday' }
-      ];
+      if (k === 'sec' || k === 'min') return [{ label: '*', value: '*' }, { label: '0', value: '0' }, { label: '*/5', value: '*/5' }, { label: '*/15', value: '*/15' }, { label: '*/30', value: '*/30' }];
+      if (k === 'hour') return [{ label: '*', value: '*' }, { label: '0', value: '0' }, { label: '9', value: '9' }, { label: '*/6', value: '*/6' }, { label: '9-17', value: '9-17' }];
+      if (k === 'dom') return [{ label: '*', value: '*' }, { label: '1', value: '1' }, { label: '15', value: '15' }, { label: 'L', value: 'L', title: 'Last day of month' }];
+      if (k === 'month') return [{ label: '*', value: '*' }, { label: '1', value: '1' }, { label: '*/3', value: '*/3' }, { label: '1,7', value: '1,7' }];
+      if (k === 'dow') return [{ label: '*', value: '*' }, { label: '1-5', value: '1-5', title: 'Mon–Fri' }, { label: '0,6', value: '0,6', title: 'Sat–Sun' }, { label: '0', value: '0', title: 'Sunday' }, { label: '1', value: '1', title: 'Monday' }];
       return [{ label: '*', value: '*' }];
     }
 
     function updateBuildOutput() {
-      const cards = [...$('build-grid').querySelectorAll('.field-card')];
-      const parts = cards.map(c => c.querySelector('.fc-input').value.trim() || '*');
-      const expr = parts.join(' ');
-      $('build-output').value = expr;
-
-      // Per-field validation + mini description
+      const cards = [...els.buildGrid.querySelectorAll('.cd-card')];
+      const expr = cards.map((c) => c.querySelector('input').value.trim() || '*').join(' ');
+      els.buildOutput.value = expr;
       const parsed = parseCron(expr);
       cards.forEach((card, i) => {
-        const fldParsed = parsed.fields[i];
-        const desc = card.querySelector('.fc-desc');
-        if (!fldParsed) { desc.textContent = ''; card.classList.remove('invalid'); return; }
-        if (fldParsed.error) {
-          card.classList.add('invalid');
-          desc.textContent = `⚠️ ${fldParsed.error}`;
-        } else {
-          card.classList.remove('invalid');
-          const schema = FIELDS[$('build-seconds').checked ? i : i + 1];
-          desc.textContent = fieldMiniDesc(fldParsed, schema);
-        }
+        const fld = parsed.fields[i];
+        const desc = card.querySelector('.field-hint');
+        const input = card.querySelector('input');
+        const bad = !!fld?.error;
+        card.classList.toggle('is-bad', bad);
+        input.setAttribute('aria-invalid', String(bad));
+        desc.textContent = !fld ? '' : bad ? fld.error : fieldMiniDesc(fld, fld.schema);
       });
-
-      run(expr);
+      if (state.mode === 'build') run(expr);
     }
 
     function fieldMiniDesc(parsedField, schema) {
+      if (parsedField.isLastDay) return 'last day of the month';
       if (parsedField.approximate) return 'extended syntax — approximate';
-      if (parsedField.type === 'all') return 'every ' + schema.label.toLowerCase();
+      if (parsedField.type === 'all') return `every ${schema.label.toLowerCase()}`;
       const vals = [...parsedField.values].sort((a, b) => a - b);
-      if (vals.length === schema.max - schema.min + 1) return 'every ' + schema.label.toLowerCase();
+      if (vals.length === schema.max - schema.min + 1) return `every ${schema.label.toLowerCase()}`;
       if (isStep(parsedField)) return `every ${stepOf(parsedField)} ${schema.label.toLowerCase()}s`;
-      if (vals.length === 1) {
-        if (schema.key === 'dow')   return DOW_FULL[vals[0]];
-        if (schema.key === 'month') return MONTH_FULL[vals[0] - 1];
-        return `at ${vals[0]}`;
-      }
-      const min = vals[0], max = vals[vals.length - 1];
-      if (vals.length === max - min + 1) return `${min}-${max}`;
-      return vals.join(', ');
+      const name = (v) => (schema.key === 'dow' ? DOW_FULL[v] : schema.key === 'month' ? MONTH_FULL[v - 1] : String(v));
+      if (vals.length === 1) return schema.key === 'dow' || schema.key === 'month' ? name(vals[0]) : `at ${vals[0]}`;
+      const min = vals[0];
+      const max = vals[vals.length - 1];
+      if (vals.length === max - min + 1) return `${name(min)}–${name(max)}`;
+      return vals.map(name).join(', ');
+    }
+
+    // ── Decode-mode field breakdown ────────────────────────────
+    // Offsets of each whitespace-separated token in the raw input, so an error can select it.
+    function tokenSpans(raw) {
+      const spans = [];
+      const re = /\S+/g;
+      let m;
+      while ((m = re.exec(raw))) spans.push([m.index, m.index + m[0].length]);
+      return spans;
+    }
+
+    function renderBreakdown(parsed, raw) {
+      const show5or6 = state.mode === 'decode' && parsed && !parsed.reboot && parsed.fields.length && !raw.trim().startsWith('@');
+      show(els.breakdown, !!show5or6);
+      if (!show5or6) return;
+      els.fields.style.setProperty('--cd-n', parsed.fields.length);
+      els.fields.replaceChildren(...parsed.fields.map((fld, i) => {
+        const cell = mk('div', 'cd-cell');
+        cell.classList.toggle('is-bad', !!fld.error);
+        cell.classList.toggle('is-approx', !!fld.approximate);
+        cell.append(mk('span', 'cd-cell-tok', fld.raw), mk('span', 'cd-cell-label', fld.schema.label));
+        cell.append(mk('span', 'cd-cell-desc', fld.error ? fld.error : fieldMiniDesc(fld, fld.schema)));
+        if (fld.error) cell.setAttribute('aria-invalid', 'true');
+        void i;
+        return cell;
+      }));
     }
 
     // ── Main run ───────────────────────────────────────────────
     function run(exprOverride) {
-      const expr = exprOverride !== undefined
-        ? exprOverride
-        : (mode === 'decode' ? $('decode-input').value : $('build-output').value);
-      lastExpr = expr;
-
-      const errEl  = $('cron-error');
-      const warnEl = $('cron-warn');
-      const results= $('results');
-      errEl.classList.add('hidden');
-      warnEl.classList.add('hidden');
+      const expr = exprOverride !== undefined ? exprOverride : state.mode === 'decode' ? els.decodeInput.value : els.buildOutput.value;
+      state.expr = expr;
+      state.runs = [];
+      state.error = null;
+      show(els.error, false);
+      show(els.warn, false);
+      show(els.decodeActions, !!els.decodeInput.value.trim());
 
       if (!expr.trim()) {
-        results.classList.add('hidden');
+        show(els.results, false); show(els.breakdown, false); show(els.empty, true);
         return;
       }
+      show(els.empty, false);
 
       const parsed = parseCron(expr);
+      renderBreakdown(parsed, expr);
 
       if (parsed.error) {
-        errEl.textContent = '✕ ' + parsed.error;
-        errEl.classList.remove('hidden');
-        results.classList.add('hidden');
+        const spans = tokenSpans(expr);
+        if (parsed.countError) {
+          els.errorWhere.textContent = `Wrong number of fields — ${spans.length} instead of 5 or 6`;
+          els.errorMsg.textContent = 'Cron expects minute hour day-of-month month day-of-week, optionally with a leading seconds field. Separate fields with spaces.';
+          state.error = null;
+        } else if (parsed.errorField >= 0) {
+          const fld = parsed.fields[parsed.errorField];
+          els.errorWhere.textContent = `${fld.schema.label} (field ${parsed.errorField + 1} of ${parsed.fields.length}): “${fld.raw}”`;
+          els.errorMsg.textContent = fld.error.charAt(0).toUpperCase() + fld.error.slice(1);
+          state.error = spans[parsed.errorField] || null;
+        } else {
+          els.errorWhere.textContent = 'Not a cron expression';
+          els.errorMsg.textContent = parsed.error;
+          state.error = null;
+        }
+        show(els.goto, state.mode === 'decode' && !!state.error);
+        show(els.error, true);
+        show(els.results, false);
         return;
       }
 
+      show(els.results, true);
       if (parsed.reboot) {
-        $('desc-box').textContent = 'Runs once at system reboot — not schedulable in the browser preview.';
-        $('run-list').innerHTML = '';
-        $('tz-label').textContent = '';
-        results.classList.remove('hidden');
+        els.desc.textContent = 'Runs once at system reboot — not schedulable in the browser preview.';
+        els.runList.replaceChildren();
+        els.tz.textContent = '';
+        show(els.copyRuns, false);
         return;
       }
 
       if (parsed.approximate) {
-        warnEl.textContent = '⚠️ Extended syntax (L / W / #) — description and next-runs are approximate.';
-        warnEl.classList.remove('hidden');
+        els.warn.textContent = 'Extended syntax (W / # / day-of-week L) is approximate — the description and next runs may not match your scheduler exactly.';
+        show(els.warn, true);
       }
 
-      const desc = describe(parsed);
-      $('desc-box').textContent = desc;
-
+      els.desc.textContent = describe(parsed);
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time';
-      $('tz-label').textContent = `(${tz})`;
+      els.tz.textContent = `(${tz})`;
 
       const now = new Date();
       const runs = nextRuns(parsed, 10, now);
-      const list = $('run-list');
-      list.innerHTML = '';
-      if (runs.length === 0) {
-        const li = document.createElement('li');
-        li.innerHTML = '<span></span><span class="run-when text-gray-500">No upcoming runs found in the next 5 years.</span><span></span>';
-        list.appendChild(li);
+      state.runs = runs;
+      if (!runs.length) {
+        const li = mk('li');
+        li.append(mk('span'), mk('span', 'cd-run-when', 'No upcoming runs found in the next 5 years.'), mk('span'));
+        els.runList.replaceChildren(li);
       } else {
-        runs.forEach((d, i) => {
-          const li = document.createElement('li');
-          li.innerHTML = `
-            <span class="run-num">${i + 1}.</span>
-            <span class="run-when">${formatRun(d, parsed.hasSeconds)}</span>
-            <span class="run-rel">${relativeFrom(d, now)}</span>
-          `;
-          list.appendChild(li);
-        });
+        els.runList.replaceChildren(...runs.map((d, i) => {
+          const li = mk('li');
+          const when = mk('time', 'cd-run-when', formatRun(d, parsed.hasSeconds));
+          when.dateTime = d.toISOString();
+          li.append(mk('span', 'cd-run-num', `${i + 1}.`), when, mk('span', 'cd-run-rel', relativeFrom(d, now)));
+          return li;
+        }));
       }
-      results.classList.remove('hidden');
+      show(els.copyRuns, runs.length > 0);
     }
 
-    // ── Init ───────────────────────────────────────────────────
+    // ── Events ─────────────────────────────────────────────────
+    document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    $('tab-decode').parentElement.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const next = state.mode === 'decode' ? 'build' : 'decode';
+      setMode(next);
+      $(`tab-${next}`).focus();
+    });
+    document.querySelectorAll('.chip[data-preset]').forEach((b) => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+    $('btn-sample').addEventListener('click', () => loadPreset(SAMPLE));
+    els.seconds.addEventListener('change', () => { state.seconds = els.seconds.checked; savePrefs(); rebuildBuilder(); });
+    $('btn-copy-decode').addEventListener('click', (e) => copyText(e.currentTarget, els.decodeInput.value.trim()));
+    $('btn-copy-build').addEventListener('click', (e) => copyText(e.currentTarget, els.buildOutput.value));
+    els.copyRuns.addEventListener('click', () => copyText(els.copyRuns, state.runs.map((d) => d.toISOString()).join('\n')));
+    $('btn-clear').addEventListener('click', () => { els.decodeInput.value = ''; markPreset(null); run(); els.decodeInput.focus(); });
+    els.goto.addEventListener('click', () => {
+      if (!state.error) return;
+      els.decodeInput.focus();
+      els.decodeInput.setSelectionRange(state.error[0], state.error[1]);
+    });
     let debounceTimer;
-    $('decode-input').addEventListener('input', () => {
-      document.querySelectorAll('.chip[data-preset]').forEach(el => el.classList.remove('on'));
+    els.decodeInput.addEventListener('input', () => {
+      markPreset(null);
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(run, 150);
     });
 
+    // ── Init ───────────────────────────────────────────────────
+    els.seconds.checked = state.seconds;
     rebuildBuilder();
-    $('decode-input').value = '0 9 * * 1-5';
-    document.querySelector('.chip[data-preset="0 9 * * 1-5"]').classList.add('on');
-    $('decode-input').focus();
-    run();
+    els.decodeInput.value = SAMPLE;
+    markPreset(SAMPLE);
+    loadIntoBuilder(SAMPLE);
+    setMode(state.mode, false);
+    (state.mode === 'build' ? els.buildGrid.querySelector('input') : els.decodeInput).focus();
+  })();
   </script>
 
   <include src="_partials/footer-script.html"></include>

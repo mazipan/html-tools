@@ -15,75 +15,37 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .pattern-row {
-      display: flex;
-      align-items: stretch;
-      gap: 0;
-      border: 1px solid #374151;
-      border-radius: 0.5rem;
-      background: #111827;
-      overflow: hidden;
-    }
-    .pattern-row:focus-within { border-color: var(--accent-h); }
-    .pattern-row .slash {
-      display: flex;
-      align-items: center;
-      padding: 0 10px;
-      color: #6b7280;
-      background: #0b1220;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-    }
-    .pattern-row input.pattern {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #e5e7eb;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.85rem;
-      padding: 0.55rem 0.5rem;
-      min-width: 0;
-    }
-    .match-item { padding: 0.5rem 0.75rem; border-radius: 6px; margin-bottom: 0.4rem; border: 1px solid transparent; }
-    .match-item:hover { background: #111827; border-color: #374151; }
-    .match-num { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.7rem; color: #6b7280; margin-right: 0.5rem; }
-    .match-pos { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.7rem; color: #6b7280; float: right; }
-    .match-text { color: #c3e88d; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.8rem; word-break: break-all; }
-    .match-captures { margin-top: 0.4rem; padding-left: 1rem; border-left: 2px solid #1f2937; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.75rem; color: #9ca3af; }
-    .match-captures .cap-name { color: #c792ea; }
-    .match-captures .cap-val  { color: #c3e88d; }
-
-    /* Light theme overrides */
-    html[data-theme="light"] .pattern-row {
-      background: #ffffff;
-      border-color: #d1d5db;
-    }
-    html[data-theme="light"] .pattern-row .slash {
-      background: #f3f4f6;
-      color: #9ca3af;
-    }
-    html[data-theme="light"] .pattern-row input.pattern {
-      color: #111827;
-    }
-    html[data-theme="light"] .match-item:hover {
-      background: #f3f4f6;
-      border-color: #d1d5db;
-    }
-    html[data-theme="light"] .match-num,
-    html[data-theme="light"] .match-pos { color: #9ca3af; }
-    html[data-theme="light"] .match-text { color: #15803d; }
-    html[data-theme="light"] .match-captures {
-      border-left-color: #e5e7eb;
-      color: #6b7280;
-    }
-    html[data-theme="light"] .match-captures .cap-name { color: #7c3aed; }
-    html[data-theme="light"] .match-captures .cap-val  { color: #15803d; }
+    /* regex-tester — tool-local pieces (tokens only, no light overrides needed) */
+    .rt-pattern { display: flex; align-items: center; gap: 0.5rem; }
+    .rt-pattern .input { flex: 1; min-width: 0; font-size: 0.95rem; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+    .rt-slash { font: 600 1.15rem/1 var(--font-mono); color: var(--text-subtle); user-select: none; }
+    .rt-flags { min-width: 3ch; font: 600 0.95rem/1 var(--font-mono); color: var(--accent-h); }
+    .rt-snippet { margin: 0.5rem 0 0; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.75rem/1.55 var(--font-mono); white-space: pre; overflow-x: auto; }
+    .rt-list { padding: 0.5rem; }
+    .rt-item { padding: 0.45rem 0.625rem; border-radius: var(--radius-sm); border: 1px solid transparent; font: 0.8rem/1.5 var(--font-mono); }
+    .rt-item + .rt-item { margin-top: 0.25rem; }
+    .rt-item:hover { background: var(--surface-2); border-color: var(--border); }
+    .rt-item-head { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
+    .rt-num { flex-shrink: 0; font-size: 0.7rem; color: var(--text-subtle); }
+    .rt-text { flex: 1; min-width: 0; color: var(--success); white-space: pre-wrap; word-break: break-all; }
+    .rt-empty-val { color: var(--text-subtle); font-style: italic; }
+    .rt-pos { flex-shrink: 0; font-size: 0.7rem; color: var(--text-subtle); }
+    .rt-caps { margin: 0.35rem 0 0 0.25rem; padding-left: 0.75rem; border-left: 2px solid var(--border); font-size: 0.75rem; color: var(--text-muted); }
+    .rt-cap-name { color: var(--accent-h); }
+    .rt-cap-val { color: var(--success); white-space: pre-wrap; word-break: break-all; }
+    .rt-indices { margin-top: 0.2rem; font-size: 0.7rem; color: var(--text-subtle); word-break: break-all; }
+    .rt-more { display: flex; gap: 0.375rem; padding: 0.5rem 0.625rem; }
+    .rt-explain { display: grid; grid-template-columns: minmax(10ch, max-content) 1fr; gap: 0.15rem 1rem; font: 0.75rem/1.6 var(--font-mono); }
+    .rt-explain-tok { color: var(--accent-h); white-space: pre; }
+    .rt-explain-desc { color: var(--text-muted); }
+    .rt-modes .pill { gap: 0.35rem; }
+    .editor.rt-drop { border-color: var(--accent); }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Regex Tester","url":"https://tools.mazipan.space/regex-tester","description":"Test JavaScript regex live — match, replace, split; flag toggles; capture groups; cheat sheet. Runs in your browser — no installs, no servers, no tracking.","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"HTML Tools","url":"https://tools.mazipan.space/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"HTML Tools","item":"https://tools.mazipan.space/"},{"@type":"ListItem","position":2,"name":"Regex Tester","item":"https://tools.mazipan.space/regex-tester"}]}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which regex flavor does this use?","acceptedAnswer":{"@type":"Answer","text":"JavaScript's built-in RegExp (the same engine your browser runs). It's close to PCRE but not identical — features like atomic groups, recursion, and possessive quantifiers don't exist here."}},{"@type":"Question","name":"Why is my regex matching nothing?","acceptedAnswer":{"@type":"Answer","text":"Most often: the g flag is off (so only the first match shows), or the pattern is anchored to the start (^) or end ($) without m, or character classes need escaping. Check the flag pills and the cheat sheet at the bottom."}},{"@type":"Question","name":"What does the d flag do?","acceptedAnswer":{"@type":"Answer","text":"It exposes the start/end indices of each capture group. Without it you only get the matched text; with it you get exact positions."}},{"@type":"Question","name":"Can I test against a huge file?","acceptedAnswer":{"@type":"Answer","text":"Anything that fits in your browser memory. The status bar warns if a run exceeds 200ms, which usually means catastrophic backtracking — try rewriting nested quantifiers."}},{"@type":"Question","name":"Are my regex and test text saved anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. The page is a single static HTML file; nothing leaves your browser. We don't even persist to localStorage."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which regex flavor does this use?","acceptedAnswer":{"@type":"Answer","text":"JavaScript's built-in RegExp (the same engine your browser runs). It's close to PCRE but not identical — features like atomic groups, recursion, and possessive quantifiers don't exist here."}},{"@type":"Question","name":"Why is my regex matching nothing?","acceptedAnswer":{"@type":"Answer","text":"Most often: the g flag is off (so only the first match shows), or the pattern is anchored to the start (^) or end ($) without m, or character classes need escaping. Check the flag pills and the cheat sheet at the bottom."}},{"@type":"Question","name":"What does the d flag do?","acceptedAnswer":{"@type":"Answer","text":"It exposes the start/end indices of each capture group. Without it you only get the matched text; with it you get exact positions."}},{"@type":"Question","name":"Can I test against a huge file?","acceptedAnswer":{"@type":"Answer","text":"Anything that fits in your browser memory. The status bar warns if a run exceeds 200ms, which usually means catastrophic backtracking — try rewriting nested quantifiers."}},{"@type":"Question","name":"Are my regex and test text saved anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. Everything runs in your browser and nothing is sent anywhere. Only your mode and flag choices are remembered in localStorage; your pattern and test text are not saved."}}]}</script>
   <!-- END:json-ld -->
 
 </head>
@@ -106,126 +68,146 @@
       <p class="mt-1.5 text-sm text-gray-500">Test JavaScript regular expressions live — match, replace, or split, with capture-group breakdown.</p>
     </header>
 
-    <!-- Pattern row -->
-    <div class="pattern-row mb-3">
-      <span class="slash">/</span>
-      <input id="pattern" type="text" class="pattern" placeholder="Pattern, e.g. \b(\w+)@(\w+\.\w+)\b" spellcheck="false" autocomplete="off">
-      <span class="slash" id="flags-display">/</span>
-    </div>
-
-    <!-- Flags + mode -->
-    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mb-1">
-      <div class="flex items-center gap-1.5">
-        <span class="text-xs text-gray-500 mr-0.5">Flags:</span>
-        <button class="pill pill-sm" data-flag="g" title="global — find every match">g</button>
-        <button class="pill pill-sm" data-flag="i" title="case-insensitive">i</button>
-        <button class="pill pill-sm" data-flag="m" title="multiline — ^/$ match each line">m</button>
-        <button class="pill pill-sm" data-flag="s" title="dotAll — . matches newlines">s</button>
-        <button class="pill pill-sm" data-flag="u" title="unicode — full unicode-aware classes">u</button>
-        <button class="pill pill-sm" data-flag="y" title="sticky — match at lastIndex only">y</button>
-        <button class="pill pill-sm" data-flag="d" title="indices — expose start/end of each capture">d</button>
-      </div>
-
-      <div class="flex items-center gap-1">
-        <span class="text-xs text-gray-500 mr-0.5">Mode:</span>
-        <button id="mode-match"   onclick="setMode('match')"   class="btn btn-active"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Match</button>
-        <button id="mode-replace" onclick="setMode('replace')" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-replace"/></svg> Replace</button>
-        <button id="mode-split"   onclick="setMode('split')"   class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-scissors"/></svg> Split</button>
-      </div>
-
-      <button onclick="clearAll()" class="btn btn-danger"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
-    </div>
-
-    <!-- Flag descriptions (always visible, compact) -->
-    <p class="text-[0.7rem] text-gray-600 leading-snug mb-3">
-      <span class="text-gray-400 font-medium">g</span> global ·
-      <span class="text-gray-400 font-medium">i</span> case-insensitive ·
-      <span class="text-gray-400 font-medium">m</span> multiline (<code>^</code>/<code>$</code> per line) ·
-      <span class="text-gray-400 font-medium">s</span> dotAll (<code>.</code> matches newlines) ·
-      <span class="text-gray-400 font-medium">u</span> unicode ·
-      <span class="text-gray-400 font-medium">y</span> sticky ·
-      <span class="text-gray-400 font-medium">d</span> indices on captures
-    </p>
-
-    <div id="pattern-error" class="text-xs text-red-400 mb-2 min-h-[16px]"></div>
-
-    <!-- Replacement input (Replace mode only) -->
-    <div id="replace-row" style="display:none" class="mb-3">
-      <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Replacement string ($1, $2, $&lt;name&gt;, $&amp;)</label>
-      <input id="replacement" type="text" oninput="onInput()" placeholder="e.g. <a href=&quot;mailto:$&amp;&quot;>$1</a>" class="input input-mono">
-    </div>
-
-    <!-- Sample chips (above the test input) -->
-    <div class="flex flex-wrap items-center gap-1.5 mb-2">
-      <span class="text-xs text-gray-500 mr-1">Samples:</span>
-      <button class="chip" data-sample="email"     onclick="loadSample('email')">📧 Email</button>
-      <button class="chip" data-sample="url"       onclick="loadSample('url')">🔗 URL</button>
-      <button class="chip" data-sample="ipv4"      onclick="loadSample('ipv4')">🌐 IPv4</button>
-      <button class="chip" data-sample="iso-date"  onclick="loadSample('iso-date')">📅 ISO date</button>
-      <button class="chip" data-sample="hex-color" onclick="loadSample('hex-color')">🎨 Hex color</button>
-      <button class="chip" data-sample="slug"      onclick="loadSample('slug')">🔤 Slug</button>
-    </div>
-
-    <!-- Two-panel grid -->
-    <div class="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-
-      <div>
-        <div class="flex items-center justify-between mb-2">
-          <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Test string</label>
+    <!-- Pattern (+ replacement in Replace mode) -->
+    <section class="mb-4" aria-label="Pattern">
+      <div class="field">
+        <label for="pattern" class="field-label">Pattern</label>
+        <div class="rt-pattern">
+          <span class="rt-slash" aria-hidden="true">/</span>
+          <input id="pattern" type="text" class="input input-mono" placeholder="e.g. \b(\w+)@(\w+\.\w+)\b — or paste /literal/flags" spellcheck="false" autocomplete="off" autocapitalize="off">
+          <span class="rt-slash" aria-hidden="true">/</span><span id="flags-display" class="rt-flags" aria-hidden="true"></span>
         </div>
-        <textarea id="test"
-                  placeholder="Type or paste text to match against..."
-                  spellcheck="false"
-                  oninput="onInput()"
-                  class="w-full h-[480px] min-h-[480px] rounded-lg border border-gray-700 bg-gray-900
-                         text-gray-200 font-mono text-[0.8rem] leading-relaxed p-4 resize-y outline-none
-                         focus:border-blue-400 transition-colors"></textarea>
       </div>
-
-      <div>
-        <div class="flex items-center justify-between mb-2">
-          <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide" id="results-label">Matches</label>
-          <button onclick="copyOutput()" id="copy-btn" class="btn btn-secondary btn-sm" style="display:none"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+      <div id="pattern-error" class="error-bar mt-3 hidden" role="alert">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p id="pattern-error-where" class="font-semibold"></p>
+            <p id="pattern-error-msg" class="mt-0.5"></p>
+          </div>
+          <button id="btn-goto" type="button" class="btn btn-secondary btn-xs hidden"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in pattern</button>
         </div>
-        <div id="results"
-             class="w-full h-[480px] min-h-[480px] rounded-lg border border-gray-700 bg-gray-900
-                    text-gray-200 font-mono text-[0.8rem] leading-relaxed p-4 overflow-auto resize-y"></div>
+        <pre id="pattern-error-snippet" class="rt-snippet hidden"></pre>
       </div>
+      <div id="replace-row" class="field mt-3 hidden">
+        <label for="replacement" class="field-label">Replacement</label>
+        <input id="replacement" type="text" class="input input-mono" placeholder='e.g. <a href="mailto:$&">$1</a>' spellcheck="false" autocomplete="off" autocapitalize="off">
+        <p class="field-hint"><code>$1</code> <code>$2</code> numbered groups · <code>$&lt;name&gt;</code> named group · <code>$&amp;</code> whole match · <code>$$</code> a literal $</p>
+      </div>
+    </section>
 
+    <!-- Options -->
+    <div class="toolbar mb-4">
+      <div class="field-group">
+        <span id="mode-label" class="field-label">Mode</span>
+        <div class="flex gap-1 rt-modes" role="group" aria-labelledby="mode-label">
+          <button type="button" class="pill pill-sm" data-mode="match" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Match</button>
+          <button type="button" class="pill pill-sm" data-mode="replace" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-replace"/></svg> Replace</button>
+          <button type="button" class="pill pill-sm" data-mode="split" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-scissors"/></svg> Split</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <span id="flags-label" class="field-label">Flags</span>
+        <div class="flex gap-1" role="group" aria-labelledby="flags-label">
+          <button type="button" class="pill pill-sm is-square" data-flag="g" aria-pressed="false" aria-label="g — global" title="global — find every match">g</button>
+          <button type="button" class="pill pill-sm is-square" data-flag="i" aria-pressed="false" aria-label="i — case-insensitive" title="case-insensitive">i</button>
+          <button type="button" class="pill pill-sm is-square" data-flag="m" aria-pressed="false" aria-label="m — multiline" title="multiline — ^/$ match each line">m</button>
+          <button type="button" class="pill pill-sm is-square" data-flag="s" aria-pressed="false" aria-label="s — dotAll" title="dotAll — . matches newlines">s</button>
+          <button type="button" class="pill pill-sm is-square" data-flag="u" aria-pressed="false" aria-label="u — unicode" title="unicode — full unicode-aware classes">u</button>
+          <button type="button" class="pill pill-sm is-square" data-flag="y" aria-pressed="false" aria-label="y — sticky" title="sticky — match at lastIndex only">y</button>
+          <button type="button" class="pill pill-sm is-square" data-flag="d" aria-pressed="false" aria-label="d — indices" title="indices — expose start/end of each capture">d</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <span id="samples-label" class="field-label">Samples</span>
+        <div class="flex flex-wrap gap-1" role="group" aria-labelledby="samples-label">
+          <button type="button" class="chip" data-sample="email" aria-pressed="false">📧 Email</button>
+          <button type="button" class="chip" data-sample="url" aria-pressed="false">🔗 URL</button>
+          <button type="button" class="chip" data-sample="ipv4" aria-pressed="false">🌐 IPv4</button>
+          <button type="button" class="chip" data-sample="iso-date" aria-pressed="false">📅 ISO date</button>
+          <button type="button" class="chip" data-sample="hex-color" aria-pressed="false">🎨 Hex color</button>
+          <button type="button" class="chip" data-sample="slug" aria-pressed="false">🔤 Slug</button>
+        </div>
+      </div>
+      <p class="field-hint w-full"><b>g</b> global · <b>i</b> case-insensitive · <b>m</b> multiline (<code>^</code>/<code>$</code> per line) · <b>s</b> dotAll (<code>.</code> matches newlines) · <b>u</b> unicode · <b>y</b> sticky · <b>d</b> indices on captures. Match mode always finds every match.</p>
     </div>
 
-    <div id="status" class="mt-2.5 text-xs text-gray-500 min-h-[18px]"></div>
+    <div class="layout-split mb-6" style="--editor-h: 30rem">
+
+      <!-- Test string -->
+      <section id="in-editor" class="editor">
+        <div class="editor-bar">
+          <label for="test" class="pane-title">Test string</label>
+          <div class="pane-actions">
+            <button id="btn-open" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-folder-open"/></svg> Open</button>
+            <input id="file" type="file" accept=".txt,.log,.csv,.tsv,.md,.json,.xml,.html,.yml,.yaml,.ini,.conf,text/plain,text/csv,text/markdown" class="sr-only" tabindex="-1">
+            <button id="btn-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear pattern and test string" title="Clear pattern and test string"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <textarea id="test" class="textarea textarea-code" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Type or paste text to match against, or drop a text file…"></textarea>
+        </div>
+        <div class="editor-foot">
+          <span id="in-meta" class="editor-foot-group">Ln 1, Col 1</span>
+        </div>
+      </section>
+
+      <!-- Output -->
+      <section id="out-editor" class="editor">
+        <div class="editor-bar">
+          <h2 id="results-label" class="pane-title">Matches</h2>
+          <div id="out-actions" class="pane-actions hidden">
+            <button id="btn-copy" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+            <button id="btn-download" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <div id="empty" class="empty-state">
+            <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-regex"/></svg>
+            <p id="empty-title" class="empty-state-title">No pattern yet</p>
+            <p id="empty-hint" class="empty-state-hint">Type a pattern above and some text on the left — matches update as you type. Everything runs in your browser.</p>
+            <div id="empty-actions" class="empty-state-actions">
+              <button id="btn-sample" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+            </div>
+          </div>
+          <div id="run-error" class="error-bar editor-inset hidden" role="alert"></div>
+          <p id="loader" class="loader editor-inset hidden" role="status" aria-live="polite"><svg class="loader-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="var(--accent)"/><circle cx="8" cy="8" r="3" fill="none" stroke="var(--accent)" stroke-width="1.5" class="loader-pulse-ring"/></svg><span class="loader-msg">Running</span><span class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></span></p>
+          <div id="results" class="editor-scroll rt-list hidden" tabindex="0" aria-label="Results"></div>
+          <pre id="replaced" class="code-block is-wrap hidden" tabindex="0" aria-label="Replaced output"></pre>
+        </div>
+        <div class="editor-foot">
+          <span id="out-meta" class="editor-foot-group stats" aria-live="polite"></span>
+          <span id="slow-badge" class="badge badge-warn hidden" title="Over 200 ms — possible catastrophic backtracking">Slow</span>
+        </div>
+      </section>
+    </div>
 
     <!-- Regex explainer (token-by-token) -->
-    <details class="disclosure mt-6">
+    <details class="disclosure mb-3">
       <summary><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg> Explain this regex</summary>
       <div class="disclosure-content"><div class="disclosure-body">
-        <div id="explainer" class="text-xs text-gray-400 leading-relaxed font-mono">
-          <div class="text-gray-500">Type a pattern above to see a token-by-token breakdown.</div>
-        </div>
+        <div id="explainer" class="rt-explain"></div>
       </div></div>
     </details>
 
     <!-- Copy as code (runnable JS snippet) -->
-    <details class="disclosure mt-3">
+    <details class="disclosure mb-3">
       <summary><svg class="icon" aria-hidden="true"><use href="#lu-clipboard-list"/></svg> Copy as code</summary>
       <div class="disclosure-content"><div class="disclosure-body">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs text-gray-500">Runnable JavaScript snippet — paste into any console or playground.</span>
-          <button onclick="copyCode()" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+        <div class="flex items-center justify-between gap-3 mb-2">
+          <span class="field-hint">Runnable JavaScript snippet — paste into any console or playground.</span>
+          <button id="btn-copy-code" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
         </div>
-        <pre id="code-snippet"
-             class="bg-gray-900 border border-gray-800 rounded-lg p-4 text-xs text-gray-200 font-mono leading-relaxed overflow-x-auto whitespace-pre"></pre>
+        <pre id="code-snippet" class="code-block" style="--editor-h: 0; max-height: 24rem"></pre>
       </div></div>
     </details>
 
     <!-- Cheat sheet -->
-    <details class="disclosure mt-6">
+    <details class="disclosure">
       <summary><svg class="icon" aria-hidden="true"><use href="#lu-book-open"/></svg> Cheat sheet</summary>
       <div class="disclosure-content"><div class="disclosure-body">
         <div class="grid gap-4 md:grid-cols-2">
           <div>
-            <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Anchors &amp; classes</h3>
+            <h3 class="field-label mb-2">Anchors &amp; classes</h3>
             <table class="cheat-table">
               <tbody>
                 <tr><td>^ $</td><td>start / end of string (line in <code>m</code> mode)</td></tr>
@@ -240,7 +222,7 @@
             </table>
           </div>
           <div>
-            <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Quantifiers &amp; groups</h3>
+            <h3 class="field-label mb-2">Quantifiers &amp; groups</h3>
             <table class="cheat-table">
               <tbody>
                 <tr><td>* + ?</td><td>zero+ / one+ / optional</td></tr>
@@ -264,324 +246,232 @@
   </main>
 
   <script>
-    const patternEl     = document.getElementById('pattern');
-    const flagsDisplay  = document.getElementById('flags-display');
-    const testEl        = document.getElementById('test');
-    const resultsEl     = document.getElementById('results');
-    const statusEl      = document.getElementById('status');
-    const errorEl       = document.getElementById('pattern-error');
-    const replaceRow    = document.getElementById('replace-row');
-    const replacementEl = document.getElementById('replacement');
-    const resultsLabel  = document.getElementById('results-label');
-    const copyBtn       = document.getElementById('copy-btn');
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
 
-    let mode = 'match';   // 'match' | 'replace' | 'split'
-    const flags = new Set(['g']);  // default to global
-    let lastOutput = '';  // for copy
-
+    // ── 1. Constants & defaults ─────────────────────────────────
+    const PREFS_KEY = 'regex-tester:prefs';
+    const DEFAULTS = { mode: 'match', flags: 'g' };
+    const FLAG_ORDER = ['g', 'i', 'm', 's', 'u', 'y', 'd'];
+    const MAX_ITEMS = 5000;     // match / split rows sent back from the worker
+    const CHUNK = 300;          // rows rendered per "Show more"
+    const TIMEOUT_MS = 3000;    // a run longer than this is killed (catastrophic backtracking)
+    const SLOW_MS = 200;
     const SAMPLES = {
-      email:     { pattern: '\\b[\\w.+-]+@[\\w-]+\\.[\\w.-]+\\b', flags: 'g',  test: 'Email me at ada@example.com or babbage@machines.io.\nBackup: hopper+admin@navy.mil' },
-      url:       { pattern: 'https?://[^\\s]+',                    flags: 'g',  test: 'Visit https://example.com/foo?bar=1 or http://localhost:3000.' },
-      ipv4:      { pattern: '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b',    flags: 'g',  test: 'Server logs show 10.0.0.1 and 192.168.1.100 connected. Bad: 999.999.0.1.' },
-      'iso-date':{ pattern: '\\b\\d{4}-\\d{2}-\\d{2}\\b',          flags: 'g',  test: 'Released on 2024-08-15 and patched on 2024-09-02.' },
-      'hex-color': { pattern: '#(?:[0-9a-fA-F]{3}){1,2}\\b',        flags: 'g',  test: 'colors:\n  primary: #3b82f6\n  accent:  #f97316\n  light:   #fff\n  bad: #1234' },
-      slug:      { pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$',          flags: '',   test: 'hello-world\nfoo_bar\nFOO-BAR\nthis-is-fine\n' }
+      email:       { pattern: '\\b[\\w.+-]+@[\\w-]+\\.[\\w.-]+\\b', flags: 'g', test: 'Email me at ada@example.com or babbage@machines.io.\nBackup: hopper+admin@navy.mil' },
+      url:         { pattern: 'https?://[^\\s]+', flags: 'g', test: 'Visit https://example.com/foo?bar=1 or http://localhost:3000.' },
+      ipv4:        { pattern: '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b', flags: 'g', test: 'Server logs show 10.0.0.1 and 192.168.1.100 connected. Bad: 999.999.0.1.' },
+      'iso-date':  { pattern: '\\b(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})\\b', flags: 'g', test: 'Released on 2024-08-15 and patched on 2024-09-02.' },
+      'hex-color': { pattern: '#(?:[0-9a-fA-F]{3}){1,2}\\b', flags: 'g', test: 'colors:\n  primary: #3b82f6\n  accent:  #f97316\n  light:   #fff\n  bad: #1234' },
+      slug:        { pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', flags: 'gm', test: 'hello-world\nfoo_bar\nFOO-BAR\nthis-is-fine' },
     };
 
-    // Flag pills
-    document.querySelectorAll('[data-flag]').forEach(el => {
-      const f = el.dataset.flag;
-      if (flags.has(f)) el.classList.add('on');
-      el.addEventListener('click', () => {
-        if (flags.has(f)) { flags.delete(f); el.classList.remove('on'); }
-        else              { flags.add(f);    el.classList.add('on'); }
-        updateFlagsDisplay();
-        run();
-      });
-    });
-    function updateFlagsDisplay() {
-      const s = ['g','i','m','s','u','y','d'].filter(f => flags.has(f)).join('');
-      flagsDisplay.textContent = '/' + s;
-    }
-    updateFlagsDisplay();
-
-    // Detect /pattern/flags literal pasted into the pattern input.
-    patternEl.addEventListener('paste', (e) => {
-      const text = (e.clipboardData || window.clipboardData).getData('text');
-      const m = text.match(/^\/(.+)\/([gimsuyd]*)$/);
-      if (m) {
-        e.preventDefault();
-        patternEl.value = m[1];
-        flags.clear();
-        for (const f of m[2]) flags.add(f);
-        document.querySelectorAll('[data-flag]').forEach(el => {
-          el.classList.toggle('on', flags.has(el.dataset.flag));
-        });
-        updateFlagsDisplay();
-        run();
-      }
-    });
-    patternEl.addEventListener('input', () => {
-      // User edited the pattern manually — deselect any active sample chip.
-      document.querySelectorAll('.chip[data-sample].on').forEach(el => el.classList.remove('on'));
-      onInput();
-    });
-
-    function setMode(m) {
-      mode = m;
-      ['match','replace','split'].forEach(x => {
-        const btn = document.getElementById('mode-' + x);
-        btn.classList.toggle('btn-active', x === m);
-        btn.classList.toggle('btn-secondary', x !== m);
-      });
-      replaceRow.style.display = m === 'replace' ? '' : 'none';
-      resultsLabel.textContent = m === 'match' ? 'Matches' : m === 'replace' ? 'Replaced output' : 'Split parts';
-      copyBtn.style.display = m === 'match' ? 'none' : '';
-      run();
-    }
-
-    function loadSample(name) {
-      if (!name) return;
-      const s = SAMPLES[name];
-      if (!s) return;
-      patternEl.value = s.pattern;
-      flags.clear();
-      for (const f of s.flags) flags.add(f);
-      document.querySelectorAll('[data-flag]').forEach(el => {
-        el.classList.toggle('on', flags.has(el.dataset.flag));
-      });
-      updateFlagsDisplay();
-      testEl.value = s.test;
-      // Highlight the active sample chip
-      document.querySelectorAll('.chip[data-sample]').forEach(el => {
-        el.classList.toggle('on', el.dataset.sample === name);
-      });
-      run();
-    }
-
-    function clearAll() {
-      patternEl.value = '';
-      testEl.value = '';
-      replacementEl.value = '';
-      flags.clear(); flags.add('g');
-      document.querySelectorAll('[data-flag]').forEach(el => {
-        el.classList.toggle('on', flags.has(el.dataset.flag));
-      });
-      document.querySelectorAll('.chip[data-sample]').forEach(el => el.classList.remove('on'));
-      updateFlagsDisplay();
-      resultsEl.innerHTML = '';
-      statusEl.textContent = '';
-      errorEl.textContent = '';
-      lastOutput = '';
-      renderExplainer();
-      renderCode();
-      patternEl.focus();
-    }
-
-    function escHtml(s) {
-      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    }
-
-    function buildRegex() {
-      const src = patternEl.value;
-      if (!src) return null;
-      let f = ['g','i','m','s','u','y','d'].filter(x => flags.has(x)).join('');
-      // For Match mode we always want all matches; force `g` if user didn't pick it.
-      if (mode === 'match' && !f.includes('g')) f += 'g';
-      return new RegExp(src, f);
-    }
-
-    function run() {
-      errorEl.textContent = '';
-      lastOutput = '';
-      resultsEl.innerHTML = '';
-      statusEl.textContent = '';
-      // Re-render the explainer + code snippet on every input change.
-      renderExplainer();
-      renderCode();
-
-      const src = patternEl.value;
-      if (!src) return;
-
-      let re;
-      try { re = buildRegex(); }
-      catch (err) { errorEl.textContent = err.message; return; }
-
-      const text = testEl.value;
+    // The regex runs in a worker so a catastrophic pattern can be killed
+    // instead of freezing the tab.
+    const WORKER_SRC = `self.onmessage = (e) => {
+      const { id, src, flags, mode, text, replacement, max } = e.data;
       const t0 = performance.now();
-
+      let re;
+      try { re = new RegExp(src, flags); } catch (err) { postMessage({ id, error: String(err.message) }); return; }
       try {
         if (mode === 'match') {
-          renderMatches(re, text);
+          const items = []; let count = 0;
+          for (const m of text.matchAll(re)) {
+            count++;
+            if (items.length < max) items.push({ index: m.index, text: m[0], groups: m.slice(1).map((g) => g === undefined ? null : g), named: m.groups ? Object.fromEntries(Object.entries(m.groups).map(([k, v]) => [k, v === undefined ? null : v])) : null, indices: m.indices ? Array.from(m.indices, (p) => p ? [p[0], p[1]] : null) : null });
+          }
+          postMessage({ id, mode, items, count, ms: performance.now() - t0 });
         } else if (mode === 'replace') {
-          renderReplace(re, text);
+          const out = text.replace(re, replacement);
+          let count = 0;
+          if (re.global) { for (const _ of text.matchAll(re)) count++; } else { re.lastIndex = 0; count = re.exec(text) ? 1 : 0; }
+          postMessage({ id, mode, output: out, count, ms: performance.now() - t0 });
         } else {
-          renderSplit(re, text);
+          const parts = text.split(re);
+          postMessage({ id, mode, parts: parts.slice(0, max).map((p) => p === undefined ? null : p), count: parts.length, ms: performance.now() - t0 });
         }
-      } catch (err) {
-        errorEl.textContent = err.message;
-        return;
-      }
+      } catch (err) { postMessage({ id, error: String(err.message) }); }
+    };`;
 
-      const elapsed = performance.now() - t0;
-      const elapsedStr = elapsed < 1 ? '<1ms' : `${elapsed.toFixed(1)}ms`;
-      const slow = elapsed > 200;
-      const prev = statusEl.textContent;
-      statusEl.textContent = (prev ? prev + ' · ' : '') + `${elapsedStr}${slow ? ' ⚠️ slow — possible catastrophic backtracking' : ''}`;
-      statusEl.className = slow ? 'mt-2.5 text-xs text-yellow-400 min-h-[18px]' : 'mt-2.5 text-xs text-gray-500 min-h-[18px]';
+    // ── 2. State ────────────────────────────────────────────────
+    const state = { ...DEFAULTS, ...loadPrefs(), result: null, runId: 0, fileStem: '', shown: CHUNK, errorPos: -1 };
+    if (!['match', 'replace', 'split'].includes(state.mode)) state.mode = DEFAULTS.mode;
+    state.flags = FLAG_ORDER.filter((f) => String(state.flags).includes(f)).join('');
+
+    // ── 3. Elements ─────────────────────────────────────────────
+    const els = {
+      pattern: $('pattern'), flagsDisplay: $('flags-display'), test: $('test'), replacement: $('replacement'),
+      replaceRow: $('replace-row'), patErr: $('pattern-error'), patErrWhere: $('pattern-error-where'),
+      patErrMsg: $('pattern-error-msg'), patErrSnippet: $('pattern-error-snippet'), goto: $('btn-goto'),
+      inEditor: $('in-editor'), inMeta: $('in-meta'), clear: $('btn-clear'), file: $('file'),
+      resultsLabel: $('results-label'), outActions: $('out-actions'), copy: $('btn-copy'), download: $('btn-download'),
+      empty: $('empty'), emptyTitle: $('empty-title'), emptyHint: $('empty-hint'), emptyActions: $('empty-actions'),
+      runError: $('run-error'), loader: $('loader'), results: $('results'), replaced: $('replaced'),
+      outMeta: $('out-meta'), slow: $('slow-badge'), explainer: $('explainer'), code: $('code-snippet'),
+    };
+
+    // ── 4. Pure logic ───────────────────────────────────────────
+    function loadPrefs() {
+      try { const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); return p && typeof p === 'object' ? p : {}; } catch { return {}; }
     }
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify({ mode: state.mode, flags: state.flags })); } catch {}
+    }
+    const plural = (n, w, pl = `${w}s`) => `${n.toLocaleString()} ${n === 1 ? w : pl}`;
+    const runFlags = () => (state.mode === 'match' && !state.flags.includes('g') ? FLAG_ORDER.filter((f) => state.flags.includes(f) || f === 'g').join('') : state.flags);
 
-    function renderMatches(re, text) {
-      const matches = [...text.matchAll(re)];
-      if (matches.length === 0) {
-        resultsEl.innerHTML = '<div class="text-xs text-gray-500">No matches.</div>';
-        statusEl.textContent = `0 matches`;
-        return;
-      }
-      let html = '';
-      matches.forEach((m, idx) => {
-        const num   = `<span class="match-num">#${idx + 1}</span>`;
-        const pos   = `<span class="match-pos">pos ${m.index} · len ${m[0].length}</span>`;
-        const text0 = `<span class="match-text">${escHtml(m[0]) || '<em class="text-gray-500">empty match</em>'}</span>`;
-        let captures = '';
-        // Numbered captures
-        for (let i = 1; i < m.length; i++) {
-          if (m[i] !== undefined) {
-            captures += `<div><span class="cap-name">$${i}</span> = <span class="cap-val">${escHtml(m[i])}</span></div>`;
+    // Find where a pattern the engine rejected goes wrong. Engines word errors
+    // differently and never give an offset, so scan the source ourselves and
+    // pick the problem that matches the engine's message.
+    function locateError(src, unicode, message) {
+      const found = {};
+      const note = (kind, pos) => { if (!(kind in found)) found[kind] = pos; };
+      const opens = [];
+      const names = new Set();
+      let canRepeat = false;
+      let i = 0;
+      while (i < src.length) {
+        const c = src[i];
+        if (c === '\\') {
+          if (i + 1 >= src.length) { note('trailing', i); break; }
+          const e = src[i + 1];
+          if (e === 'k' && src[i + 2] === '<') {
+            const end = src.indexOf('>', i + 3);
+            if (end < 0) note('namedRef', i);
           }
+          if (unicode && !/[dDwWsSbBnrtfv0cxukpP1-9^$\\.*+?()[\]{}|/-]/.test(e)) note('escape', i);
+          i += 2; canRepeat = !/[bB]/.test(e); continue;
         }
-        // Named captures
-        if (m.groups) {
-          for (const [name, val] of Object.entries(m.groups)) {
-            if (val !== undefined) {
-              captures += `<div><span class="cap-name">$&lt;${escHtml(name)}&gt;</span> = <span class="cap-val">${escHtml(val)}</span></div>`;
+        if (c === '[') {
+          const start = i++;
+          if (src[i] === '^') i++;
+          let prev = null; let closed = false;
+          while (i < src.length) {
+            if (src[i] === ']') { closed = true; break; }
+            let ch = null; let len = 1;
+            if (src[i] === '\\') { len = 2; if (i + 1 >= src.length) break; if (!/[dDwWsSnrtfv0bcxupP]/.test(src[i + 1])) ch = src[i + 1]; }
+            else ch = src[i];
+            if (src[i + len] === '-' && src[i + len + 1] && src[i + len + 1] !== ']') {
+              const hiAt = i + len + 1;
+              let hi = null; let hiLen = 1;
+              if (src[hiAt] === '\\') { hiLen = 2; if (src[hiAt + 1] && !/[dDwWsSnrtfv0bcxupP]/.test(src[hiAt + 1])) hi = src[hiAt + 1]; } else hi = src[hiAt];
+              if (ch !== null && hi !== null && ch.codePointAt(0) > hi.codePointAt(0)) note('range', i);
+              i = hiAt + hiLen; prev = null; continue;
             }
+            prev = ch; i += len;
           }
+          void prev;
+          if (!closed) { note('class', start); break; }
+          i++; canRepeat = true; continue;
         }
-        // d-flag indices
-        if (m.indices) {
-          captures += `<div class="text-gray-500 text-[0.7rem] mt-1">indices: ${JSON.stringify(m.indices)}</div>`;
+        if (c === '(') {
+          let skip = 1;
+          if (src[i + 1] === '?') {
+            const rest = src.slice(i + 2);
+            if (/^(?:[:=!]|<[=!])/.test(rest)) skip = rest[0] === '<' ? 4 : 3;
+            else if (rest[0] === '<') {
+              const m = /^<([A-Za-z_$][\w$]*)>/.exec(rest);
+              if (!m) note('name', i);
+              else { if (names.has(m[1])) note('dupName', i); names.add(m[1]); skip = 2 + m[0].length; }
+            } else if (/^[ims-]+:/.test(rest)) skip = 2 + rest.indexOf(':') + 1;
+            else note('group', i);
+          }
+          opens.push(i); i += skip; canRepeat = false; continue;
         }
-        const captureBlock = captures ? `<div class="match-captures">${captures}</div>` : '';
-        html += `<div class="match-item">${num}${text0}${pos}${captureBlock}</div>`;
-      });
-      resultsEl.innerHTML = html;
-      statusEl.textContent = `${matches.length} match${matches.length === 1 ? '' : 'es'}`;
+        if (c === ')') { if (!opens.length) note('unmatched', i); else opens.pop(); i++; canRepeat = true; continue; }
+        if (c === '|') { i++; canRepeat = false; continue; }
+        if (c === '^' || c === '$') { i++; canRepeat = false; continue; }
+        if (c === '*' || c === '+' || c === '?') {
+          if (!canRepeat) note('repeat', i);
+          i++; if (src[i] === '?') i++; canRepeat = false; continue;
+        }
+        if (c === '{') {
+          const m = /^\{(\d+)(?:,(\d*))?\}/.exec(src.slice(i));
+          if (m) {
+            if (!canRepeat) note('repeat', i);
+            if (m[2] && Number(m[2]) < Number(m[1])) note('braceOrder', i);
+            i += m[0].length; if (src[i] === '?') i++; canRepeat = false; continue;
+          }
+          if (unicode) note('lone', i);
+          i++; canRepeat = true; continue;
+        }
+        if ((c === '}' || c === ']') && unicode) note('lone', i);
+        i++; canRepeat = true;
+      }
+      if (opens.length) note('unclosed', opens[opens.length - 1]);
+      const MAP = [
+        [/Unterminated group/i, 'unclosed'], [/Unmatched '\)'/i, 'unmatched'], [/Nothing to repeat/i, 'repeat'],
+        [/Unterminated character class/i, 'class'], [/Range out of order/i, 'range'], [/\\ at end/i, 'trailing'],
+        [/out of order in \{\}/i, 'braceOrder'], [/Duplicate capture group/i, 'dupName'], [/capture group name/i, 'name'],
+        [/Invalid group/i, 'group'], [/Lone quantifier/i, 'lone'], [/named reference/i, 'namedRef'], [/escape|property/i, 'escape'],
+      ];
+      for (const [re, kind] of MAP) if (re.test(message) && kind in found) return found[kind];
+      const first = Object.values(found).sort((a, b) => a - b)[0];
+      return first === undefined ? -1 : first;
     }
+    const cleanMessage = (msg) => msg.replace(/^Invalid regular expression: \/[\s\S]*\/[a-z]*: /, '').replace(/^./, (c) => c.toUpperCase());
 
-    function renderReplace(re, text) {
-      const replacement = replacementEl.value;
-      const result = text.replace(re, replacement);
-      lastOutput = result;
-      resultsEl.classList.add('whitespace-pre-wrap');
-      resultsEl.textContent = result;
-      // Count replacements (approx by re-matching)
-      const matchRe = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
-      const count = (text.match(matchRe) || []).length;
-      statusEl.textContent = `${count} replacement${count === 1 ? '' : 's'}`;
-    }
-
-    function renderSplit(re, text) {
-      const parts = text.split(re);
-      lastOutput = JSON.stringify(parts, null, 2);
-      let html = '';
-      parts.forEach((p, i) => {
-        const display = p === '' ? '<em class="text-gray-500">(empty string)</em>' : escHtml(p);
-        html += `<div class="match-item"><span class="match-num">[${i}]</span><span class="match-text">${display}</span></div>`;
-      });
-      resultsEl.innerHTML = html;
-      statusEl.textContent = `${parts.length} part${parts.length === 1 ? '' : 's'}`;
-    }
-
-    let debounceTimer;
-    function onInput() {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(run, 150);
-    }
-
-    function copyOutput() {
-      if (!lastOutput) return;
-      navigator.clipboard.writeText(lastOutput).then(() => {
-        const prev = statusEl.textContent;
-        statusEl.textContent = 'Copied!';
-        setTimeout(() => { statusEl.textContent = prev; }, 1200);
-      });
-    }
-
-    // ── Regex explainer (token-by-token, recursive on groups) ──────
+    // ── Regex explainer (token-by-token, recursive on groups) ──
     function explainTokens(src) {
       const out = [];
       let i = 0;
       const len = src.length;
       while (i < len) {
         const c = src[i];
-
-        // Escape sequence
         if (c === '\\' && i + 1 < len) {
           const next = src[i + 1];
           const escMap = {
-            d: 'digit (0-9)', D: 'non-digit',
-            w: 'word character (A-Z, a-z, 0-9, _)', W: 'non-word character',
-            s: 'whitespace', S: 'non-whitespace',
-            b: 'word boundary', B: 'non-word boundary',
-            n: 'newline', t: 'tab', r: 'carriage return', f: 'form feed', v: 'vertical tab', '0': 'null'
+            d: 'digit (0-9)', D: 'non-digit', w: 'word character (A-Z, a-z, 0-9, _)', W: 'non-word character',
+            s: 'whitespace', S: 'non-whitespace', b: 'word boundary', B: 'non-word boundary',
+            n: 'newline', t: 'tab', r: 'carriage return', f: 'form feed', v: 'vertical tab', 0: 'null',
           };
-          out.push({ token: '\\' + next, desc: escMap[next] || `literal "${next}"` });
+          out.push({ token: `\\${next}`, desc: escMap[next] || (/[1-9]/.test(next) ? `back-reference to group ${next}` : `literal "${next}"`) });
           i += 2;
           continue;
         }
-
-        // Anchors
         if (c === '^') { out.push({ token: '^', desc: 'start of string (or line in m mode)' }); i++; continue; }
-        if (c === '$') { out.push({ token: '$', desc: 'end of string (or line in m mode)' });   i++; continue; }
+        if (c === '$') { out.push({ token: '$', desc: 'end of string (or line in m mode)' }); i++; continue; }
         if (c === '.') { out.push({ token: '.', desc: 'any character (except newline; matches all in s mode)' }); i++; continue; }
-
-        // Character class
         if (c === '[') {
           let j = i + 1;
           if (src[j] === '^') j++;
-          while (j < len && src[j] !== ']') {
-            if (src[j] === '\\') j++;
-            j++;
-          }
+          while (j < len && src[j] !== ']') { if (src[j] === '\\') j++; j++; }
           const text = src.slice(i, j + 1);
           const negated = text.startsWith('[^');
           const inner = text.slice(negated ? 2 : 1, -1);
-          out.push({ token: text, desc: negated ? `match any character NOT in ${inner}` : `match any character in ${inner}` });
+          out.push({ token: text, desc: negated ? `any character NOT in ${inner}` : `any character in ${inner}` });
           i = j + 1;
           continue;
         }
-
-        // Group
         if (c === '(') {
-          let depth = 1, j = i + 1;
+          let depth = 1;
+          let j = i + 1;
           while (j < len && depth > 0) {
             if (src[j] === '\\') { j += 2; continue; }
+            if (src[j] === '[') { j++; while (j < len && src[j] !== ']') { if (src[j] === '\\') j++; j++; } j++; continue; }
             if (src[j] === '(') depth++;
             else if (src[j] === ')') { depth--; if (depth === 0) break; }
             j++;
           }
           const after = src.slice(i + 1, j);
-          let groupType = 'capturing group', prefixLen = 0;
-          if (after.startsWith('?:'))      { groupType = 'non-capturing group'; prefixLen = 2; }
-          else if (after.startsWith('?<=')) { groupType = 'lookbehind';          prefixLen = 3; }
+          let groupType = 'capturing group';
+          let prefixLen = 0;
+          if (after.startsWith('?:')) { groupType = 'non-capturing group'; prefixLen = 2; }
+          else if (after.startsWith('?<=')) { groupType = 'lookbehind'; prefixLen = 3; }
           else if (after.startsWith('?<!')) { groupType = 'negative lookbehind'; prefixLen = 3; }
-          else if (after.startsWith('?='))  { groupType = 'lookahead';           prefixLen = 2; }
-          else if (after.startsWith('?!'))  { groupType = 'negative lookahead';  prefixLen = 2; }
+          else if (after.startsWith('?=')) { groupType = 'lookahead'; prefixLen = 2; }
+          else if (after.startsWith('?!')) { groupType = 'negative lookahead'; prefixLen = 2; }
           else if (after.startsWith('?<')) {
             const nameEnd = after.indexOf('>');
             if (nameEnd > 1) { groupType = `named capture group "${after.slice(2, nameEnd)}"`; prefixLen = nameEnd + 1; }
           }
           out.push({ token: src.slice(i, i + 1 + prefixLen), desc: groupType });
-          // Recursively explain inner with one indent level.
-          const inner = explainTokens(src.slice(i + 1 + prefixLen, j));
-          for (const t of inner) out.push({ token: t.token, desc: t.desc, indent: (t.indent || 0) + 1 });
+          for (const t of explainTokens(src.slice(i + 1 + prefixLen, j))) out.push({ ...t, indent: (t.indent || 0) + 1 });
           out.push({ token: ')', desc: 'end of group', indent: 0 });
           i = j + 1;
           continue;
         }
-
-        // Quantifiers
         if (c === '*' || c === '+' || c === '?') {
           const lazy = src[i + 1] === '?';
           const base = c === '*' ? 'zero or more' : c === '+' ? 'one or more' : 'optional (zero or one)';
@@ -590,65 +480,31 @@
           continue;
         }
         if (c === '{') {
-          const close = src.indexOf('}', i);
-          if (close > -1) {
-            const lazy = src[close + 1] === '?';
-            const range = src.slice(i + 1, close).split(',');
-            let desc;
-            if (range.length === 1) desc = `exactly ${range[0]} times`;
-            else if (range[1] === '') desc = `at least ${range[0]} times`;
-            else desc = `${range[0]} to ${range[1]} times`;
-            if (lazy) desc += ' (lazy)';
-            out.push({ token: src.slice(i, close + 1 + (lazy ? 1 : 0)), desc });
-            i = close + 1 + (lazy ? 1 : 0);
+          const m = /^\{(\d+)(,(\d*))?\}(\?)?/.exec(src.slice(i));
+          if (m) {
+            let desc = !m[2] ? `exactly ${m[1]} times` : m[3] === '' ? `at least ${m[1]} times` : `${m[1]} to ${m[3]} times`;
+            if (m[4]) desc += ' (lazy)';
+            out.push({ token: m[0], desc });
+            i += m[0].length;
             continue;
           }
         }
-
         if (c === '|') { out.push({ token: '|', desc: 'alternation: match either side' }); i++; continue; }
-
-        // Plain literal
         out.push({ token: c, desc: `literal "${c}"` });
         i++;
       }
       return out;
     }
 
-    function renderExplainer() {
-      const src = patternEl.value;
-      const target = document.getElementById('explainer');
-      if (!src) {
-        target.innerHTML = '<div class="text-gray-500">Type a pattern above to see a token-by-token breakdown.</div>';
-        return;
-      }
-      let tokens;
-      try { tokens = explainTokens(src); }
-      catch (err) { target.innerHTML = `<div class="text-red-400">Could not parse: ${escHtml(err.message)}</div>`; return; }
-      if (tokens.length === 0) { target.innerHTML = '<div class="text-gray-500">(empty pattern)</div>'; return; }
-      const rows = tokens.map(t => {
-        const indent = t.indent ? '&nbsp;&nbsp;'.repeat(t.indent) : '';
-        return `<div class="flex gap-4 py-0.5">
-          <span class="text-purple-400 shrink-0" style="min-width:10ch">${indent}${escHtml(t.token)}</span>
-          <span class="text-gray-400">${escHtml(t.desc)}</span>
-        </div>`;
-      }).join('');
-      target.innerHTML = rows;
-    }
-
-    // ── Generate JS code snippet for the current state ─────────────
-    function renderCode() {
-      const target = document.getElementById('code-snippet');
-      const src = patternEl.value;
-      if (!src) { target.textContent = '// Type a pattern to generate a snippet.'; return; }
-      const flagsStr = ['g','i','m','s','u','y','d'].filter(f => flags.has(f)).join('');
-      // Use new RegExp(...) form if pattern has slashes; otherwise use literal /…/flags
-      const literalSafe = !src.includes('/') ? `/${src}/${flagsStr}` : `new RegExp(${JSON.stringify(src)}, ${JSON.stringify(flagsStr)})`;
-      const testJson = JSON.stringify(testEl.value);
-
+    function buildCode() {
+      const src = els.pattern.value;
+      if (!src) return '// Type a pattern to generate a snippet.';
+      const flagsStr = state.flags;
+      const literal = !src.includes('/') && !/[\n\r]/.test(src) ? `/${src}/${flagsStr}` : `new RegExp(${JSON.stringify(src)}, ${JSON.stringify(flagsStr)})`;
       let body;
-      if (mode === 'match') {
+      if (state.mode === 'match') {
         body = `// Find every match
-const matches = [...text.matchAll(re)];
+const matches = [...text.matchAll(${flagsStr.includes('g') ? 're' : `new RegExp(re.source, re.flags + 'g')`})];
 console.log(\`Found \${matches.length} match\${matches.length === 1 ? '' : 'es'}\`);
 for (const m of matches) {
   console.log(\`  \${m[0]} @ \${m.index}\`);
@@ -656,10 +512,9 @@ for (const m of matches) {
     if (m[i] !== undefined) console.log(\`    $\${i}: \${m[i]}\`);
   }
 }`;
-      } else if (mode === 'replace') {
-        const replJson = JSON.stringify(replacementEl.value);
+      } else if (state.mode === 'replace') {
         body = `// Run the replacement
-const replacement = ${replJson};
+const replacement = ${JSON.stringify(els.replacement.value)};
 const result = text.replace(re, replacement);
 console.log(result);`;
       } else {
@@ -668,28 +523,324 @@ const parts = text.split(re);
 console.log(\`\${parts.length} part(s):\`);
 for (const [i, p] of parts.entries()) console.log(\`  [\${i}] \${JSON.stringify(p)}\`);`;
       }
-
-      target.textContent = `const re = ${literalSafe};
-const text = ${testJson};
-
-${body}`;
+      return `const re = ${literal};\nconst text = ${JSON.stringify(els.test.value)};\n\n${body}`;
     }
 
-    function copyCode() {
-      const text = document.getElementById('code-snippet').textContent;
-      if (!text) return;
-      navigator.clipboard.writeText(text).then(() => {
-        const prev = statusEl.textContent;
-        statusEl.textContent = 'Code copied!';
-        setTimeout(() => { statusEl.textContent = prev; }, 1200);
+    // ── 5. Render ───────────────────────────────────────────────
+    const show = (el, on) => el.classList.toggle('hidden', !on);
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+    function renderOptions() {
+      document.querySelectorAll('[data-mode]').forEach((b) => {
+        const on = b.dataset.mode === state.mode;
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
       });
+      document.querySelectorAll('[data-flag]').forEach((b) => {
+        const on = state.flags.includes(b.dataset.flag);
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+      });
+      els.flagsDisplay.textContent = state.flags;
+      show(els.replaceRow, state.mode === 'replace');
+      els.resultsLabel.textContent = state.mode === 'match' ? 'Matches' : state.mode === 'replace' ? 'Replaced output' : 'Split parts';
     }
 
-    // Initial render of explainer + code (empty state).
-    renderExplainer();
-    renderCode();
+    function setEmpty(title, hint, withSample) {
+      els.emptyTitle.textContent = title;
+      els.emptyHint.textContent = hint;
+      show(els.emptyActions, withSample);
+      show(els.empty, true);
+    }
 
-    patternEl.focus();
+    function renderPatternError(err) {
+      if (!err) { show(els.patErr, false); state.errorPos = -1; return; }
+      const src = els.pattern.value;
+      const pos = locateError(src, /[uv]/.test(state.flags), err);
+      state.errorPos = pos;
+      els.patErrWhere.textContent = pos >= 0 ? `Pattern error at column ${pos + 1}` : 'Pattern error';
+      els.patErrMsg.textContent = cleanMessage(err);
+      show(els.goto, pos >= 0);
+      show(els.patErrSnippet, pos >= 0);
+      if (pos >= 0) {
+        const shown = src.length > 120 ? src.slice(Math.max(0, pos - 60), pos + 60) : src;
+        const offset = src.length > 120 ? pos - Math.max(0, pos - 60) : pos;
+        els.patErrSnippet.textContent = `/${shown.replace(/\n/g, ' ')}/${state.flags}\n ${' '.repeat(offset)}^`;
+      }
+      show(els.patErr, true);
+    }
+
+    function renderItems() {
+      const r = state.result;
+      const list = els.results;
+      list.replaceChildren();
+      const frag = document.createDocumentFragment();
+      if (r.mode === 'match') {
+        r.items.slice(0, state.shown).forEach((m, idx) => {
+          const item = el('div', 'rt-item');
+          const head = el('div', 'rt-item-head');
+          head.append(el('span', 'rt-num', `#${idx + 1}`));
+          head.append(m.text === '' ? el('span', 'rt-text rt-empty-val', 'empty match') : el('span', 'rt-text', m.text));
+          head.append(el('span', 'rt-pos', `pos ${m.index} · len ${m.text.length}`));
+          item.append(head);
+          const caps = el('div', 'rt-caps');
+          m.groups.forEach((g, gi) => {
+            if (g === null) return;
+            const row = el('div');
+            row.append(el('span', 'rt-cap-name', `$${gi + 1}`), ' = ', el('span', 'rt-cap-val', g));
+            caps.append(row);
+          });
+          if (m.named) for (const [name, v] of Object.entries(m.named)) {
+            if (v === null) continue;
+            const row = el('div');
+            row.append(el('span', 'rt-cap-name', `$<${name}>`), ' = ', el('span', 'rt-cap-val', v));
+            caps.append(row);
+          }
+          if (m.indices) caps.append(el('div', 'rt-indices', `indices: ${JSON.stringify(m.indices)}`));
+          if (caps.childNodes.length) item.append(caps);
+          frag.append(item);
+        });
+      } else {
+        r.parts.slice(0, state.shown).forEach((p, i) => {
+          const item = el('div', 'rt-item');
+          const head = el('div', 'rt-item-head');
+          head.append(el('span', 'rt-num', `[${i}]`));
+          head.append(p === null ? el('span', 'rt-text rt-empty-val', 'undefined (unmatched group)') : p === '' ? el('span', 'rt-text rt-empty-val', '(empty string)') : el('span', 'rt-text', p));
+          item.append(head);
+          frag.append(item);
+        });
+      }
+      list.append(frag);
+      const total = r.mode === 'match' ? r.items.length : r.parts.length;
+      if (total > state.shown) {
+        const more = el('div', 'rt-more');
+        const next = Math.min(CHUNK, total - state.shown);
+        const b1 = el('button', 'btn btn-secondary btn-xs', `Show ${next.toLocaleString()} more`);
+        const b2 = el('button', 'btn btn-secondary btn-xs', `Show all ${total.toLocaleString()}`);
+        b1.type = b2.type = 'button';
+        b1.addEventListener('click', () => { state.shown += CHUNK; renderItems(); });
+        b2.addEventListener('click', () => { state.shown = total; renderItems(); });
+        more.append(b1, b2);
+        list.append(more);
+      }
+    }
+
+    function renderResult() {
+      const r = state.result;
+      show(els.loader, false);
+      show(els.results, false); show(els.replaced, false); show(els.empty, false);
+      show(els.outActions, false); show(els.slow, false);
+      els.outMeta.textContent = '';
+      if (!r) return;
+      const time = r.ms < 1 ? '<1 ms' : `${r.ms.toFixed(1)} ms`;
+      show(els.slow, r.ms > SLOW_MS);
+      if (r.mode === 'match') {
+        els.outMeta.textContent = `${plural(r.count, 'match', 'matches')} · ${time}`;
+        if (!r.count) { setEmpty('No matches', 'The pattern is valid but matches nothing in the test string. Check the flags (i, m, s) and anchors.', false); return; }
+        renderItems(); show(els.results, true);
+      } else if (r.mode === 'replace') {
+        els.outMeta.textContent = `${plural(r.count, 'replacement')} · ${time}`;
+        els.replaced.textContent = r.output;
+        show(els.replaced, true);
+      } else {
+        els.outMeta.textContent = `${plural(r.count, 'part')} · ${time}`;
+        renderItems(); show(els.results, true);
+      }
+      if (r.mode === 'match' && r.count > r.items.length) els.outMeta.textContent += ` · first ${r.items.length.toLocaleString()} listed`;
+      show(els.outActions, true);
+    }
+
+    function renderExplainer() {
+      const src = els.pattern.value;
+      const target = els.explainer;
+      target.replaceChildren();
+      if (!src) { target.append(el('span', 'rt-explain-desc', 'Type a pattern above to see a token-by-token breakdown.')); return; }
+      for (const t of explainTokens(src)) {
+        target.append(el('span', 'rt-explain-tok', `${'  '.repeat(t.indent || 0)}${t.token}`), el('span', 'rt-explain-desc', t.desc));
+      }
+    }
+
+    function updateInputMeta() {
+      const v = els.test.value;
+      const caret = els.test.selectionStart ?? 0;
+      const before = v.slice(0, caret);
+      const parts = [`Ln ${before.split('\n').length}, Col ${caret - before.lastIndexOf('\n')}`];
+      if (v) parts.push(plural(v.split('\n').length, 'line'), plural(v.length, 'char'));
+      els.inMeta.textContent = parts.join(' · ');
+      show(els.clear, !!(v || els.pattern.value));
+    }
+
+    // ── Running ─────────────────────────────────────────────────
+    let worker = null;
+    let timer = null;
+    let loaderTimer = null;
+    const workerUrl = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+    function getWorker() {
+      if (!worker) {
+        worker = new Worker(workerUrl);
+        worker.onmessage = (e) => {
+          const d = e.data;
+          if (d.id !== state.runId) return;
+          clearTimeout(timer); clearTimeout(loaderTimer);
+          show(els.loader, false);
+          if (d.error) { state.result = null; renderResult(); showRunError(cleanMessage(d.error)); return; }
+          state.result = d;
+          renderResult();
+        };
+      }
+      return worker;
+    }
+    function showRunError(msg) {
+      els.runError.textContent = msg;
+      show(els.runError, true);
+      show(els.empty, false);
+    }
+
+    function run() {
+      const id = ++state.runId;
+      clearTimeout(timer); clearTimeout(loaderTimer);
+      show(els.runError, false);
+      els.code.textContent = buildCode();
+      renderExplainer();
+      updateInputMeta();
+      const src = els.pattern.value;
+      const flags = runFlags();
+      if (!src) { renderPatternError(null); state.result = null; renderResult(); setEmpty('No pattern yet', 'Type a pattern above and some text on the left — matches update as you type. Everything runs in your browser.', true); return; }
+      try { new RegExp(src, flags); } catch (err) {
+        renderPatternError(err.message); state.result = null; renderResult();
+        setEmpty('Fix the pattern', 'The pattern above has a syntax error — see the message under it.', false);
+        return;
+      }
+      renderPatternError(null);
+      const text = els.test.value;
+      if (!text) { state.result = null; renderResult(); setEmpty('No test string', 'Type or paste text on the left, open a file, or drop one anywhere on the page.', false); return; }
+      state.shown = CHUNK;
+      loaderTimer = setTimeout(() => { if (id === state.runId) { show(els.loader, true); } }, 150);
+      timer = setTimeout(() => {
+        if (id !== state.runId) return;
+        worker?.terminate(); worker = null;
+        show(els.loader, false);
+        state.result = null; renderResult();
+        showRunError(`Stopped after ${TIMEOUT_MS / 1000} s — the pattern is probably backtracking catastrophically (nested quantifiers like (a+)+ are the usual cause). Simplify it or shorten the test string.`);
+      }, TIMEOUT_MS);
+      getWorker().postMessage({ id, src, flags, mode: state.mode, text, replacement: els.replacement.value, max: MAX_ITEMS });
+    }
+    let debounce;
+    const schedule = () => { clearTimeout(debounce); debounce = setTimeout(run, 150); };
+
+    // ── 6. Events ───────────────────────────────────────────────
+    function setFlags(str) { state.flags = FLAG_ORDER.filter((f) => str.includes(f)).join(''); savePrefs(); renderOptions(); }
+    function clearSampleChips() { document.querySelectorAll('[data-sample]').forEach((b) => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); }
+
+    document.querySelectorAll('[data-flag]').forEach((b) => b.addEventListener('click', () => {
+      const f = b.dataset.flag;
+      setFlags(state.flags.includes(f) ? state.flags.replace(f, '') : state.flags + f);
+      run();
+    }));
+    document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+      if (state.mode === b.dataset.mode) return;
+      state.mode = b.dataset.mode; savePrefs(); renderOptions(); run();
+    }));
+    function loadSample(name) {
+      const s = SAMPLES[name];
+      if (!s) return;
+      els.pattern.value = s.pattern;
+      els.test.value = s.test;
+      state.fileStem = '';
+      setFlags(s.flags);
+      document.querySelectorAll('[data-sample]').forEach((b) => { const on = b.dataset.sample === name; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      run();
+    }
+    document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => loadSample(b.dataset.sample)));
+    $('btn-sample').addEventListener('click', () => loadSample('iso-date'));
+
+    // A pasted /literal/flags splits into pattern + flags.
+    els.pattern.addEventListener('paste', (e) => {
+      const text = (e.clipboardData || window.clipboardData).getData('text').trim();
+      const m = text.match(/^\/([\s\S]+)\/([dgimsuyv]*)$/);
+      if (!m || els.pattern.value.trim()) return;
+      e.preventDefault();
+      els.pattern.value = m[1];
+      setFlags(m[2]);
+      clearSampleChips();
+      run();
+    });
+    els.pattern.addEventListener('input', () => { clearSampleChips(); schedule(); });
+    els.replacement.addEventListener('input', schedule);
+    els.test.addEventListener('input', () => { clearSampleChips(); updateInputMeta(); schedule(); });
+    ['keyup', 'click', 'select'].forEach((ev) => els.test.addEventListener(ev, updateInputMeta));
+    els.test.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); document.execCommand('insertText', false, '  '); }
+    });
+
+    els.goto.addEventListener('click', () => {
+      if (state.errorPos < 0) return;
+      els.pattern.focus();
+      els.pattern.setSelectionRange(state.errorPos, Math.min(state.errorPos + 1, els.pattern.value.length));
+    });
+
+    els.clear.addEventListener('click', () => {
+      els.pattern.value = ''; els.test.value = ''; els.replacement.value = '';
+      state.fileStem = '';
+      clearSampleChips();
+      run();
+      els.pattern.focus();
+    });
+
+    // Open / drop a text file into the test string.
+    async function loadFile(file) {
+      if (!file) return;
+      els.test.value = await file.text();
+      state.fileStem = file.name.replace(/\.[^.]+$/, '');
+      clearSampleChips();
+      run();
+    }
+    $('btn-open').addEventListener('click', () => els.file.click());
+    els.file.addEventListener('change', () => { loadFile(els.file.files[0]); els.file.value = ''; });
+    let dragDepth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    document.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; dragDepth++; els.inEditor.classList.add('rt-drop'); });
+    document.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; els.inEditor.classList.remove('rt-drop'); } });
+    document.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    document.addEventListener('drop', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      els.inEditor.classList.remove('rt-drop');
+      loadFile(e.dataTransfer.files[0]);
+    });
+
+    // Output actions
+    function flash(btn, text = '✓ Copied!') {
+      const orig = btn.innerHTML;
+      btn.textContent = text;
+      setTimeout(() => { btn.innerHTML = orig; }, 1500);
+    }
+    async function copyText(btn, text) {
+      try { await navigator.clipboard.writeText(text); flash(btn); } catch { flash(btn, 'Copy failed'); }
+    }
+    function outputText() {
+      const r = state.result;
+      if (!r) return null;
+      if (r.mode === 'match') return { text: r.items.map((m) => m.text).join('\n'), suffix: '-matches', ext: 'txt', type: 'text/plain' };
+      if (r.mode === 'replace') return { text: r.output, suffix: '-replaced', ext: 'txt', type: 'text/plain' };
+      return { text: JSON.stringify(r.parts, null, 2), suffix: '-split', ext: 'json', type: 'application/json' };
+    }
+    els.copy.addEventListener('click', () => { const o = outputText(); if (o) copyText(els.copy, o.text); });
+    els.download.addEventListener('click', () => {
+      const o = outputText();
+      if (!o) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([o.text], { type: o.type }));
+      a.download = `${state.fileStem || 'regex-tester'}${o.suffix}.${o.ext}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    $('btn-copy-code').addEventListener('click', (e) => copyText(e.currentTarget, els.code.textContent));
+
+    // ── 7. Init ─────────────────────────────────────────────────
+    renderOptions();
+    run();
+    els.pattern.focus();
+  })();
   </script>
 
   <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
@@ -704,7 +855,7 @@ ${body}`;
           <li>Type or paste a pattern in the slashes. You can paste a literal like <code class="text-gray-300">/foo/gi</code> and the flags split out automatically.</li>
           <li>Toggle the flag pills as needed. <code class="text-gray-300">g</code> is on by default in Match mode.</li>
           <li>Pick a mode — <strong class="text-gray-300">Match</strong> to see every hit and its captures, <strong class="text-gray-300">Replace</strong> to preview a substitution, <strong class="text-gray-300">Split</strong> to see how the regex slices the input.</li>
-          <li>Try a sample from the dropdown if you need a starting point.</li>
+          <li>Try a sample chip if you need a starting point, or open / drop a text file to test against.</li>
         </ol>
       </div>
       <div>
@@ -751,7 +902,7 @@ ${body}`;
       </details>
       <details class="disclosure">
         <summary>Are my regex and test text saved anywhere?</summary>
-        <div class="disclosure-content"><div class="disclosure-body">No. The page is a single static HTML file; nothing leaves your browser. We don't even persist to localStorage.</div></div>
+        <div class="disclosure-content"><div class="disclosure-body">No. Everything runs in your browser and nothing is sent anywhere. Only your mode and flag choices are remembered in localStorage; your pattern and test text are not saved.</div></div>
       </details>
     </div>
   </section>
