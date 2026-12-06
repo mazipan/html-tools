@@ -15,125 +15,61 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Preview stage — the backgrounds are part of the preview, not the theme,
-       so they stay fixed in both themes. */
-    .bs-stage {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 360px;
-      border-radius: 0.75rem;
-      border: 1px solid #1f2937;
-      overflow: hidden;
-      transition: background-color 0.2s;
-    }
-    .bs-stage.bg-light { background: #f1f5f9; }
-    .bs-stage.bg-dark  { background: #0f172a; }
-    .bs-box {
-      width: 200px;
-      height: 200px;
-      background: #ffffff;
-      transition: box-shadow 0.08s, border-radius 0.08s;
-    }
-    html[data-theme="light"] .bs-stage { border-color: #e5e7eb; }
+    /* box-shadow — tool-local pieces (tokens only, no light overrides needed).
+       The preview stage and box colours are content and set from JS. */
+    .bs-box { width: 200px; height: 200px; max-width: 100%; transition: box-shadow 0.08s, border-radius 0.08s; }
+    .bs-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .bs-sub { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-subtle); }
 
     /* Layer list */
     .bs-layer {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.4rem 0.4rem 0.4rem 0.25rem;
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      background: #0b1220;
-      cursor: pointer;
+      display: flex; align-items: center; gap: 0.375rem;
+      padding: 0.3rem 0.3rem 0.3rem 0.125rem;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--bg);
       transition: border-color 0.12s, background-color 0.12s;
     }
-    .bs-layer:hover { border-color: #374151; }
-    .bs-layer.is-active {
-      border-color: var(--accent-h);
-      background: color-mix(in srgb, var(--accent) 12%, #0b1220);
-    }
+    .bs-layer:hover { border-color: var(--border-strong); }
+    .bs-layer.is-active { border-color: var(--accent-h); background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
     .bs-layer.drag-over { border-style: dashed; border-color: var(--accent); }
     .bs-layer.dragging { opacity: 0.4; }
-    .bs-grip { cursor: grab; color: #4b5563; display: inline-flex; padding: 0.25rem; touch-action: none; }
+    .bs-grip { cursor: grab; color: var(--text-subtle); display: inline-flex; padding: 0.25rem; touch-action: none; }
     .bs-grip:active { cursor: grabbing; }
     .bs-dot {
-      width: 1rem; height: 1rem; border-radius: 0.25rem; flex-shrink: 0;
-      border: 1px solid rgba(255,255,255,0.15);
-      background-image: linear-gradient(45deg, #9ca3af 25%, transparent 25%, transparent 75%, #9ca3af 75%),
-                        linear-gradient(45deg, #9ca3af 25%, transparent 25%, transparent 75%, #9ca3af 75%);
-      background-size: 6px 6px;
-      background-position: 0 0, 3px 3px;
-      position: relative;
-      overflow: hidden;
+      position: relative; overflow: hidden; flex-shrink: 0;
+      width: 1rem; height: 1rem; border-radius: 0.25rem;
+      border: 1px solid var(--border-strong);
+      background: repeating-conic-gradient(var(--text-subtle) 0% 25%, transparent 0% 50%) 0 0 / 6px 6px;
     }
     .bs-dot > span { position: absolute; inset: 0; }
     .bs-layer-label {
-      flex: 1; min-width: 0;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.72rem;
-      color: #9ca3af;
+      flex: 1; min-width: 0; padding: 0.125rem 0; border: 0; background: transparent; text-align: left; cursor: pointer;
+      font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .bs-layer.is-active .bs-layer-label { color: #e5e7eb; }
-    html[data-theme="light"] .bs-layer { background: #ffffff; border-color: #e5e7eb; }
-    html[data-theme="light"] .bs-layer:hover { border-color: #d1d5db; }
-    html[data-theme="light"] .bs-layer.is-active { background: color-mix(in srgb, var(--accent) 8%, #ffffff); border-color: var(--accent); }
-    html[data-theme="light"] .bs-layer-label { color: #6b7280; }
-    html[data-theme="light"] .bs-layer.is-active .bs-layer-label { color: #111827; }
-    html[data-theme="light"] .bs-grip { color: #9ca3af; }
-    html[data-theme="light"] .bs-dot { border-color: rgba(0,0,0,0.15); }
+    .bs-layer.is-active .bs-layer-label { color: var(--text-strong); }
 
     /* Slider rows */
-    .bs-row { display: grid; grid-template-columns: 4.5rem 1fr 4.75rem; align-items: center; gap: 0.75rem; }
-    .bs-row > label { font-size: 0.8rem; color: #9ca3af; }
-    html[data-theme="light"] .bs-row > label { color: #4b5563; }
+    .bs-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem; align-items: center; gap: 0.75rem; }
+    .bs-row > label { font-size: 0.8rem; color: var(--text-muted); }
+    .bs-box-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 
-    /* Output code */
-    .bs-code {
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.78rem;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-all;
-      padding: 0.75rem 0.9rem;
-      border-radius: 0.5rem;
-      border: 1px solid #1f2937;
-      background: #0b1220;
-      color: #e5e7eb;
-      margin: 0;
-    }
-    html[data-theme="light"] .bs-code { background: #f9fafb; border-color: #e5e7eb; color: #111827; }
+    .bs-code { min-height: 0; color: var(--text); word-break: break-all; }
 
-    /* Preset gallery */
+    /* Preset gallery (visual preview tiles — no shared primitive) */
     .bs-preset {
       display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem;
-      padding: 0.5rem;
-      border: 1px solid #1f2937;
-      border-radius: 0.6rem;
-      background: transparent;
-      color: inherit;
-      cursor: pointer;
-      transition: border-color 0.12s;
-      font: inherit;
+      padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface); color: inherit; font: inherit; cursor: pointer;
+      transition: border-color 0.12s, transform 0.12s;
     }
     .bs-preset:hover, .bs-preset:focus-visible { border-color: var(--accent-h); }
-    .bs-preset-stage {
-      height: 96px; border-radius: 0.4rem;
-      display: flex; align-items: center; justify-content: center;
-      overflow: hidden;
-    }
-    .bs-preset-box { width: 48px; height: 48px; border-radius: 10px; background: #ffffff; }
-    .bs-preset-name { font-size: 0.78rem; color: #d1d5db; text-align: center; }
-    html[data-theme="light"] .bs-preset { border-color: #e5e7eb; }
-    html[data-theme="light"] .bs-preset:hover { border-color: var(--accent); }
-    html[data-theme="light"] .bs-preset-name { color: #374151; }
+    .bs-preset[aria-pressed="true"] { border-color: var(--accent-h); outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 1px; }
+    .bs-preset-stage { height: 96px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .bs-preset-box { width: 48px; height: 48px; border-radius: 10px; }
+    .bs-preset-name { font-size: 0.78rem; color: var(--text); text-align: center; }
 
-    @media (max-width: 640px) {
-      .bs-stage { min-height: 280px; }
-    }
+    @media (max-width: 640px) { #stage { --stage-h: 17rem !important; } }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -163,51 +99,52 @@
       <p class="mt-1.5 text-sm text-gray-500">Stack and tweak shadow layers visually, then copy the CSS or a Tailwind arbitrary-value class.</p>
     </header>
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div class="layout-sidebar sidebar-right" style="--sidebar-w: 24rem">
 
-      <!-- Preview column -->
-      <section aria-labelledby="preview-h" class="min-w-0 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="preview-h" class="text-sm font-semibold uppercase tracking-wider text-gray-500">Preview</h2>
-          <div class="flex gap-1" role="group" aria-label="Preview background">
-            <button type="button" class="pill pill-sm on" data-bg="light" aria-pressed="true">Light bg</button>
-            <button type="button" class="pill pill-sm" data-bg="dark" aria-pressed="false">Dark bg</button>
-          </div>
-        </div>
-        <div id="stage" class="bs-stage bg-light">
+      <!-- Preview + output -->
+      <div class="min-w-0 flex flex-col gap-4">
+        <div id="stage" class="stage" style="--stage-h: 24rem">
           <div id="box" class="bs-box" role="img" aria-label="Box with the generated shadow"></div>
         </div>
 
-        <div class="toolbar">
-          <label class="flex items-center gap-2 text-sm text-gray-400">Width
-            <input id="box-w" type="number" class="num-input w-20" min="40" max="320" value="200">
-          </label>
-          <label class="flex items-center gap-2 text-sm text-gray-400">Height
-            <input id="box-h" type="number" class="num-input w-20" min="40" max="320" value="200">
-          </label>
-          <label class="flex items-center gap-2 text-sm text-gray-400">Radius
-            <input id="box-r" type="number" class="num-input w-20" min="0" max="160" value="16">
-          </label>
-          <label class="color-btn" title="Box color">
-            <input id="box-color" type="color" value="#ffffff" aria-label="Box color">
-            <span class="color-btn-swatch" style="--color-btn-c:#ffffff"></span>
-            <span class="color-btn-hex">#ffffff</span>
-          </label>
+        <div class="action-bar">
+          <button type="button" id="copy-css" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy CSS</button>
+          <button type="button" id="copy-tw" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy Tailwind</button>
+          <button type="button" id="reset" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
+          <div class="segmented ml-auto" role="group" aria-label="Preview background">
+            <button type="button" class="seg" data-bg="light" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#lu-sun"/></svg> Light</button>
+            <button type="button" class="seg" data-bg="dark" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-moon"/></svg> Dark</button>
+          </div>
         </div>
 
-      </section>
-
-      <!-- Controls column -->
-      <section aria-labelledby="layers-h" class="min-w-0 space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <h2 id="layers-h" class="text-sm font-semibold uppercase tracking-wider text-gray-500">Layers <span id="layer-count" class="normal-case tracking-normal font-normal text-gray-600"></span></h2>
-          <button type="button" id="add-layer" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-plus"/></svg> Add layer</button>
+        <div class="layout-split">
+          <section class="editor" style="--editor-h: auto" aria-labelledby="css-h">
+            <div class="editor-bar"><h2 id="css-h" class="pane-title">CSS</h2></div>
+            <div class="editor-body"><pre id="out-css" class="code-block is-wrap bs-code"></pre></div>
+          </section>
+          <section class="editor" style="--editor-h: auto" aria-labelledby="tw-h">
+            <div class="editor-bar"><h2 id="tw-h" class="pane-title">Tailwind <span class="bs-sub">v3 JIT &amp; v4</span></h2></div>
+            <div class="editor-body"><pre id="out-tw" class="code-block is-wrap bs-code"></pre></div>
+          </section>
         </div>
-        <ol id="layer-list" class="space-y-1.5" aria-label="Shadow layers (first layer is drawn on top)"></ol>
-        <p class="text-xs text-gray-600">Drag the handle to reorder. The first layer is painted on top.</p>
 
-        <div class="card space-y-3" aria-labelledby="edit-h">
-          <h3 id="edit-h" class="text-sm font-semibold text-white">Edit layer <span id="edit-idx"></span></h3>
+      </div>
+
+      <!-- Options -->
+      <aside class="panel is-sticky" aria-label="Shadow options">
+        <div class="field">
+          <div class="bs-head">
+            <h2 id="layers-h" class="field-label">Layers <span id="layer-count" class="bs-sub"></span></h2>
+            <button type="button" id="add-layer" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-plus"/></svg> Add layer</button>
+          </div>
+          <ol id="layer-list" class="flex flex-col gap-1.5" aria-labelledby="layers-h"></ol>
+          <p class="field-hint">Drag the handle (or use the arrows) to reorder. The first layer is painted on top.</p>
+        </div>
+
+        <hr class="panel-divider">
+
+        <div class="field" role="group" aria-labelledby="edit-h">
+          <h2 id="edit-h" class="field-label">Edit layer <span id="edit-idx"></span></h2>
           <div class="bs-row">
             <label for="r-x">X offset</label>
             <input id="r-x" data-key="x" type="range" class="range" min="-100" max="100" step="1">
@@ -234,39 +171,36 @@
             <input id="n-alpha" data-key="alpha" type="number" class="num-input" min="0" max="100" step="1" aria-label="Opacity in percent">
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label class="color-btn" title="Shadow color">
-              <input id="l-color" type="color" value="#000000" aria-label="Shadow color">
-              <span class="color-btn-swatch" style="--color-btn-c:#000000"></span>
+            <label class="color-btn">
+              <input id="l-color" type="color" value="#000000" aria-label="Shadow colour">
+              <span class="color-btn-swatch"></span>
               <span class="color-btn-hex">#000000</span>
             </label>
             <label class="switch"><input id="l-inset" type="checkbox"><span>Inset</span></label>
           </div>
         </div>
-      </section>
+
+        <hr class="panel-divider">
+
+        <div class="field" role="group" aria-labelledby="pbox-h">
+          <h2 id="pbox-h" class="field-label">Preview box</h2>
+          <div class="bs-box-grid">
+            <div class="field"><label class="field-hint" for="box-w">Width</label><input id="box-w" type="number" class="num-input" min="20" max="600" value="200"></div>
+            <div class="field"><label class="field-hint" for="box-h">Height</label><input id="box-h" type="number" class="num-input" min="20" max="600" value="200"></div>
+            <div class="field"><label class="field-hint" for="box-r">Radius</label><input id="box-r" type="number" class="num-input" min="0" max="300" value="16"></div>
+          </div>
+          <label class="color-btn self-start">
+            <input id="box-color" type="color" value="#ffffff" aria-label="Box colour">
+            <span class="color-btn-swatch"></span>
+            <span class="color-btn-hex">#ffffff</span>
+          </label>
+        </div>
+      </aside>
     </div>
 
-    <!-- Output -->
-    <section aria-label="Generated code" class="mt-8 grid gap-4 lg:grid-cols-2">
-      <div>
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-500">CSS</h2>
-          <button type="button" class="btn btn-secondary btn-sm" data-copy="css"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> <span>Copy</span></button>
-        </div>
-        <pre id="out-css" class="bs-code"></pre>
-      </div>
-      <div>
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-500">Tailwind <span class="normal-case tracking-normal font-normal text-gray-600">(v3 JIT &amp; v4)</span></h2>
-          <button type="button" class="btn btn-secondary btn-sm" data-copy="tw"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> <span>Copy</span></button>
-        </div>
-        <pre id="out-tw" class="bs-code"></pre>
-      </div>
-    </section>
-
-    <!-- Presets -->
-    <section aria-labelledby="presets-h" class="mt-10">
-      <h2 id="presets-h" class="text-sm font-semibold uppercase tracking-wider text-gray-500 mb-3">Presets</h2>
-      <div id="presets" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+    <section aria-labelledby="presets-h" class="mt-6">
+      <div class="pane-head"><h2 id="presets-h" class="pane-title">Presets</h2></div>
+      <div id="presets" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3"></div>
     </section>
 
   </main>
@@ -445,9 +379,14 @@
   </footer>
 
   <script>
-    const MAX_LAYERS = 8;
+  (() => {
+    'use strict';
     const $ = (id) => document.getElementById(id);
 
+    // 1. Constants & defaults
+    const PREFS_KEY = 'box-shadow:prefs';
+    const MAX_LAYERS = 8;
+    const STAGE_BG = { light: '#f1f5f9', dark: '#0f172a' }; // preview content, not theme chrome
     const L = (x, y, blur, spread, color, alpha, inset = false) => ({ x, y, blur, spread, color, alpha, inset });
     const PRESETS = [
       { name: 'Soft',      layers: [L(0, 10, 30, -5, '#0f172a', 0.15)] },
@@ -459,12 +398,33 @@
       { name: 'Inset',     layers: [L(0, 2, 6, 0, '#000000', 0.25, true)] },
       { name: 'Neon glow', bg: 'dark', color: '#0f172a', layers: [L(0, 0, 8, 2, '#22d3ee', 0.9), L(0, 0, 24, 6, '#22d3ee', 0.6), L(0, 0, 48, 12, '#22d3ee', 0.35)] },
     ];
+    const DEFAULT_PRESET = 1;
+    const DEFAULTS = { bg: 'light', boxW: 200, boxH: 200, boxR: 16, boxColor: '#ffffff' };
 
-    let layers = PRESETS[1].layers.map((l) => ({ ...l }));
-    let active = 0;
-    let bg = 'light';
+    function loadPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        const out = {};
+        if (p.bg === 'light' || p.bg === 'dark') out.bg = p.bg;
+        for (const k of ['boxW', 'boxH', 'boxR']) if (Number.isFinite(p[k])) out[k] = p[k];
+        if (typeof p.boxColor === 'string' && /^#[0-9a-f]{6}$/i.test(p.boxColor)) out.boxColor = p.boxColor;
+        return out;
+      } catch { return {}; }
+    }
 
-    // ── Formatting ──────────────────────────────────────────────
+    // 2. State
+    const state = { ...DEFAULTS, ...loadPrefs(), layers: PRESETS[DEFAULT_PRESET].layers.map((l) => ({ ...l })), active: 0, preset: DEFAULT_PRESET };
+
+    // 3. Elements
+    const els = {
+      stage: $('stage'), box: $('box'), list: $('layer-list'), addLayer: $('add-layer'), layerCount: $('layer-count'),
+      editIdx: $('edit-idx'), color: $('l-color'), inset: $('l-inset'),
+      boxW: $('box-w'), boxH: $('box-h'), boxR: $('box-r'), boxColor: $('box-color'),
+      outCss: $('out-css'), outTw: $('out-tw'), copyCss: $('copy-css'), copyTw: $('copy-tw'), reset: $('reset'),
+      presets: $('presets'),
+    };
+
+    // 4. Pure logic
     const px = (v) => (v === 0 ? '0' : `${v}px`);
     function hexToRgb(hex) {
       const n = parseInt(hex.slice(1), 16);
@@ -480,154 +440,228 @@
       return `${l.inset ? 'inset ' : ''}${px(l.x)} ${px(l.y)} ${px(l.blur)} ${px(l.spread)} ${colorStr(l, compact)}`;
     }
     const shadowValue = (ls) => ls.map((l) => layerCss(l)).join(', ');
-    function cssOutput() {
-      if (layers.length === 1) return `box-shadow: ${layerCss(layers[0])};`;
-      return `box-shadow:\n  ${layers.map((l) => layerCss(l)).join(',\n  ')};`;
+    function cssOutput(ls) {
+      if (ls.length === 1) return `box-shadow: ${layerCss(ls[0])};`;
+      return `box-shadow:\n  ${ls.map((l) => layerCss(l)).join(',\n  ')};`;
     }
-    function twOutput() {
-      return `shadow-[${layers.map((l) => layerCss(l, true).replace(/ /g, '_')).join(',')}]`;
-    }
+    const twOutput = (ls) => `shadow-[${ls.map((l) => layerCss(l, true).replace(/ /g, '_')).join(',')}]`;
+    const clamp = (v, lo, hi, d) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+    const sameLayers = (a, b) => a.length === b.length && a.every((l, i) => Object.keys(l).every((k) => l[k] === b[i][k]));
 
-    // ── Rendering ───────────────────────────────────────────────
-    function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
-
-    function renderList() {
-      const list = $('layer-list');
-      const multi = layers.length > 1;
-      list.innerHTML = layers.map((l, i) => `
-        <li class="bs-layer${i === active ? ' is-active' : ''}" data-i="${i}" draggable="true" aria-current="${i === active}">
-          <span class="bs-grip" title="Drag to reorder" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-grip-vertical"/></svg></span>
-          <span class="bs-dot"><span style="background:${esc(colorStr(l))}"></span></span>
-          <button type="button" class="bs-layer-label text-left bg-transparent border-0 p-0 cursor-pointer" data-act="select" aria-label="Edit layer ${i + 1}">${esc(layerCss(l))}</button>
-          <button type="button" class="btn-icon btn-icon-sm ghost${multi && i > 0 ? '' : ' hidden'}" data-act="up" title="Move up" aria-label="Move layer ${i + 1} up"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up"/></svg></button>
-          <button type="button" class="btn-icon btn-icon-sm ghost${multi && i < layers.length - 1 ? '' : ' hidden'}" data-act="down" title="Move down" aria-label="Move layer ${i + 1} down"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-down"/></svg></button>
-          <button type="button" class="btn-icon btn-icon-sm ghost${layers.length < MAX_LAYERS ? '' : ' hidden'}" data-act="dup" title="Duplicate" aria-label="Duplicate layer ${i + 1}"><svg class="icon" aria-hidden="true"><use href="#lu-copy-plus"/></svg></button>
-          <button type="button" class="btn-icon btn-icon-sm danger${multi ? '' : ' hidden'}" data-act="del" title="Delete" aria-label="Delete layer ${i + 1}"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
-        </li>`).join('');
-      $('add-layer').classList.toggle('hidden', layers.length >= MAX_LAYERS);
-      $('layer-count').textContent = `(${layers.length}/${MAX_LAYERS})`;
-    }
-
-    function syncControls() {
-      const l = layers[active];
-      for (const k of ['x', 'y', 'blur', 'spread']) {
-        $(`r-${k}`).value = l[k];
-        $(`n-${k}`).value = l[k];
-      }
-      const a = Math.round(l.alpha * 100);
-      $('r-alpha').value = a;
-      $('n-alpha').value = a;
-      setColorBtn($('l-color'), l.color);
-      $('l-inset').checked = l.inset;
-      $('edit-idx').textContent = layers.length > 1 ? `#${active + 1}` : '';
-    }
-
+    // 5. Render
     function setColorBtn(input, hex) {
       input.value = hex;
       const wrap = input.closest('.color-btn');
-      wrap.querySelector('.color-btn-swatch').style.setProperty('--color-btn-c', hex);
+      wrap.style.setProperty('--color-btn-c', hex);
       wrap.querySelector('.color-btn-hex').textContent = hex;
     }
 
+    function layerRow(l, i) {
+      const n = state.layers.length;
+      const li = document.createElement('li');
+      li.className = `bs-layer${i === state.active ? ' is-active' : ''}`;
+      li.dataset.i = i;
+      li.draggable = true;
+      if (i === state.active) li.setAttribute('aria-current', 'true');
+      const iconBtn = (act, icon, label, variant, show) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `btn-icon btn-icon-sm ${variant}${show ? '' : ' hidden'}`;
+        b.dataset.act = act;
+        b.title = label;
+        b.setAttribute('aria-label', `${label} (layer ${i + 1})`);
+        b.innerHTML = `<svg class="icon" aria-hidden="true"><use href="${icon}"/></svg>`;
+        return b;
+      };
+      const grip = document.createElement('span');
+      grip.className = 'bs-grip';
+      grip.title = 'Drag to reorder';
+      grip.setAttribute('aria-hidden', 'true');
+      grip.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#lu-grip-vertical"/></svg>';
+      const dot = document.createElement('span');
+      dot.className = 'bs-dot';
+      const fill = document.createElement('span');
+      fill.style.background = colorStr(l);
+      dot.append(fill);
+      const label = document.createElement('button');
+      label.type = 'button';
+      label.className = 'bs-layer-label';
+      label.dataset.act = 'select';
+      label.setAttribute('aria-label', `Edit layer ${i + 1}: ${layerCss(l)}`);
+      label.textContent = layerCss(l);
+      li.append(grip, dot, label,
+        iconBtn('up', '#icon-arrow-up', 'Move up', 'ghost', n > 1 && i > 0),
+        iconBtn('down', '#icon-arrow-down', 'Move down', 'ghost', n > 1 && i < n - 1),
+        iconBtn('dup', '#lu-copy-plus', 'Duplicate', 'ghost', n < MAX_LAYERS),
+        iconBtn('del', '#icon-trash', 'Delete', 'danger', n > 1));
+      return li;
+    }
+
+    function renderList() {
+      els.list.replaceChildren(...state.layers.map(layerRow));
+      els.addLayer.classList.toggle('hidden', state.layers.length >= MAX_LAYERS);
+      els.layerCount.textContent = `${state.layers.length}/${MAX_LAYERS}`;
+    }
+
+    function syncControls() {
+      const l = state.layers[state.active];
+      for (const k of ['x', 'y', 'blur', 'spread']) { $(`r-${k}`).value = l[k]; $(`n-${k}`).value = l[k]; }
+      const a = Math.round(l.alpha * 100);
+      $('r-alpha').value = a;
+      $('n-alpha').value = a;
+      setColorBtn(els.color, l.color);
+      els.inset.checked = l.inset;
+      els.editIdx.textContent = state.layers.length > 1 ? `#${state.active + 1}` : '';
+    }
+
     function renderOutput() {
-      const box = $('box');
-      box.style.boxShadow = shadowValue(layers);
-      $('out-css').textContent = cssOutput();
-      $('out-tw').textContent = twOutput();
+      els.box.style.boxShadow = shadowValue(state.layers);
+      els.outCss.textContent = cssOutput(state.layers);
+      els.outTw.textContent = twOutput(state.layers);
+      for (const b of els.presets.children) b.setAttribute('aria-pressed', String(+b.dataset.preset === state.preset));
+      const isDefault = sameLayers(state.layers, PRESETS[DEFAULT_PRESET].layers)
+        && Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k]);
+      els.reset.classList.toggle('hidden', isDefault);
     }
 
     function renderBox() {
-      const clamp = (v, lo, hi, d) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-      const box = $('box');
-      box.style.width = `${clamp($('box-w').value, 20, 600, 200)}px`;
-      box.style.height = `${clamp($('box-h').value, 20, 600, 200)}px`;
-      box.style.borderRadius = `${clamp($('box-r').value, 0, 300, 16)}px`;
-      box.style.background = $('box-color').value;
+      els.box.style.width = `${state.boxW}px`;
+      els.box.style.height = `${state.boxH}px`;
+      els.box.style.borderRadius = `${state.boxR}px`;
+      els.box.style.background = state.boxColor;
+      setColorBtn(els.boxColor, state.boxColor);
+      // Inline background replaces the surface sheen: the stage colour is part of the preview.
+      els.stage.style.background = STAGE_BG[state.bg];
+      for (const b of document.querySelectorAll('[data-bg]')) b.setAttribute('aria-pressed', String(b.dataset.bg === state.bg));
+      savePrefs();
     }
 
-    // Updates only the active row's label (keeps focus while dragging sliders).
+    // Updates only the active row (keeps focus while dragging sliders).
     function refreshActiveRow() {
-      const li = $('layer-list').querySelector(`[data-i="${active}"]`);
+      const li = els.list.querySelector(`[data-i="${state.active}"]`);
       if (!li) return renderList();
-      const l = layers[active];
-      li.querySelector('.bs-layer-label').textContent = layerCss(l);
+      const l = state.layers[state.active];
+      const label = li.querySelector('.bs-layer-label');
+      label.textContent = layerCss(l);
+      label.setAttribute('aria-label', `Edit layer ${state.active + 1}: ${layerCss(l)}`);
       li.querySelector('.bs-dot > span').style.background = colorStr(l);
+    }
+
+    function renderPresets() {
+      els.presets.replaceChildren(...PRESETS.map((p, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'bs-preset';
+        b.dataset.preset = i;
+        b.title = `Load the ${p.name} preset`;
+        const stage = document.createElement('span');
+        stage.className = 'bs-preset-stage';
+        stage.style.background = STAGE_BG[p.bg || state.bg];
+        const box = document.createElement('span');
+        box.className = 'bs-preset-box';
+        box.style.boxShadow = shadowValue(p.layers);
+        box.style.background = p.color || '#ffffff';
+        stage.append(box);
+        const name = document.createElement('span');
+        name.className = 'bs-preset-name';
+        name.textContent = p.name;
+        b.append(stage, name);
+        return b;
+      }));
     }
 
     function renderAll() { renderList(); syncControls(); renderOutput(); }
 
-    // ── Layer controls ──────────────────────────────────────────
+    function savePrefs() {
+      const p = {};
+      for (const k of Object.keys(DEFAULTS)) p[k] = state[k];
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch {}
+    }
+
+    // 6. Events
+    const edited = () => { state.preset = null; };
+
     document.querySelectorAll('[data-key]').forEach((input) => {
       input.addEventListener('input', () => {
         const k = input.dataset.key;
         let v = parseFloat(input.value);
         if (!Number.isFinite(v)) return;
+        const l = state.layers[state.active];
         if (k === 'blur') v = Math.max(0, v);
         if (k === 'alpha') {
           v = Math.min(100, Math.max(0, v));
-          layers[active].alpha = v / 100;
+          l.alpha = v / 100;
           (input.type === 'range' ? $('n-alpha') : $('r-alpha')).value = v;
         } else {
-          layers[active][k] = v;
+          l[k] = v;
           (input.type === 'range' ? $(`n-${k}`) : $(`r-${k}`)).value = v;
         }
+        edited();
         refreshActiveRow();
         renderOutput();
       });
+      // Snap a clamped number field back to the value actually used
+      if (input.type === 'number') input.addEventListener('change', syncControls);
     });
-    $('l-color').addEventListener('input', (e) => {
-      layers[active].color = e.target.value;
-      setColorBtn(e.target, e.target.value);
-      refreshActiveRow();
-      renderOutput();
+    els.color.addEventListener('input', () => {
+      state.layers[state.active].color = els.color.value;
+      setColorBtn(els.color, els.color.value);
+      edited(); refreshActiveRow(); renderOutput();
     });
-    $('l-inset').addEventListener('change', (e) => {
-      layers[active].inset = e.target.checked;
-      refreshActiveRow();
-      renderOutput();
-    });
-
-    $('add-layer').addEventListener('click', () => {
-      if (layers.length >= MAX_LAYERS) return;
-      layers.push(L(0, 4, 12, 0, '#000000', 0.2));
-      active = layers.length - 1;
-      renderAll();
+    els.inset.addEventListener('change', () => {
+      state.layers[state.active].inset = els.inset.checked;
+      edited(); refreshActiveRow(); renderOutput();
     });
 
-    function move(from, to) {
-      if (to < 0 || to >= layers.length || from === to) return;
-      const [item] = layers.splice(from, 1);
-      layers.splice(to, 0, item);
-      if (active === from) active = to;
-      else if (from < active && to >= active) active--;
-      else if (from > active && to <= active) active++;
-      renderAll();
+    els.addLayer.addEventListener('click', () => {
+      if (state.layers.length >= MAX_LAYERS) return;
+      state.layers.push(L(0, 4, 12, 0, '#000000', 0.2));
+      state.active = state.layers.length - 1;
+      edited(); renderAll();
+    });
+
+    function focusRow(i, act) {
+      const li = els.list.querySelector(`[data-i="${i}"]`);
+      const target = li && (li.querySelector(`[data-act="${act}"]:not(.hidden)`) || li.querySelector('.bs-layer-label'));
+      target?.focus();
     }
 
-    $('layer-list').addEventListener('click', (e) => {
+    function move(from, to, act) {
+      const ls = state.layers;
+      if (to < 0 || to >= ls.length || from === to) return;
+      const [item] = ls.splice(from, 1);
+      ls.splice(to, 0, item);
+      if (state.active === from) state.active = to;
+      else if (from < state.active && to >= state.active) state.active--;
+      else if (from > state.active && to <= state.active) state.active++;
+      edited(); renderAll();
+      if (act) focusRow(to, act);
+    }
+
+    els.list.addEventListener('click', (e) => {
       const li = e.target.closest('.bs-layer');
       if (!li) return;
       const i = +li.dataset.i;
       const act = e.target.closest('[data-act]')?.dataset.act || 'select';
-      if (act === 'select') { active = i; renderAll(); }
-      else if (act === 'up') move(i, i - 1);
-      else if (act === 'down') move(i, i + 1);
-      else if (act === 'dup' && layers.length < MAX_LAYERS) {
-        layers.splice(i + 1, 0, { ...layers[i] });
-        active = i + 1;
-        renderAll();
-      } else if (act === 'del' && layers.length > 1) {
-        layers.splice(i, 1);
-        if (active > i) active--;
-        active = Math.min(active, layers.length - 1);
-        renderAll();
+      const ls = state.layers;
+      if (act === 'select') { state.active = i; renderAll(); focusRow(i, 'select'); }
+      else if (act === 'up') move(i, i - 1, 'up');
+      else if (act === 'down') move(i, i + 1, 'down');
+      else if (act === 'dup' && ls.length < MAX_LAYERS) {
+        ls.splice(i + 1, 0, { ...ls[i] });
+        state.active = i + 1;
+        edited(); renderAll(); focusRow(i + 1, 'select');
+      } else if (act === 'del' && ls.length > 1) {
+        ls.splice(i, 1);
+        if (state.active > i) state.active--;
+        state.active = Math.min(state.active, ls.length - 1);
+        edited(); renderAll(); focusRow(Math.min(i, ls.length - 1), 'select');
       }
     });
 
     // Drag-and-drop reorder
     let dragFrom = null;
-    const list = $('layer-list');
-    list.addEventListener('dragstart', (e) => {
+    els.list.addEventListener('dragstart', (e) => {
       const li = e.target.closest('.bs-layer');
       if (!li) return;
       dragFrom = +li.dataset.i;
@@ -635,81 +669,84 @@
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', String(dragFrom));
     });
-    list.addEventListener('dragover', (e) => {
+    els.list.addEventListener('dragover', (e) => {
       if (dragFrom === null) return;
       e.preventDefault();
       const li = e.target.closest('.bs-layer');
-      list.querySelectorAll('.drag-over').forEach((n) => n !== li && n.classList.remove('drag-over'));
+      els.list.querySelectorAll('.drag-over').forEach((n) => n !== li && n.classList.remove('drag-over'));
       if (li && +li.dataset.i !== dragFrom) li.classList.add('drag-over');
     });
-    list.addEventListener('drop', (e) => {
+    els.list.addEventListener('drop', (e) => {
       e.preventDefault();
       const li = e.target.closest('.bs-layer');
       if (li && dragFrom !== null) move(dragFrom, +li.dataset.i);
       dragFrom = null;
     });
-    list.addEventListener('dragend', () => {
+    els.list.addEventListener('dragend', () => {
       dragFrom = null;
-      list.querySelectorAll('.dragging, .drag-over').forEach((n) => n.classList.remove('dragging', 'drag-over'));
+      els.list.querySelectorAll('.dragging, .drag-over').forEach((n) => n.classList.remove('dragging', 'drag-over'));
     });
 
-    // ── Preview box controls ────────────────────────────────────
-    ['box-w', 'box-h', 'box-r'].forEach((id) => $(id).addEventListener('input', renderBox));
-    $('box-color').addEventListener('input', (e) => { setColorBtn(e.target, e.target.value); renderBox(); });
+    // Preview box
+    const boxField = (el, key, lo, hi) => {
+      el.addEventListener('input', () => { state[key] = clamp(parseFloat(el.value), lo, hi, state[key]); renderBox(); renderOutput(); });
+      el.addEventListener('change', () => { el.value = state[key]; });
+    };
+    boxField(els.boxW, 'boxW', 20, 600);
+    boxField(els.boxH, 'boxH', 20, 600);
+    boxField(els.boxR, 'boxR', 0, 300);
+    els.boxColor.addEventListener('input', () => { state.boxColor = els.boxColor.value; renderBox(); renderOutput(); });
 
     function setBg(mode) {
-      bg = mode;
-      $('stage').classList.toggle('bg-light', mode === 'light');
-      $('stage').classList.toggle('bg-dark', mode === 'dark');
-      document.querySelectorAll('[data-bg]').forEach((b) => {
-        b.classList.toggle('on', b.dataset.bg === mode);
-        b.setAttribute('aria-pressed', String(b.dataset.bg === mode));
-      });
+      state.bg = mode;
+      renderBox();
       renderPresets();
+      renderOutput();
     }
     document.querySelectorAll('[data-bg]').forEach((b) => b.addEventListener('click', () => setBg(b.dataset.bg)));
 
-    // ── Presets ─────────────────────────────────────────────────
-    function renderPresets() {
-      const stageBg = bg === 'dark' ? '#0f172a' : '#f1f5f9';
-      $('presets').innerHTML = PRESETS.map((p, i) => `
-        <button type="button" class="bs-preset" data-preset="${i}" title="Load the ${esc(p.name)} preset">
-          <span class="bs-preset-stage" style="background:${p.bg === 'dark' ? '#0f172a' : stageBg}">
-            <span class="bs-preset-box" style="box-shadow:${esc(shadowValue(p.layers))};background:${p.color || '#ffffff'}"></span>
-          </span>
-          <span class="bs-preset-name">${esc(p.name)}</span>
-        </button>`).join('');
-    }
-    $('presets').addEventListener('click', (e) => {
+    els.presets.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-preset]');
       if (!btn) return;
-      const p = PRESETS[+btn.dataset.preset];
-      layers = p.layers.map((l) => ({ ...l }));
-      active = 0;
+      const i = +btn.dataset.preset;
+      const p = PRESETS[i];
+      state.layers = p.layers.map((l) => ({ ...l }));
+      state.active = 0;
+      state.preset = i;
+      state.boxColor = p.color || '#ffffff';
       if (p.bg) setBg(p.bg);
-      setColorBtn($('box-color'), p.color || '#ffffff');
       renderBox();
       renderAll();
     });
 
-    // ── Copy ────────────────────────────────────────────────────
-    document.querySelectorAll('[data-copy]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const text = btn.dataset.copy === 'css' ? cssOutput() : twOutput();
-        const label = btn.querySelector('span');
-        try {
-          await navigator.clipboard.writeText(text);
-          label.textContent = 'Copied!';
-        } catch {
-          label.textContent = 'Copy failed';
-        }
-        setTimeout(() => { label.textContent = 'Copy'; }, 1400);
-      });
+    els.reset.addEventListener('click', () => {
+      Object.assign(state, DEFAULTS);
+      state.layers = PRESETS[DEFAULT_PRESET].layers.map((l) => ({ ...l }));
+      state.active = 0;
+      state.preset = DEFAULT_PRESET;
+      els.boxW.value = state.boxW; els.boxH.value = state.boxH; els.boxR.value = state.boxR;
+      renderBox(); renderPresets(); renderAll();
     });
 
+    function flash(btn, text = '✓ Copied!') {
+      if (btn.dataset.flashing) return;
+      btn.dataset.flashing = '1';
+      const orig = btn.innerHTML;
+      btn.textContent = text;
+      setTimeout(() => { btn.innerHTML = orig; delete btn.dataset.flashing; }, 1500);
+    }
+    async function copy(btn, text) {
+      try { await navigator.clipboard.writeText(text); flash(btn); } catch { flash(btn, 'Copy failed'); }
+    }
+    els.copyCss.addEventListener('click', () => copy(els.copyCss, cssOutput(state.layers)));
+    els.copyTw.addEventListener('click', () => copy(els.copyTw, twOutput(state.layers)));
+
+    // 7. Init
+    els.boxW.value = state.boxW; els.boxH.value = state.boxH; els.boxR.value = state.boxR;
     renderBox();
     renderPresets();
     renderAll();
+  })();
   </script>
 
 </body>
