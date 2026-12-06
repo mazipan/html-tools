@@ -9,6 +9,44 @@
       "url": "https://mazipan.space/"
     }
   },
+  "categories": {
+    "JSON": {
+      "icon": "🗂️",
+      "description": "Format, diff, sort, and convert JSON — plus TypeScript and schema generation."
+    },
+    "Code": {
+      "icon": "🧑‍💻",
+      "description": "Developer helpers: regex, cron, JWT, semver, diffs, Markdown, SVG, and code screenshots."
+    },
+    "Ornaments": {
+      "icon": "🎨",
+      "description": "Decorative CSS and SVG assets — gradients, blobs, and waves."
+    },
+    "Image": {
+      "icon": "🖼️",
+      "description": "Convert, resize, compress, crop, and watermark images without uploading them."
+    },
+    "Audio": {
+      "icon": "🎵",
+      "description": "Edit audio file metadata locally."
+    },
+    "Web / SEO": {
+      "icon": "🌐",
+      "description": "Preview link cards, build OG images, and parse user-agent strings."
+    },
+    "Generators": {
+      "icon": "✨",
+      "description": "QR codes, placeholder text, avatars, favicons, UUIDs, and random picks."
+    },
+    "PDF": {
+      "icon": "📄",
+      "description": "Merge, split, compress, sign, and convert PDFs — all on your device."
+    },
+    "Time": {
+      "icon": "⏳",
+      "description": "Stay focused and on schedule."
+    }
+  },
   "tools": [
     {
       "slug": "json-formatter",
@@ -35,7 +73,8 @@
           "a": "Yes. Press Ctrl/Cmd+F to open an inline search that highlights matches across keys and values, even inside the collapsible tree view."
         }
       ],
-      "maxWidth": "1100px"
+      "maxWidth": "1100px",
+      "featured": true
     },
     {
       "slug": "json-to-ts",
@@ -248,7 +287,8 @@
           "a": "No. The page is a single static HTML file; nothing leaves your browser. We don't even persist to localStorage."
         }
       ],
-      "maxWidth": "1100px"
+      "maxWidth": "1100px",
+      "featured": true
     },
     {
       "slug": "svg-to-jsx",
@@ -395,7 +435,8 @@
           "a": "Re-encoding already-compressed lossy formats can grow the file (the source was already aggressive). The summary bar flags this in red so you don't accidentally ship a worse copy — keep the original in that case."
         }
       ],
-      "maxWidth": "1200px"
+      "maxWidth": "1200px",
+      "featured": true
     },
     {
       "slug": "image-resizer",
@@ -500,7 +541,8 @@
           "a": "No. The Canvas pipeline strips EXIF/IPTC and converts to sRGB. That's a privacy plus for sharing photos but worth knowing if you rely on a wide-gamut color profile."
         }
       ],
-      "maxWidth": "1200px"
+      "maxWidth": "1200px",
+      "featured": true
     },
     {
       "slug": "image-watermark",
@@ -806,7 +848,8 @@
           "a": "SVG for anything that will be resized, printed, or embedded in a webpage — it scales infinitely and stays crisp. PNG when you need a flat raster file (e.g. attaching to a chat message); pick 1024 px if you're printing, 256/512 px for screen use."
         }
       ],
-      "maxWidth": "1100px"
+      "maxWidth": "1100px",
+      "featured": true
     },
     {
       "slug": "lorem-ipsum",
@@ -1054,7 +1097,8 @@
           "a": "It adds a top-level outline entry (bookmark) for each input file, pointing to the first page contributed by that file. This makes it easy to jump between source documents in any PDF viewer."
         }
       ],
-      "maxWidth": "1200px"
+      "maxWidth": "1200px",
+      "featured": true
     },
     {
       "slug": "image-to-pdf",

@@ -26,7 +26,7 @@ The site header (the `HTML Tools / Tool Name` strip) is intentionally **not** a 
 
 ## Tools manifest
 
-`src/tools.json` is the single source of truth for the site name, publisher, and per-tool metadata (slug, name, icon, category, card, description, faqs, and optional `internal: true` for contributor-only pages such as the design-system reference). `card` is the short one-liner shown on the index card; if omitted the full `description` is used. `src/tools.json` feeds two generators:
+`src/tools.json` is the single source of truth for the site name, publisher, category metadata (the top-level `categories` map: `icon` + `description` per category, shown in the homepage chip nav and section headers — add an entry when you introduce a new category), and per-tool metadata (slug, name, icon, category, card, description, faqs, optional `featured: true` to list the tool in the homepage "Popular" shelf — keep it to ~6 — and optional `internal: true` for contributor-only pages such as the design-system reference). `card` is the short one-liner shown on the index card; if omitted the full `description` is used. `src/tools.json` feeds two generators:
 
 - `scripts/generate-index.mjs` (`bun run generate:index`) — rewrites the `<!-- BEGIN:tool-grid --> … <!-- END:tool-grid -->` sentinel in `src/index.html` with category sections built from `tools.json` order. Run this whenever a tool is added, removed, or recategorised.
 - `scripts/generate-sections.mjs` (`bun run generate:sections`) — writes three blocks directly into `src/*.html` so they're visible in `bun run dev` and bundle through Parcel like the rest of the markup:

@@ -580,6 +580,26 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: 0.5; }
 .chip:hover { border-color: #4b5563; color: #f9fafb; }
 .chip.on { background: color-mix(in srgb, var(--accent) 30%, transparent); border-color: var(--accent-h); color: #fff; }
 
+/* ── Keyboard key ────────────────────────────────────────────── */
+/* Inline keycap for shortcut hints: <kbd class="kbd">/</kbd>, <kbd class="kbd">⌘K</kbd>. */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid #374151;
+  border-bottom-width: 2px;
+  border-radius: 0.375rem;
+  background: #111827;
+  color: #9ca3af;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.7rem;
+  line-height: 1;
+}
+html[data-theme="light"] .kbd { background: #ffffff; border-color: #d1d5db; color: #4b5563; }
+
 /* ── Badge ───────────────────────────────────────────────────── */
 /* Read-only status pill — not interactive, no hover/focus styles.
    Always pair the base .badge with one semantic variant.

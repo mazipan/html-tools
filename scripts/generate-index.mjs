@@ -8,8 +8,15 @@
 // sentinel present) the block is inserted immediately before the
 // "<!-- Why section -->" comment.
 //
+// The block contains, in order: the sticky category chip nav, the hand-picked
+// "Popular" shelf (tools with `featured: true`), and one section per category.
+// Category icons + descriptions come from the top-level `categories` map.
+//
 // Each tool entry may carry an optional `card` field — a short one-liner for
 // the index card. If absent, the full `description` is used.
+//
+// It also refreshes `<span data-tool-count>N</span>` and
+// `<span data-category-count>N</span>` anywhere in index.html (hero stats).
 
 import { readFileSync, writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -32,33 +39,108 @@ const escHtml = (s) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+const catId = (category) =>
+  `cat-${String(category)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')}`;
+
+const catMeta = (category) => tools.categories?.[category] || {};
+
 function toolCard(tool) {
   const desc = tool.card || tool.description;
+  const search = [tool.name, desc, tool.category, tool.slug.replace(/-/g, ' ')]
+    .join(' ')
+    .toLowerCase();
   return [
-    `          <a`,
-    `            href="/${tool.slug}"`,
-    `            class="card card-lift p-6"`,
-    `          >`,
-    `            <div class="text-3xl mb-3">${tool.icon}</div>`,
-    `            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">${escHtml(tool.name)}</h2>`,
-    `            <p class="text-xs text-gray-500 leading-relaxed">`,
-    `              ${escHtml(desc)}`,
-    `            </p>`,
-    `          </a>`,
+    `          <article class="tool-card" data-tool="${tool.slug}" data-search="${escHtml(search)}">`,
+    `            <a href="/${tool.slug}" class="tool-card-link">`,
+    `              <span class="tool-card-icon" aria-hidden="true">${tool.icon}</span>`,
+    `              <h3 class="tool-card-title">${escHtml(tool.name)}</h3>`,
+    `              <p class="tool-card-desc">${escHtml(desc)}</p>`,
+    `            </a>`,
+    `            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="${tool.slug}" aria-pressed="false" aria-label="Pin ${escHtml(tool.name)}" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>`,
+    `          </article>`,
   ].join('\n');
 }
 
-function categorySection(category, categoryTools, isLast) {
-  const mb = isLast ? 'mb-20' : 'mb-12';
-  const cards = categoryTools.map(toolCard).join('\n\n');
+function categorySection(category, categoryTools) {
+  const meta = catMeta(category);
+  const cards = categoryTools.map(toolCard).join('\n');
+  const n = categoryTools.length;
   return [
-    `      <section class="${mb}">`,
-    `        <div class="flex items-center gap-3 mb-4">`,
-    `          <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">${escHtml(category)}</span>`,
-    `          <div class="flex-1 h-px bg-gray-800"></div>`,
+    `      <section id="${catId(category)}" class="tool-section" data-category="${escHtml(category)}">`,
+    `        <div class="tool-section-head">`,
+    `          <h2 class="tool-section-title">${meta.icon ? `<span aria-hidden="true">${meta.icon}</span> ` : ''}${escHtml(category)}</h2>`,
+    `          <span class="tool-section-count">${n} tool${n === 1 ? '' : 's'}</span>`,
     `        </div>`,
-    `        <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">`,
+    meta.description
+      ? `        <p class="tool-section-desc">${escHtml(meta.description)}</p>`
+      : null,
+    `        <div class="tool-grid">`,
     cards,
+    `        </div>`,
+    `      </section>`,
+  ]
+    .filter((l) => l !== null)
+    .join('\n');
+}
+
+function categoryNav(categories) {
+  const chips = categories.map((cat) => {
+    const meta = catMeta(cat);
+    const icon = meta.icon ? `<span aria-hidden="true">${meta.icon}</span> ` : '';
+    return `          <a href="#${catId(cat)}" class="chip cat-chip" data-cat-link="${catId(cat)}">${icon}${escHtml(cat)} <span class="cat-chip-count">${byCategory.get(cat).length}</span></a>`;
+  });
+  return [
+    `      <nav class="cat-nav" aria-label="Tool categories">`,
+    `        <div class="cat-nav-inner">`,
+    ...chips,
+    `        </div>`,
+    `      </nav>`,
+  ].join('\n');
+}
+
+// Empty shells filled client-side from localStorage (see the inline script in
+// index.html). Hidden until they have content.
+function personalShelves() {
+  return [
+    `      <section id="pinned" class="tool-section home-shelf" aria-labelledby="pinned-title" hidden>`,
+    `        <div class="tool-section-head">`,
+    `          <h2 id="pinned-title" class="tool-section-title">Pinned</h2>`,
+    `          <span class="tool-section-count">Saved on this device</span>`,
+    `        </div>`,
+    `        <div class="tool-grid" data-shelf="pinned"></div>`,
+    `      </section>`,
+    ``,
+    `      <section id="recent" class="tool-section home-shelf" aria-labelledby="recent-title" hidden>`,
+    `        <div class="tool-section-head">`,
+    `          <h2 id="recent-title" class="tool-section-title">Recently used</h2>`,
+    `          <button type="button" class="tool-section-action" data-clear-recent>Clear</button>`,
+    `        </div>`,
+    `        <div class="tool-grid" data-shelf="recent"></div>`,
+    `      </section>`,
+  ].join('\n');
+}
+
+function popularSection(featured) {
+  if (!featured.length) return null;
+  const items = featured.map((tool) =>
+    [
+      `          <a href="/${tool.slug}" class="popular-item">`,
+      `            <span class="popular-icon" aria-hidden="true">${tool.icon}</span>`,
+      `            <span class="popular-text"><span class="popular-name">${escHtml(tool.name)}</span><span class="popular-cat">${escHtml(tool.category)}</span></span>`,
+      `          </a>`,
+    ].join('\n'),
+  );
+  return [
+    `      <section id="popular" class="tool-section home-shelf" aria-labelledby="popular-title">`,
+    `        <div class="tool-section-head">`,
+    `          <h2 id="popular-title" class="tool-section-title">Popular</h2>`,
+    `          <span class="tool-section-count">Hand-picked</span>`,
+    `        </div>`,
+    `        <div class="popular-grid">`,
+    ...items,
     `        </div>`,
     `      </section>`,
   ].join('\n');
@@ -74,9 +156,12 @@ for (const tool of publicTools) {
 }
 
 const categories = [...byCategory.keys()];
-const sections = categories.map((cat, i) =>
-  categorySection(cat, byCategory.get(cat), i === categories.length - 1),
-);
+const sections = [
+  categoryNav(categories),
+  personalShelves(),
+  popularSection(publicTools.filter((t) => t.featured)),
+  ...categories.map((cat) => categorySection(cat, byCategory.get(cat))),
+].filter(Boolean);
 
 // Assemble the sentinel-wrapped block (6-space indent matches surrounding HTML)
 const INDENT = '      ';
@@ -104,6 +189,11 @@ if (blockRe.test(original)) {
   }
   next = original.slice(0, m.index) + block + '\n\n' + original.slice(m.index);
 }
+
+// Keep the static tool / category counts in the hero in sync
+next = next
+  .replace(/(<span data-tool-count>)\d+(<\/span>)/g, `$1${publicTools.length}$2`)
+  .replace(/(<span data-category-count>)\d+(<\/span>)/g, `$1${categories.length}$2`);
 
 if (next !== original) {
   writeFileSync(indexPath, next);
