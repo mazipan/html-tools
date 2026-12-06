@@ -71,7 +71,7 @@
       border-top: 1px solid #1f2937;
     }
     .ds-section:first-child { border-top: none; padding-top: 0.5rem; }
-    .ds-section h2 {
+    .ds-section h2:not(.pane-title) {
       font-size: 1.5rem;
       font-weight: 700;
       color: #fff;
@@ -196,7 +196,7 @@
     html[data-theme="light"] .ds-toc-list a:hover { color: #111827; border-color: #d1d5db; }
     html[data-theme="light"] .ds-toc-list h3 { color: #6b7280; }
     html[data-theme="light"] .ds-section { border-top-color: #e5e7eb; }
-    html[data-theme="light"] .ds-section h2 { color: #111827; }
+    html[data-theme="light"] .ds-section h2:not(.pane-title) { color: #111827; }
     html[data-theme="light"] .ds-section > p.lead { color: #4b5563; }
     html[data-theme="light"] .ds-state-label { color: #6b7280; }
     html[data-theme="light"] .ds-snippet {
@@ -265,8 +265,15 @@
         </button>
         <div id="ds-toc-list" class="ds-toc-list">
           <h3>Foundations</h3>
-          <a href="#colors">Colors</a>
+          <a href="#colors">Colors &amp; tokens</a>
           <a href="#typography">Typography</a>
+          <h3>Tool anatomy</h3>
+          <a href="#field">Field</a>
+          <a href="#pane">Pane &amp; code editor</a>
+          <a href="#panel">Panel</a>
+          <a href="#action-bar">Action bar</a>
+          <a href="#empty-state">Empty state</a>
+          <a href="#layouts">Page layouts</a>
           <h3>Forms</h3>
           <a href="#buttons">Buttons</a>
           <a href="#icons">Icons</a>
@@ -307,20 +314,35 @@
 
         <!-- Foundations -->
         <section id="colors" class="ds-section">
-          <h2>Colors</h2>
-          <p class="lead">A small dark palette plus an accent driven by <code class="text-gray-300">--accent</code> from <code class="text-gray-300">theme.js</code>. The four semantic colors (good/bad/warn/neutral) are used by deltas, status bars, and form validation.</p>
+          <h2>Colors &amp; tokens</h2>
+          <p class="lead">Semantic CSS custom properties that flip with the theme — toggle light mode and watch the chips change. <strong>Tool CSS uses these, never hex values</strong>, so one rule works in both themes with no <code class="text-gray-300">html[data-theme="light"]</code> override. The accent comes from the tweaks panel via <code class="text-gray-300">--accent</code> / <code class="text-gray-300">--accent-h</code>. Radii: <code class="text-gray-300">--radius-sm</code> (controls), <code class="text-gray-300">--radius</code> (bars), <code class="text-gray-300">--radius-lg</code> (cards, panels, stages); mono font: <code class="text-gray-300">--font-mono</code>.</p>
           <div class="ds-grid">
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:#030712"></div><div><div class="name">page</div><div class="val">bg-gray-950</div></div></div>
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:#0b1220"></div><div><div class="name">surface</div><div class="val">#0b1220</div></div></div>
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:#111827"></div><div><div class="name">panel</div><div class="val">bg-gray-900</div></div></div>
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:#1f2937"></div><div><div class="name">muted</div><div class="val">bg-gray-800</div></div></div>
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:#374151"></div><div><div class="name">border</div><div class="val">border-gray-700</div></div></div>
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:#9ca3af"></div><div><div class="name">label</div><div class="val">text-gray-400</div></div></div>
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:#e5e7eb"></div><div><div class="name">body</div><div class="val">text-gray-200</div></div></div>
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--accent)"></div><div><div class="name">accent</div><div class="val">--accent</div></div></div>
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:#4ade80"></div><div><div class="name">good</div><div class="val">#4ade80</div></div></div>
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:#f87171"></div><div><div class="name">bad</div><div class="val">#f87171</div></div></div>
-            <div class="ds-color-tile"><div class="ds-color-chip" style="background:#facc15"></div><div><div class="name">warn</div><div class="val">#facc15</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--bg);border:1px solid var(--border-strong)"></div><div><div class="name">--bg</div><div class="val">page</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--surface);border:1px solid var(--border-strong)"></div><div><div class="name">--surface</div><div class="val">cards, panels, stages</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--surface-2);border:1px solid var(--border-strong)"></div><div><div class="name">--surface-2</div><div class="val">form controls</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--surface-3);border:1px solid var(--border-strong)"></div><div><div class="name">--surface-3</div><div class="val">hover fill</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--border);border:1px solid var(--border-strong)"></div><div><div class="name">--border</div><div class="val">hairline</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--border-strong);border:1px solid var(--border-strong)"></div><div><div class="name">--border-strong</div><div class="val">control border</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--text-strong);border:1px solid var(--border-strong)"></div><div><div class="name">--text-strong</div><div class="val">headings</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--text);border:1px solid var(--border-strong)"></div><div><div class="name">--text</div><div class="val">body</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--text-muted);border:1px solid var(--border-strong)"></div><div><div class="name">--text-muted</div><div class="val">labels</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--text-subtle);border:1px solid var(--border-strong)"></div><div><div class="name">--text-subtle</div><div class="val">hints, eyebrows</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--accent);border:1px solid var(--border-strong)"></div><div><div class="name">--accent</div><div class="val">accent</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--accent-h);border:1px solid var(--border-strong)"></div><div><div class="name">--accent-h</div><div class="val">accent hover</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--success);border:1px solid var(--border-strong)"></div><div><div class="name">--success</div><div class="val">good</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--danger);border:1px solid var(--border-strong)"></div><div><div class="name">--danger</div><div class="val">bad</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--warn);border:1px solid var(--border-strong)"></div><div><div class="name">--warn</div><div class="val">warn</div></div></div>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>.qr-frame {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: var(--radius-lg);
+}
+.qr-frame:hover { border-color: var(--border-strong); }
+.qr-frame.is-active { border-color: var(--accent); }</pre>
           </div>
         </section>
 
@@ -341,6 +363,225 @@
 &lt;h2 class="text-xl font-bold text-white"&gt;…&lt;/h2&gt;
 &lt;h3 class="text-base font-semibold text-gray-200"&gt;…&lt;/h3&gt;
 &lt;p class="text-sm text-gray-400"&gt;…&lt;/p&gt;</pre>
+          </div>
+        </section>
+
+        <!-- Field -->
+        <section id="field" class="ds-section">
+          <h2>Field</h2>
+          <p class="lead">The one way to label a control: <code class="text-gray-300">.field</code> stacks an eyebrow <code class="text-gray-300">.field-label</code>, the control and an optional <code class="text-gray-300">.field-hint</code>. Wrap a row of pills in <code class="text-gray-300">.field-group</code>. Use a real <code class="text-gray-300">&lt;label for&gt;</code> for single controls and <code class="text-gray-300">role="group" aria-labelledby</code> for pill groups. Inline label+control pairs inside a <code class="text-gray-300">.toolbar</code> are still fine for dense option strips.</p>
+          <div class="mb-4">
+<div class="flex flex-wrap gap-6">
+<div class="field">
+  <label class="field-label" for="ds-w">Width</label>
+  <input id="ds-w" class="num-input w-28" type="number" value="1200">
+  <p class="field-hint">Pixels. Height follows the aspect ratio.</p>
+</div>
+<div class="field">
+  <span class="field-label" id="ds-fmt">Format</span>
+  <div class="field-group" role="group" aria-labelledby="ds-fmt">
+    <button type="button" class="pill pill-sm on">PNG</button>
+    <button type="button" class="pill pill-sm">JPEG</button>
+    <button type="button" class="pill pill-sm">WebP</button>
+  </div>
+</div>
+</div>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;div class="field"&gt;
+  &lt;label class="field-label" for="ds-w"&gt;Width&lt;/label&gt;
+  &lt;input id="ds-w" class="num-input w-28" type="number" value="1200"&gt;
+  &lt;p class="field-hint"&gt;Pixels. Height follows the aspect ratio.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class="field"&gt;
+  &lt;span class="field-label" id="ds-fmt"&gt;Format&lt;/span&gt;
+  &lt;div class="field-group" role="group" aria-labelledby="ds-fmt"&gt;
+    &lt;button type="button" class="pill pill-sm on"&gt;PNG&lt;/button&gt;
+    &lt;button type="button" class="pill pill-sm"&gt;JPEG&lt;/button&gt;
+    &lt;button type="button" class="pill pill-sm"&gt;WebP&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</pre>
+          </div>
+        </section>
+
+        <!-- Pane &amp; code editor -->
+        <section id="pane" class="ds-section">
+          <h2>Pane &amp; code editor</h2>
+          <p class="lead">A titled column for input or output: <code class="text-gray-300">.pane</code> → <code class="text-gray-300">.pane-head</code> (<code class="text-gray-300">.pane-title</code> left, <code class="text-gray-300">.pane-actions</code> right, fixed 2 rem height so both panes line up) → body. Big editors use <code class="text-gray-300">.textarea.textarea-code</code>; read-only output uses <code class="text-gray-300">pre.code-block</code>. Both take their height from <code class="text-gray-300">--editor-h</code> (default 24 rem); add <code class="text-gray-300">.is-wrap</code> to soft-wrap. Pane titles are <code class="text-gray-300">&lt;h2&gt;</code>s so the page outline stays h1 → h2 — or the <code class="text-gray-300">&lt;label for&gt;</code> of the pane's single control.</p>
+          <div class="mb-4">
+<div class="layout-split" style="--editor-h:10rem">
+  <section class="pane">
+    <div class="pane-head">
+      <h2 class="pane-title">Input</h2>
+      <div class="pane-actions">
+        <button type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
+        <button type="button" class="btn-icon btn-icon-sm ghost" aria-label="Clear"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+      </div>
+    </div>
+    <textarea class="textarea textarea-code" spellcheck="false">{"name": "html-tools",
+  "private": true}</textarea>
+  </section>
+  <section class="pane">
+    <div class="pane-head">
+      <h2 class="pane-title">Output</h2>
+      <div class="pane-actions">
+        <button type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+      </div>
+    </div>
+    <pre class="code-block">name: html-tools
+private: true</pre>
+  </section>
+</div>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;div class="layout-split" style="--editor-h:10rem"&gt;
+  &lt;section class="pane"&gt;
+    &lt;div class="pane-head"&gt;
+      &lt;h2 class="pane-title"&gt;Input&lt;/h2&gt;
+      &lt;div class="pane-actions"&gt;
+        &lt;button type="button" class="btn btn-secondary btn-sm"&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#lu-file-input"/&gt;&lt;/svg&gt; Sample&lt;/button&gt;
+        &lt;button type="button" class="btn-icon btn-icon-sm ghost" aria-label="Clear"&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#icon-trash"/&gt;&lt;/svg&gt;&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;textarea class="textarea textarea-code" spellcheck="false"&gt;{"name": "html-tools",
+  "private": true}&lt;/textarea&gt;
+  &lt;/section&gt;
+  &lt;section class="pane"&gt;
+    &lt;div class="pane-head"&gt;
+      &lt;h2 class="pane-title"&gt;Output&lt;/h2&gt;
+      &lt;div class="pane-actions"&gt;
+        &lt;button type="button" class="btn btn-secondary btn-sm"&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#icon-copy"/&gt;&lt;/svg&gt; Copy&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;pre class="code-block"&gt;name: html-tools
+private: true&lt;/pre&gt;
+  &lt;/section&gt;
+&lt;/div&gt;</pre>
+          </div>
+        </section>
+
+        <!-- Panel -->
+        <section id="panel" class="ds-section">
+          <h2>Panel</h2>
+          <p class="lead"><code class="text-gray-300">.panel</code> groups related controls on a surface with a consistent 1.25 rem rhythm between <code class="text-gray-300">.field</code>s. It is the sidebar of the Workbench and Studio layouts. Separate sub-groups with <code class="text-gray-300">hr.panel-divider</code>.</p>
+          <div class="mb-4">
+<aside class="panel" style="max-width:340px">
+  <div class="field">
+    <span class="field-label">Shape</span>
+    <div class="field-group">
+      <button type="button" class="pill pill-sm on">Rectangle</button>
+      <button type="button" class="pill pill-sm">Circle</button>
+    </div>
+  </div>
+  <div class="field">
+    <label class="field-label" for="ds-q">Quality</label>
+    <input id="ds-q" class="range" type="range" min="0" max="100" value="82">
+  </div>
+  <hr class="panel-divider">
+  <label class="switch"><input type="checkbox" checked><span>Keep metadata</span></label>
+</aside>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;aside class="panel" style="max-width:340px"&gt;
+  &lt;div class="field"&gt;
+    &lt;span class="field-label"&gt;Shape&lt;/span&gt;
+    &lt;div class="field-group"&gt;
+      &lt;button type="button" class="pill pill-sm on"&gt;Rectangle&lt;/button&gt;
+      &lt;button type="button" class="pill pill-sm"&gt;Circle&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class="field"&gt;
+    &lt;label class="field-label" for="ds-q"&gt;Quality&lt;/label&gt;
+    &lt;input id="ds-q" class="range" type="range" min="0" max="100" value="82"&gt;
+  &lt;/div&gt;
+  &lt;hr class="panel-divider"&gt;
+  &lt;label class="switch"&gt;&lt;input type="checkbox" checked&gt;&lt;span&gt;Keep metadata&lt;/span&gt;&lt;/label&gt;
+&lt;/aside&gt;</pre>
+          </div>
+        </section>
+
+        <!-- Action bar -->
+        <section id="action-bar" class="ds-section">
+          <h2>Action bar</h2>
+          <p class="lead">The row of result actions: one <code class="text-gray-300">.btn-primary</code> (the main export), then secondaries. Push a status/size readout to the right with <code class="text-gray-300">ml-auto</code>. Hide actions that can't do anything yet instead of disabling them.</p>
+          <div class="mb-4">
+<div class="action-bar">
+  <button type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+  <button type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+  <span class="stats text-gray-500 ml-auto">1200 × 630 · 84 KB</span>
+</div>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;div class="action-bar"&gt;
+  &lt;button type="button" class="btn btn-primary"&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#icon-download"/&gt;&lt;/svg&gt; Download&lt;/button&gt;
+  &lt;button type="button" class="btn btn-secondary"&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#icon-copy"/&gt;&lt;/svg&gt; Copy&lt;/button&gt;
+  &lt;span class="stats text-gray-500 ml-auto"&gt;1200 × 630 · 84 KB&lt;/span&gt;
+&lt;/div&gt;</pre>
+          </div>
+        </section>
+
+        <!-- Empty state -->
+        <section id="empty-state" class="ds-section">
+          <h2>Empty state</h2>
+          <p class="lead">What an output area or stage shows before there's input: an icon, one line saying what to do, an optional hint and a Load sample action. Replaces blank panels and "no data" text.</p>
+          <div class="mb-4">
+<div class="empty-state">
+  <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-file-input"/></svg>
+  <p class="empty-state-title">Paste JSON to get started</p>
+  <p class="empty-state-hint">Or drop a .json file anywhere on the page. Nothing leaves your browser.</p>
+  <div class="empty-state-actions">
+    <button type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+  </div>
+</div>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;div class="empty-state"&gt;
+  &lt;svg class="icon empty-state-icon" aria-hidden="true"&gt;&lt;use href="#lu-file-input"/&gt;&lt;/svg&gt;
+  &lt;p class="empty-state-title"&gt;Paste JSON to get started&lt;/p&gt;
+  &lt;p class="empty-state-hint"&gt;Or drop a .json file anywhere on the page. Nothing leaves your browser.&lt;/p&gt;
+  &lt;div class="empty-state-actions"&gt;
+    &lt;button type="button" class="btn btn-secondary btn-sm"&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#lu-file-input"/&gt;&lt;/svg&gt; Load sample&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</pre>
+          </div>
+        </section>
+
+        <!-- Page layouts -->
+        <section id="layouts" class="ds-section">
+          <h2>Page layouts</h2>
+          <p class="lead">Two grid layouts cover almost every tool body (see the archetypes in <code class="text-gray-300">.ai/TOOL_ANATOMY.md</code>). <code class="text-gray-300">.layout-split</code> = equal input/output panes. <code class="text-gray-300">.layout-sidebar</code> = controls panel + main column. <code class="text-gray-300">.stage</code> frames a preview (min height <code class="text-gray-300">--stage-h</code>, add <code class="text-gray-300">.checker</code> for transparency).</p>
+          <div class="mb-4">
+<div class="layout-sidebar" style="--sidebar-w:200px">
+  <aside class="panel">
+    <div class="field"><span class="field-label">Controls</span><p class="field-hint">Panel / fields</p></div>
+  </aside>
+  <div class="stage checker" style="--stage-h:9rem">
+    <span class="text-sm text-gray-400">.stage.checker</span>
+  </div>
+</div>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;!-- Split: two equal panes, stacks &lt; 768 px --&gt;
+&lt;div class="layout-split"&gt;
+  &lt;section class="pane"&gt;…&lt;/section&gt;
+  &lt;section class="pane"&gt;…&lt;/section&gt;
+&lt;/div&gt;
+
+&lt;!-- Sidebar: controls + stage, stacks &lt; 1024 px. --sidebar-w (340px),
+     .sidebar-right flips it, .is-sticky on the aside keeps it in view --&gt;
+&lt;div class="layout-sidebar"&gt;
+  &lt;aside class="panel is-sticky"&gt;…&lt;/aside&gt;
+  &lt;div class="min-w-0 flex flex-col gap-4"&gt;
+    &lt;div class="stage checker"&gt;…canvas / img…&lt;/div&gt;
+    &lt;div class="action-bar"&gt;…&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</pre>
           </div>
         </section>
 

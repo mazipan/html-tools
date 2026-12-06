@@ -3,7 +3,7 @@
 ## Coding conventions
 
 - All processing must stay client-side — never add a server dependency or external API call.
-- Match the dark UI style: `bg-gray-950` body, `border-gray-800` borders, `text-gray-200` base text, blue hover accents (`hover:border-blue-400`).
+- Match the UI style through the shared classes and semantic tokens (`var(--surface)`, `var(--border)`, `var(--text-muted)`, `var(--accent)` …), not hex values or hardcoded blue. Every page must look right in dark **and** light theme. See `.ai/TOOL_ANATOMY.md` §3.
 - Each tool page has a shared site header with a back-link to `index.html`.
 - Build output goes to `dist/` — do not commit this directory.
 - **HTML pages keep stable filenames** (`index.html`, `image-converter.html`, etc.) — they're entry bundles, served at predictable URLs. **Every other asset Parcel emits gets a content hash** in the filename (`styles.{hash}.css`, `theme.{hash}.js`, `json-utils.{hash}.js`, …). Hashed assets are cached forever (`Cache-Control: public, max-age=31536000, immutable` via `_headers`); HTML revalidates after 60s so a deploy propagates within ~60s.

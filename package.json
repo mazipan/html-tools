@@ -16,7 +16,8 @@
     "format": "biome format --write",
     "lint": "biome lint",
     "check": "biome check --write",
-    "prepare": "[ -n \"$CI\" ] || lefthook install"
+    "prepare": "[ -n \"$CI\" ] || lefthook install",
+    "check:tools": "bun scripts/check-tools.mjs"
   },
   "license": "MIT",
   "devDependencies": {

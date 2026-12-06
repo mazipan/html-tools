@@ -2,7 +2,7 @@
 
 ## Steps
 
-1. Copy `src/_tool-template.html` to `src/<slug>.html` and replace every `@@PLACEHOLDER@@` token (tool name, slug, icon, max-width, subtitle). The template has the correct partial order, sentinel comments, and footer position already in place — do not rearrange them.
+1. Pick the tool's archetype (Converter / Utility / Workbench / Studio) from `.ai/TOOL_ANATOMY.md`. Copy `src/_tool-template.html` to `src/<slug>.html`, keep the skeleton for that archetype, and replace every `@@PLACEHOLDER@@` token (tool name, slug, icon, max-width, subtitle). The template has the correct partial order, sentinel comments, and footer position already in place — do not rearrange them.
 2. Add an entry for the tool in `src/tools.json` (`slug`, `name`, `icon`, `svgIcon`, `category`, `card`, `description`, `faqs`, `maxWidth`). `maxWidth` is one of the three layout tiers — `900px` / `1200px` (default) / `1400px` — see "Page layout" in `.ai/UI_CONVENTIONS.md`; use the same value in the page's nav/main/footer `max-w-[…]`. `svgIcon` is a [Lucide](https://lucide.dev/icons) icon name used on the page `<h1>`, breadcrumb and homepage card; run `bun run generate:icons` to add it to the shared `_partials/icons-lucide.html` sprite. `icon` (emoji) now only feeds the per-tool tab favicon. `card` is a short one-liner shown on the index card; `description` is the full SEO text. Then run `bun run generate:sections` to write the FAQ block, "More tools" cross-link block, and JSON-LD structured data into `src/<slug>.html` (and refresh every other tool's "More tools" list so the new tool shows up there too). Run `bun run generate:index` to add the tool card to `index.html`. Also run `bun run generate:favicon` to rasterize the tool's emoji into `src/favicon-<slug>.png` and commit it.
 3. Include shared partials in `<head>` — see "Shared HTML partials" below. The minimum head is `meta-base` + per-page meta + `meta-social` + per-page icon (`<link rel="icon" type="image/png" sizes="32x32" href="favicon-<slug>.png">`) + `head-fonts` + `<link rel="stylesheet" href="styles.css">` + optional per-page `<style>` + `head-theme`.
 4. Include the shared site header at the top of `<body>` with a `<nav aria-label="Breadcrumb">` linking back to `index.html` — copy the header block from an existing tool. Mark the current page span with `aria-current="page"`. See "Semantic landmarks" in `.ai/UI_CONVENTIONS.md`.
@@ -10,7 +10,8 @@
 6. The template already contains the correct footer markup and `<include src="_partials/footer-script.html"></include>`. Do not move them — the required order is: `</main>` → optional module `<script>` → `footer-script` include → FAQ sentinel → more-tools sentinel → `<footer>`. The footer-script partial uses a `"__BUILD_TIME__"` placeholder that `scripts/build.mjs` replaces with the real ISO timestamp.
 7. Run `bun run generate:index` to insert the tool card into `index.html` automatically. Run `bun run generate:readme` to regenerate the tools table in `README.md`. Both scripts read `tools.json` and replace sentinel-wrapped regions in place. Update the "Current tools" list in `.ai/TOOLS.md`.
 8. Use `<link rel="stylesheet" href="styles.css">` for shared styles.
-9. Keep all logic inline in a `<script>` tag at the bottom of the file.
+9. Keep all logic inline in a `<script>` tag at the bottom of the file, structured as TOOL_ANATOMY §6 describes (constants → state → elements → pure logic → render → events → init).
+10. Run `bun run check:tools <slug>` and go through the **Definition of done** in `.ai/TOOL_ANATOMY.md`. Check the page in dark **and** light theme and at 390 px.
 
 ## Shared HTML partials
 

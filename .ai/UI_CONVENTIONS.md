@@ -60,6 +60,8 @@ Exception: **transient disabled states during async work** (e.g. a Save button w
 
 ## Page layout (every tool page)
 
+This section covers the page *frame*. The tool *body* (archetypes, section order, states, behaviour) is in `.ai/TOOL_ANATOMY.md`.
+
 Every tool page uses the same frame — copy `src/_tool-template.html`, don't hand-roll it:
 
 - **Width tiers** — pick one and set it as `maxWidth` in `tools.json`; the same `max-w-[…]` goes on the breadcrumb `<nav>`, `<main>` and `<footer>` (the generated FAQ / More-tools sections read `maxWidth`, default `1200px`):
@@ -110,7 +112,7 @@ setTimeout(() => { btn.innerHTML = orig; }, 1500);
 
 - **Breadcrumbs and `<h1>`s** lead with the tool's SVG icon (`tools.json` → `svgIcon`, from the Lucide sprite) — the `<h1>` wraps it in `.icon-tile.icon-tile-lg`.
 - **Disclosure summaries** use an SVG icon from the table above. FAQ entries are body copy and stay plain.
-- **Content chips keep their emoji** — sample/preset chips where the emoji *is* the content category (📧 Email, 🌐 IPv4, 🎨 Hex color, cron presets, UA presets, Lorem dictionaries, QR payload types, OG templates) and position-grid arrow buttons. These (📧 Email, 🌐 IPv4, 🎨 Hex color, etc.).
+- **Content chips keep their emoji** — sample/preset chips where the emoji *is* the content category (📧 Email, 🌐 IPv4, 🎨 Hex color, cron presets, UA presets, Lorem dictionaries, QR payload types, OG templates) and position-grid arrow buttons (mark those buttons `data-check-ignore="emoji-button"` so `bun run check:tools` knows it's deliberate). These (📧 Email, 🌐 IPv4, 🎨 Hex color, etc.).
 - **Don't strip emojis when refactoring.** Tabs, tiny segmented controls (e.g. `CSS` / `TW`), single-letter pills (regex flags `g i m s u …`), direction buttons whose label is already an arrow (`JSON → CSV`, `A → Z`), and the dynamically-generated `CSS` / `TW` / `PNG` chips in the gradients grid are intentionally text-only — leave them alone.
 
 ## Semantic landmarks (every page)

@@ -81,6 +81,46 @@ h1 { font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; l
 [data-accent="orange"] { --accent: #f97316; --accent-h: #fb923c; }
 [data-accent="yellow"] { --accent: #facc15; --accent-h: #fde047; }
 
+/* ── Semantic tokens (theme-aware) ───────────────────────────────
+   Use these in tool-specific CSS instead of hex colours: they flip with
+   data-theme, so a rule written once looks right in dark AND light and
+   needs no html[data-theme="light"] override. Values match the palette the
+   shared classes below were built with (Tailwind gray scale).            */
+:root {
+  --bg:            #030712;  /* page */
+  --surface:       #0b1220;  /* cards, panels, stages, read-only code */
+  --surface-2:     #111827;  /* form controls, raised rows */
+  --surface-3:     #1f2937;  /* hover / pressed fill */
+  --border:        #1f2937;  /* default hairline */
+  --border-strong: #374151;  /* control borders, hover borders, dashed empty states */
+  --text-strong:   #ffffff;  /* headings, key numbers */
+  --text:          #e5e7eb;  /* body */
+  --text-muted:    #9ca3af;  /* secondary copy, control labels */
+  --text-subtle:   #6b7280;  /* captions, hints, eyebrow labels */
+  --danger:        #f87171;
+  --warn:          #fbbf24;
+  --success:       #4ade80;
+  --font-mono:     'IBM Plex Mono', ui-monospace, monospace;
+  --radius-sm:     6px;      /* controls */
+  --radius:        0.5rem;   /* bars, toolbars, disclosures */
+  --radius-lg:     0.75rem;  /* cards, panels, stages */
+}
+html[data-theme="light"] {
+  --bg:            #f9fafb;
+  --surface:       #ffffff;
+  --surface-2:     #ffffff;
+  --surface-3:     #f3f4f6;
+  --border:        #e5e7eb;
+  --border-strong: #d1d5db;
+  --text-strong:   #030712;
+  --text:          #111827;
+  --text-muted:    #4b5563;
+  --text-subtle:   #6b7280;
+  --danger:        #dc2626;
+  --warn:          #b45309;
+  --success:       #15803d;
+}
+
 /* Hero title gradient — follows accent color */
 .gradient-text {
   background: linear-gradient(135deg, #ffffff 0%, var(--accent-h) 50%, var(--accent) 100%);
@@ -1385,6 +1425,134 @@ html[data-theme="light"] .tooltip > .tooltip-text {
 }
 .diff-tag.before { left: 0.4rem; }
 .diff-tag.after  { right: 0.4rem; }
+
+
+/* ════════════════════════════════════════════════════════════════
+   Tool anatomy primitives — fields, panes, panels, layouts, states.
+   All token-based (no light overrides needed). See .ai/TOOL_ANATOMY.md
+   for which archetype uses which, and design-system.html for markup.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Field: label + control (+ hint) stacked ─────────────────── */
+/* <div class="field"><label class="field-label" for="x">Width</label>
+     <input id="x" class="num-input"><p class="field-hint">…</p></div>   */
+.field { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+.field-label,
+.pane-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  line-height: 1.2;
+}
+.field-hint { font-size: 0.75rem; color: var(--text-subtle); line-height: 1.4; }
+.field-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+
+/* ── Pane: titled column (input / output) ────────────────────── */
+/* <section class="pane"><div class="pane-head"><h2 class="pane-title">Input</h2>
+     <div class="pane-actions">…btn-sm / btn-icon…</div></div> …body… </section> */
+.pane { display: flex; flex-direction: column; min-width: 0; }
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2rem;
+  margin-bottom: 0.5rem;
+}
+.pane-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.25rem; }
+
+/* ── Code editor surfaces ────────────────────────────────────── */
+/* Editable: <textarea class="textarea textarea-code">  Read-only: <pre class="code-block">
+   Height comes from --editor-h (set it on the element or a parent). */
+.textarea.textarea-code,
+.code-block {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  tab-size: 2;
+  min-height: var(--editor-h, 24rem);
+  padding: 0.75rem 1rem;
+}
+.textarea.textarea-code { white-space: pre; overflow: auto; overflow-wrap: normal; }
+@media (max-width: 767px) {
+  .textarea.textarea-code, .code-block { min-height: min(var(--editor-h, 24rem), 20rem); }
+}
+.code-block {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  overflow: auto;
+  white-space: pre;
+}
+.code-block.is-wrap, .textarea-code.is-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ── Panel: grouped controls (sidebar or block) ──────────────── */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+.panel-divider { border: 0; border-top: 1px solid var(--border); margin: 0; }
+
+/* ── Action bar: row of primary/secondary actions ────────────── */
+.action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+/* ── Empty state: what to do before there's input ────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text-subtle);
+}
+.empty-state-icon { font-size: 1.75rem; margin-bottom: 0.25rem; color: var(--text-subtle); }
+.empty-state-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+.empty-state-hint { font-size: 0.8rem; max-width: 28rem; }
+.empty-state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }
+
+/* ── Page layouts ────────────────────────────────────────────── */
+/* Split: two equal panes (input | output), stacked below 768 px. */
+.layout-split { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) { .layout-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Sidebar: controls column + main stage, stacked below 1024 px.
+   Width via --sidebar-w; add .sidebar-right to put controls on the right. */
+.layout-sidebar { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1024px) {
+  .layout-sidebar { grid-template-columns: var(--sidebar-w, 340px) minmax(0, 1fr); }
+  .layout-sidebar.sidebar-right { grid-template-columns: minmax(0, 1fr) var(--sidebar-w, 340px); }
+  .layout-sidebar > .is-sticky { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+}
+
+/* Stage: framed preview surface for canvases / images / renders.
+   Add .checker for a transparency checkerboard. */
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--stage-h, 20rem);
+  padding: 1.5rem;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.stage > img, .stage > canvas, .stage > svg { max-width: 100%; height: auto; }
 
 /* ── Light theme — shared component overrides ─────────────── */
 /* The component definitions above use hardcoded dark hexes for surface,    */

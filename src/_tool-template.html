@@ -11,8 +11,10 @@
              bun run generate:favicon    (renders favicon-<slug>.png from svgIcon + category colour)
              bun run generate:index      (homepage card, category counts, tool-index.js)
              bun run generate:readme
-    3. Buttons: SVG icon + label, never an emoji prefix — see the icon table in
-       .ai/UI_CONVENTIONS.md.
+    3. Pick an archetype and follow .ai/TOOL_ANATOMY.md (layout, states,
+       behaviour, Definition of done). Buttons: SVG icon + label, never an
+       emoji prefix — see the icon table in .ai/UI_CONVENTIONS.md.
+       Run `bun run check:tools <slug>` before opening a PR.
     4. If the tool needs bare-specifier npm imports, put the JS in a sibling
        src/<slug>.js and reference it via <script type="module" src="<slug>.js">.
        Otherwise keep all logic in the inline <script> at the bottom.
@@ -64,15 +66,53 @@
     </header>
 
     <!-- ============================================================
-         Tool UI goes here.
-         Guidelines:
-           - Use shared classes from styles.css first (.btn, .input, .select,
-             .textarea, .chip, .card, .disclosure, .switch, .drop-zone, …).
-           - Wrap groups of controls in a .toolbar for a flex options strip.
-           - Use var(--accent) / var(--accent-h) for "active" colour, not hardcoded hex.
-           - Exactly one <h1> per page (already above). Use <h2> for sections.
-           - Heading order must not skip levels (h1 → h2 → h3).
+         Tool body — pick ONE archetype from .ai/TOOL_ANATOMY.md and keep
+         its skeleton; delete the others. Order: input → options → output
+         → actions → secondary disclosures.
+           A. Converter (1200px)  .toolbar + .layout-split of two .pane
+           B. Utility   (900px)   input pane → .toolbar → results pane
+           C. Workbench (1200px)  .drop-zone → .layout-sidebar(.panel + queue/stage) → .action-bar
+           D. Studio    (1400px)  .layout-sidebar(.panel.is-sticky + .stage) → .action-bar
+         Rules (full list + Definition of done in TOOL_ANATOMY.md):
+           - Shared components only; tool CSS uses tokens (var(--surface),
+             var(--border), var(--text-muted), var(--accent)) — never hex.
+           - Handle empty / working / result / error states; hide actions
+             that can't do anything yet.
+           - Options persist under localStorage "<slug>:prefs".
+           - Run `bun run check:tools @@SLUG@@` before opening a PR.
          ============================================================ -->
+
+    <!-- A. Converter skeleton (default) -->
+    <div class="toolbar mb-4">
+      <!-- options: .pill-sm groups, .select, .num-input, .switch -->
+    </div>
+    <div class="layout-split" style="--editor-h: 28rem">
+      <section class="pane">
+        <div class="pane-head">
+          <h2 class="pane-title">Input</h2>
+          <div class="pane-actions">
+            <button type="button" id="sample-btn" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
+            <button type="button" id="clear-btn" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear input" title="Clear"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+          </div>
+        </div>
+        <textarea id="input" class="textarea textarea-code" spellcheck="false" aria-label="Input" placeholder="Paste or drop a file…"></textarea>
+      </section>
+      <section class="pane">
+        <div class="pane-head">
+          <h2 class="pane-title">Output</h2>
+          <div class="pane-actions">
+            <button type="button" id="copy-btn" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+          </div>
+        </div>
+        <div id="error" class="error-bar hidden mb-2" role="alert"></div>
+        <div id="empty" class="empty-state">
+          <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-file-input"/></svg>
+          <p class="empty-state-title">@@WHAT TO DO FIRST@@</p>
+          <p class="empty-state-hint">Nothing leaves your browser.</p>
+        </div>
+        <pre id="output" class="code-block hidden"></pre>
+      </section>
+    </div>
 
   </main>
 
@@ -109,7 +149,19 @@
 
   <!-- (6) Inline script for tools with no npm imports. -->
   <script>
-    // Tool logic here.
+    // Structure: constants → state → elements → pure logic → render → events → init.
+    // See ".ai/TOOL_ANATOMY.md" §6 for the full shape.
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const PREFS_KEY = '@@SLUG@@:prefs';
+      const DEFAULTS = {};
+      const loadPrefs = () => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch { return { ...DEFAULTS }; } };
+      const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} };
+      const prefs = loadPrefs();
+
+      // Tool logic here.
+    })();
   </script>
 
 </body>
