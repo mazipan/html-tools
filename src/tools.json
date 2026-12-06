@@ -779,6 +779,38 @@
       "maxWidth": "1200px"
     },
     {
+      "slug": "video-to-gif",
+      "name": "Video to GIF",
+      "icon": "🎞️",
+      "svgIcon": "clapperboard",
+      "category": "Image",
+      "card": "Trim a clip from MP4, WebM or MOV and turn it into an animated GIF — FPS, size, speed.",
+      "description": "Convert a short video clip to an animated GIF. Trim start and end, pick FPS, width, centre crop, speed, loop and palette size, with optional dithering. Runs in your browser — no uploads, no servers, no tracking.",
+      "faqs": [
+        {
+          "q": "Does my video get uploaded anywhere?",
+          "a": "No. The video plays from a local object URL; frames are captured onto a canvas and encoded to GIF entirely in your browser. Nothing leaves your device."
+        },
+        {
+          "q": "Why is there a 30-second limit?",
+          "a": "GIF stores every frame as a full indexed image with no inter-frame compression, so files grow fast — 30 s at 15 FPS is 450 frames. For longer clips a real video format (MP4/WebM) is far smaller."
+        },
+        {
+          "q": "How do I make the GIF smaller?",
+          "a": "Lower the width, the FPS or the number of colours, or shorten the clip. Dithering smooths gradients but makes files noticeably bigger, so leave it off for flat content like screen recordings. The estimate under the options updates as you change them."
+        },
+        {
+          "q": "What do dithering and per-frame palette do?",
+          "a": "By default one 256-colour palette is built from frames sampled across the clip and used for every frame — fast, and no flicker. Per-frame palette builds a new palette for each frame, which helps clips with hard scene changes. Dithering mixes nearby palette colours to hide banding."
+        },
+        {
+          "q": "Why won't my video open?",
+          "a": "The tool can only read formats your browser can play. Most browsers handle H.264 MP4 and VP8/VP9 WebM; HEVC/H.265 MOV files from iPhones often don't play outside Safari. Re-export as H.264 MP4 or try another browser."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
       "slug": "mp3-tag-editor",
       "name": "MP3 Tag Editor",
       "icon": "🎵",

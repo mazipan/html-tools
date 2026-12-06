@@ -79,6 +79,7 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | 👁️ [Color Blindness Simulator](src/color-blindness.html) | See how an image looks with protanopia, deuteranopia, tritanopia and more. |
 | 🕵️ [EXIF Viewer & Remover](src/exif-viewer.html) | See camera, date & GPS metadata in photos — then strip it without re-encoding. |
 | 🔄 [Image Rotate & Flip](src/image-rotate.html) | Rotate 90°/180°/270°, flip, or straighten by any angle — batch up to 50 images. |
+| 🎞️ [Video to GIF](src/video-to-gif.html) | Trim a clip from MP4, WebM or MOV and turn it into an animated GIF — FPS, size, speed. |
 
 ### PDF
 
