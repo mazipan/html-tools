@@ -2,9 +2,12 @@
 <!--
   TOOL TEMPLATE — copy this file to src/<slug>.html and replace all
   @@PLACEHOLDER@@ tokens. Then:
-    1. Register the tool in src/tools.json (slug, name, icon, category, description, faqs).
-    2. Run:  npm run generate:sections   (writes FAQ / more-tools / JSON-LD blocks)
-             npm run generate:favicon    (rasterises the emoji icon to favicon-<slug>.png)
+    1. Register the tool in src/tools.json (slug, name, icon, svgIcon, category, description,
+       faqs). `svgIcon` is a Lucide icon name (https://lucide.dev/icons) used for the
+       h1 / breadcrumb / homepage card; `icon` (emoji) only feeds the tab favicon.
+    2. Run:  bun run generate:icons      (adds the svgIcon to _partials/icons-lucide.html)
+             bun run generate:sections   (writes FAQ / more-tools / JSON-LD blocks)
+             bun run generate:favicon    (rasterises the emoji icon to favicon-<slug>.png)
     3. Add a card for the tool in src/index.html under the appropriate section.
     4. If the tool needs bare-specifier npm imports, put the JS in a sibling
        src/<slug>.js and reference it via <script type="module" src="<slug>.js">.
@@ -36,21 +39,23 @@
   <!-- END:json-ld -->
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
+  <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
     <nav aria-label="Breadcrumb" class="max-w-[@@MAX_WIDTH@@] mx-auto flex items-center gap-3">
-      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors">
+      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">
         HTML Tools
       </a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm" aria-current="page">@@ICON@@ @@TOOL NAME@@</span>
+      <span class="text-gray-400 text-sm" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-@@SVG ICON@@"/></svg> @@TOOL NAME@@</span>
     </nav>
   </header>
 
   <main class="max-w-[@@MAX_WIDTH@@] mx-auto w-full flex-1 py-8 px-6">
 
     <header class="mb-7">
-      <h1 class="text-3xl font-bold text-white flex items-center gap-3">@@ICON@@ @@TOOL NAME@@</h1>
+      <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-@@SVG ICON@@"/></svg></span>@@TOOL NAME@@</h1>
       <p class="mt-1.5 text-sm text-gray-500">@@SHORT SUBTITLE — one sentence describing what the tool does.@@</p>
     </header>
 

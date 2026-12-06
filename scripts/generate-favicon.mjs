@@ -6,7 +6,8 @@
 //
 // Re-run via `npm run generate:favicon` whenever a tool's icon changes or a
 // new tool is added to tools.json. Also produces src/favicon.png — the
-// site-wide fallback (🛠️) referenced from src/_partials/meta-base.html.
+// site-wide fallback rendered from the brand mark src/logo.svg, referenced from
+// src/_partials/meta-base.html.
 
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -17,7 +18,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 
 const FAVICON_SIZE = 32;
-const FALLBACK_EMOJI = '🛠️';
 
 // Twemoji's filename rule: join codepoints with '-' and drop the U+FE0F
 // variation selector unless the sequence contains a zero-width joiner
@@ -55,7 +55,7 @@ const tools = JSON.parse(readFileSync(resolve(root, 'src/tools.json'), 'utf8'));
 // One favicon per tool, plus a site-wide fallback. The fallback is shipped at
 // src/favicon.png so meta-base.html can reference it without per-page wiring.
 const targets = [
-  { outFile: 'favicon.png', emoji: FALLBACK_EMOJI, label: 'fallback' },
+  { outFile: 'favicon.png', svgFile: 'logo.svg', label: 'fallback' },
   ...tools.tools.map((t) => ({
     outFile: `favicon-${t.slug}.png`,
     emoji: t.icon,
@@ -64,13 +64,13 @@ const targets = [
 ];
 
 let written = 0;
-for (const { outFile, emoji, label } of targets) {
-  const svg = loadTwemojiSvg(emoji);
+for (const { outFile, emoji, svgFile, label } of targets) {
+  const svg = svgFile ? readFileSync(resolve(root, 'src', svgFile), 'utf8') : loadTwemojiSvg(emoji);
   const png = renderFavicon(svg);
   const outPath = resolve(root, 'src', outFile);
   writeFileSync(outPath, png);
   console.log(
-    `[generate-favicon] ${label.padEnd(20)} ${emoji}  → src/${outFile} (${png.length} B)`,
+    `[generate-favicon] ${label.padEnd(20)} ${emoji || svgFile}  → src/${outFile} (${png.length} B)`,
   );
   written++;
 }

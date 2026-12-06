@@ -233,19 +233,20 @@
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
   <include src="_partials/icons.html"></include>
+  <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
     <nav aria-label="Breadcrumb" class="max-w-[1200px] mx-auto flex items-center gap-3">
-      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors">HTML Tools</a>
+      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">HTML Tools</a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page">🧱 Design System</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-component"/></svg> Design System</span>
     </nav>
   </header>
 
   <main class="max-w-[1200px] mx-auto w-full flex-1 py-8 px-6">
 
     <header class="mb-7">
-      <h1 class="text-3xl font-bold text-white flex items-center gap-3">🧱 Design System</h1>
+      <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-component"/></svg></span>Design System</h1>
       <p class="mt-1.5 text-sm text-gray-500">Components, tokens, and patterns shared across the suite. Reach for one of these classes before redefining anything inline.</p>
     </header>
 
@@ -272,6 +273,7 @@
           <a href="#pills">Pills</a>
           <a href="#chips">Chips</a>
           <a href="#kbd">Keyboard key</a>
+          <a href="#icon-tile">Icon tile</a>
           <a href="#text-input">Text input</a>
           <a href="#textarea">Textarea</a>
           <a href="#num-input">Number input</a>
@@ -591,6 +593,21 @@
             <button class="copy" type="button">Copy</button>
 <pre>&lt;button class="chip"&gt;📧 Email&lt;/button&gt;
 &lt;button class="chip on"&gt;🌐 IPv4&lt;/button&gt;</pre>
+          </div>
+        </section>
+
+        <!-- Icon tile -->
+        <section id="icon-tile" class="ds-section">
+          <h2>Icon tile</h2>
+          <p class="lead">Accent-tinted rounded square holding one SVG icon — used to lead page <code class="text-gray-300">&lt;h1&gt;</code>s and homepage cards. Tool icons come from the generated Lucide sprite (<code class="text-gray-300">_partials/icons-lucide.html</code>, ids <code class="text-gray-300">#lu-NAME</code>); set the name in <code class="text-gray-300">tools.json → svgIcon</code> and run <code class="text-gray-300">bun run generate:icons</code>.</p>
+          <div class="ds-row">
+            <span class="icon-tile icon-tile-sm"><svg class="icon" aria-hidden="true"><use href="#lu-braces"/></svg></span>
+            <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="#lu-image"/></svg></span>
+            <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></span>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;span class="icon-tile icon-tile-lg"&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#lu-braces"/&gt;&lt;/svg&gt;&lt;/span&gt;</pre>
           </div>
         </section>
 

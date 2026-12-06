@@ -47,6 +47,14 @@ const catId = (category) =>
 
 const catMeta = (category) => tools.categories?.[category] || {};
 
+// Lucide sprite reference (symbols live in src/_partials/icons-lucide.html,
+// built by scripts/generate-icons.mjs). Falls back to the emoji if a tool
+// has no `svgIcon` yet.
+const glyph = (item, cls = 'icon') =>
+  item.svgIcon
+    ? `<svg class="${cls}" aria-hidden="true"><use href="#lu-${item.svgIcon}"/></svg>`
+    : `<span aria-hidden="true">${item.icon || ''}</span>`;
+
 function toolCard(tool) {
   const desc = tool.card || tool.description;
   const search = [tool.name, desc, tool.category, tool.slug.replace(/-/g, ' ')]
@@ -55,7 +63,7 @@ function toolCard(tool) {
   return [
     `          <article class="tool-card" data-tool="${tool.slug}" data-search="${escHtml(search)}">`,
     `            <a href="/${tool.slug}" class="tool-card-link">`,
-    `              <span class="tool-card-icon" aria-hidden="true">${tool.icon}</span>`,
+    `              <span class="tool-card-icon">${glyph(tool)}</span>`,
     `              <h3 class="tool-card-title">${escHtml(tool.name)}</h3>`,
     `              <p class="tool-card-desc">${escHtml(desc)}</p>`,
     `            </a>`,
@@ -71,7 +79,7 @@ function categorySection(category, categoryTools) {
   return [
     `      <section id="${catId(category)}" class="tool-section" data-category="${escHtml(category)}">`,
     `        <div class="tool-section-head">`,
-    `          <h2 class="tool-section-title">${meta.icon ? `<span aria-hidden="true">${meta.icon}</span> ` : ''}${escHtml(category)}</h2>`,
+    `          <h2 class="tool-section-title">${meta.svgIcon || meta.icon ? `<span class="tool-section-glyph">${glyph(meta)}</span>` : ''}${escHtml(category)}</h2>`,
     `          <span class="tool-section-count">${n} tool${n === 1 ? '' : 's'}</span>`,
     `        </div>`,
     meta.description
@@ -89,7 +97,7 @@ function categorySection(category, categoryTools) {
 function categoryNav(categories) {
   const chips = categories.map((cat) => {
     const meta = catMeta(cat);
-    const icon = meta.icon ? `<span aria-hidden="true">${meta.icon}</span> ` : '';
+    const icon = meta.svgIcon || meta.icon ? `${glyph(meta)} ` : '';
     return `          <a href="#${catId(cat)}" class="chip cat-chip" data-cat-link="${catId(cat)}">${icon}${escHtml(cat)} <span class="cat-chip-count">${byCategory.get(cat).length}</span></a>`;
   });
   return [
@@ -107,7 +115,7 @@ function personalShelves() {
   return [
     `      <section id="pinned" class="tool-section home-shelf" aria-labelledby="pinned-title" hidden>`,
     `        <div class="tool-section-head">`,
-    `          <h2 id="pinned-title" class="tool-section-title">Pinned</h2>`,
+    `          <h2 id="pinned-title" class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></span>Pinned</h2>`,
     `          <span class="tool-section-count">Saved on this device</span>`,
     `        </div>`,
     `        <div class="tool-grid" data-shelf="pinned"></div>`,
@@ -115,7 +123,7 @@ function personalShelves() {
     ``,
     `      <section id="recent" class="tool-section home-shelf" aria-labelledby="recent-title" hidden>`,
     `        <div class="tool-section-head">`,
-    `          <h2 id="recent-title" class="tool-section-title">Recently used</h2>`,
+    `          <h2 id="recent-title" class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-history"/></svg></span>Recently used</h2>`,
     `          <button type="button" class="tool-section-action" data-clear-recent>Clear</button>`,
     `        </div>`,
     `        <div class="tool-grid" data-shelf="recent"></div>`,
@@ -128,7 +136,7 @@ function popularSection(featured) {
   const items = featured.map((tool) =>
     [
       `          <a href="/${tool.slug}" class="popular-item">`,
-      `            <span class="popular-icon" aria-hidden="true">${tool.icon}</span>`,
+      `            <span class="popular-icon">${glyph(tool)}</span>`,
       `            <span class="popular-text"><span class="popular-name">${escHtml(tool.name)}</span><span class="popular-cat">${escHtml(tool.category)}</span></span>`,
       `          </a>`,
     ].join('\n'),
@@ -136,7 +144,7 @@ function popularSection(featured) {
   return [
     `      <section id="popular" class="tool-section home-shelf" aria-labelledby="popular-title">`,
     `        <div class="tool-section-head">`,
-    `          <h2 id="popular-title" class="tool-section-title">Popular</h2>`,
+    `          <h2 id="popular-title" class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-flame"/></svg></span>Popular</h2>`,
     `          <span class="tool-section-count">Hand-picked</span>`,
     `        </div>`,
     `        <div class="popular-grid">`,

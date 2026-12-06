@@ -580,6 +580,30 @@ input[type="radio"]:disabled { cursor: not-allowed; opacity: 0.5; }
 .chip:hover { border-color: #4b5563; color: #f9fafb; }
 .chip.on { background: color-mix(in srgb, var(--accent) 30%, transparent); border-color: var(--accent-h); color: #fff; }
 
+/* ── Icon tile ───────────────────────────────────────────────── */
+/* Accent-tinted square that frames one SVG icon (h1 lead, cards).
+   <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-braces"/></svg></span> */
+.icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.65rem;
+  font-size: 1.1rem;
+  color: var(--accent-h);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.icon-tile-sm { width: 1.75rem; height: 1.75rem; border-radius: 0.5rem; font-size: 0.875rem; }
+.icon-tile-lg { width: 2.75rem; height: 2.75rem; border-radius: 0.8rem; font-size: 1.4rem; }
+html[data-theme="light"] .icon-tile { color: var(--accent); }
+
+/* Breadcrumb current-page icon */
+nav[aria-label="Breadcrumb"] [aria-current="page"] .icon { color: var(--accent-h); }
+html[data-theme="light"] nav[aria-label="Breadcrumb"] [aria-current="page"] .icon { color: var(--accent); }
+
 /* ── Keyboard key ────────────────────────────────────────────── */
 /* Inline keycap for shortcut hints: <kbd class="kbd">/</kbd>, <kbd class="kbd">⌘K</kbd>. */
 .kbd {
