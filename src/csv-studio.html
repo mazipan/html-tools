@@ -328,6 +328,13 @@
             Table
             <input id="exp-table" class="input input-mono w-40" value="data" spellcheck="false" aria-label="SQL table name">
           </label>
+          <label class="flex items-center gap-2 text-xs text-gray-400" data-opt="sql">
+            Dialect
+            <select id="exp-dialect" class="select" aria-label="SQL dialect">
+              <option value="ansi">PostgreSQL / SQLite / standard</option>
+              <option value="mysql">MySQL / MariaDB</option>
+            </select>
+          </label>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <p id="exp-count" class="stats text-gray-400"></p>
@@ -540,7 +547,7 @@
       colLeft: $('btn-col-left'), colRight: $('btn-col-right'), colDel: $('btn-col-del'),
       statsScope: $('stats-scope'), statsDl: $('stats-dl'), statsTop: $('stats-top'),
       expDelim: $('exp-delim'), expQuoteAll: $('exp-quote-all'), expHeader: $('exp-header'),
-      expTyped: $('exp-typed'), expTable: $('exp-table'), expCount: $('exp-count'),
+      expTyped: $('exp-typed'), expTable: $('exp-table'), expDialect: $('exp-dialect'), expCount: $('exp-count'),
       expOut: $('exp-out'), expNote: $('exp-note'), copy: $('btn-copy'), download: $('btn-download'),
     };
 
@@ -1657,7 +1664,15 @@
           return `${out.join('\n')}\n`;
         }
         case 'sql': {
-          const qi = (s) => `"${s.replace(/"/g, '""')}"`;
+          // Standard SQL: "ident", 'str' with '' doubling. MySQL/MariaDB (default
+          // sql_mode) also treats backslash as an escape inside strings, so a value
+          // ending in \ would break out of the literal unless backslashes are escaped
+          // too; it needs `ident` because "..." is a string there.
+          const mysql = els.expDialect.value === 'mysql';
+          const qi = mysql ? (s) => `\`${s.replace(/`/g, '``')}\`` : (s) => `"${s.replace(/"/g, '""')}"`;
+          const qs = mysql
+            ? (v) => `'${v.replace(/\\/g, '\\\\').replace(/'/g, "''").replace(/\0/g, '\\0')}'`
+            : (v) => `'${v.replace(/\0/g, '').replace(/'/g, "''")}'`;
           const table = qi(els.expTable.value.trim() || 'data');
           const head = `INSERT INTO ${table} (${cols.map((c) => qi(c.name)).join(', ')}) VALUES`;
           const lit = (v, t) => {
@@ -1667,7 +1682,7 @@
               if (t === 'number' && NUM_RE.test(s)) return s;
               if (t === 'boolean') return /^(?:true|yes)$/i.test(s) ? 'TRUE' : 'FALSE';
             }
-            return `'${v.replace(/'/g, "''")}'`;
+            return qs(v);
           };
           const out = [];
           for (let i = 0; i < src.length; i += 500) {
@@ -1708,6 +1723,7 @@
     document.querySelectorAll('[data-shape]').forEach((b) => b.addEventListener('click', () => { exp.shape = b.dataset.shape; renderExport(); }));
     [els.expDelim, els.expQuoteAll, els.expHeader, els.expTyped].forEach((n) => n.addEventListener('change', renderExport));
     els.expTable.addEventListener('input', () => { exp.tableTouched = true; scheduleExport(); });
+    els.expDialect.addEventListener('change', scheduleExport);
 
     els.copy.addEventListener('click', async () => {
       commitEdit();
