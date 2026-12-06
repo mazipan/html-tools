@@ -1,55 +1,495 @@
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-// buildStoreZip and formatBytes are classic-script globals from image-utils.js
+// formatBytes and buildStoreZip are classic-script globals from image-utils.js
+// (see .ai/COMMON_BUGS.md — never import them).
 
+// The pdfjs worker is copied to dist/ by scripts/build.mjs and its URL is
+// injected into the HTML at build time (see the pdf-splitter TOOLS.md entry).
 pdfjsLib.GlobalWorkerOptions.workerSrc = window.__PDF_WORKER_URL__;
 
-// ── State ──────────────────────────────────────────────────────────────────
-let pdfJsDoc = null;
-let srcFile = null;
-let pageCount = 0;
-let selectionOrder = []; // 1-based page numbers in the order they were selected
-let lastClickedPage = null;
-const thumbCache = new Map(); // 0-based sourceIndex → dataURL
+const $ = (id) => document.getElementById(id);
 
-// ── DOM refs ───────────────────────────────────────────────────────────────
-const dropZone = document.getElementById('drop-zone');
-const fileInput = document.getElementById('file-input');
-const controls = document.getElementById('controls');
-const infoBar = document.getElementById('info-bar');
-const rangeInput = document.getElementById('range-input');
-const pageGrid = document.getElementById('page-grid');
-const fmtPng = document.getElementById('fmt-png');
-const fmtJpeg = document.getElementById('fmt-jpeg');
-const fmtWebp = document.getElementById('fmt-webp');
-const qualityWrap = document.getElementById('quality-wrap');
-const qualityRange = document.getElementById('quality-range');
-const qualityVal = document.getElementById('quality-val');
-const dpiButtons = document.querySelectorAll('.dpi-btn');
-const dpiCustom = document.getElementById('dpi-custom');
-const bgWrap = document.getElementById('bg-wrap');
-const forceBgLabel = document.getElementById('force-bg-label');
-const toggleForceBg = document.getElementById('toggle-force-bg');
-const bgColorBtn = document.getElementById('bg-color-btn');
-const bgColor = document.getElementById('bg-color');
-const bgColorHex = document.getElementById('bg-color-hex');
-const filenameStem = document.getElementById('filename-stem');
-const progressWrap = document.getElementById('progress-wrap');
-const progressCount = document.getElementById('progress-count');
-const progressBarFill = document.getElementById('progress-bar-fill');
-const errorBar = document.getElementById('error-bar');
-const dlBtn = document.getElementById('dl-btn');
-const dlStatus = document.getElementById('dl-status');
-const exportStats = document.getElementById('export-stats');
-const clearFileBtn = document.getElementById('clear-file-btn');
+// ── 1. Constants & defaults ────────────────────────────────────────────────
+const SLUG = 'pdf-to-image';
+const PREFS_KEY = `${SLUG}:prefs`;
+const FORMATS = {
+  png: { mime: 'image/png', ext: 'png', label: 'PNG', lossy: false, alpha: true },
+  jpeg: { mime: 'image/jpeg', ext: 'jpg', label: 'JPEG', lossy: true, alpha: false },
+  webp: { mime: 'image/webp', ext: 'webp', label: 'WebP', lossy: true, alpha: true },
+};
+const DPI_PRESETS = ['72', '150', '300'];
+const DPI_HINTS = {
+  72: 'Screen size — smallest files.',
+  150: 'Sharp on screen, fine for print previews.',
+  300: 'Print quality — about 17× the pixels of 72 DPI.',
+};
+const DEFAULTS = {
+  format: 'png',
+  quality: 0.85,
+  dpi: '150',
+  customDpi: 200,
+  bg: 'white',
+  bgColor: '#ffffff',
+};
+const THUMB_W = 240;
+const MAX_SIDE = 16384; // most browsers refuse canvases wider/taller than this
+const MAX_AREA = 268e6; // …or with more pixels than this (Chrome's limit)
+const POOL = Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 3)); // full-size canvases are memory-heavy
 
-// ── Helpers ────────────────────────────────────────────────────────────────
-function showError(msg) {
-  errorBar.textContent = msg;
-  errorBar.classList.remove('hidden');
-  setTimeout(() => errorBar.classList.add('hidden'), 6000);
+// ── 2. State ───────────────────────────────────────────────────────────────
+const prefs = { ...DEFAULTS, ...loadPrefs() };
+if (!FORMATS[prefs.format]) prefs.format = DEFAULTS.format;
+if (![...DPI_PRESETS, 'custom'].includes(String(prefs.dpi))) prefs.dpi = DEFAULTS.dpi;
+prefs.dpi = String(prefs.dpi);
+if (!['white', 'transparent', 'custom'].includes(prefs.bg)) prefs.bg = DEFAULTS.bg;
+const state = {
+  pdfJsDoc: null,
+  file: null,
+  pageCount: 0,
+  selection: [],
+  anchor: null,
+  busy: false,
+  cancelled: false,
+  loadToken: 0,
+};
+const thumbCache = new Map(); // 1-based page → data URL
+const sizeCache = new Map(); // 1-based page → Promise<{ w, h }> in points (rotation applied)
+let thumbObserver = null;
+let statsToken = 0;
+
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    return p && typeof p === 'object' ? p : {};
+  } catch {
+    return {};
+  }
+}
+function savePrefs() {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {}
 }
 
+// ── 3. Elements ────────────────────────────────────────────────────────────
+const els = {
+  drop: $('drop'),
+  dropFull: $('drop-full'),
+  dropCompact: $('drop-compact'),
+  fileInput: $('file-input'),
+  sampleRow: $('sample-row'),
+  sampleBtn: $('sample-btn'),
+  loader: $('loader'),
+  error: $('error'),
+  workspace: $('workspace'),
+  rangeInput: $('range-input'),
+  rangeError: $('range-error'),
+  selAll: $('sel-all'),
+  selInvert: $('sel-invert'),
+  selClear: $('sel-clear'),
+  formatHint: $('format-hint'),
+  qualityField: $('quality-field'),
+  quality: $('quality'),
+  qualityVal: $('quality-val'),
+  dpiCustomRow: $('dpi-custom-row'),
+  dpiCustom: $('dpi-custom'),
+  dpiHint: $('dpi-hint'),
+  bgRow: $('bg-row'),
+  bgColor: $('bg-color'),
+  bgColorBtn: $('bg-color-btn'),
+  bgColorHex: $('bg-color-hex'),
+  bgHint: $('bg-hint'),
+  stem: $('filename-stem'),
+  stemHint: $('stem-hint'),
+  resetRow: $('reset-row'),
+  resetBtn: $('reset-btn'),
+  fileName: $('file-name'),
+  selSummary: $('sel-summary'),
+  stage: $('pages-stage'),
+  grid: $('page-grid'),
+  fileStats: $('file-stats'),
+  warn: $('warn'),
+  progress: $('progress'),
+  progressCount: $('progress-count'),
+  progressFill: $('progress-fill'),
+  runBtn: $('run-btn'),
+  cancelBtn: $('cancel-btn'),
+  copyBtn: $('copy-btn'),
+  runHint: $('run-hint'),
+  clearBtn: $('clear-btn'),
+  status: $('status'),
+};
+const canCopy = !!(navigator.clipboard?.write && window.ClipboardItem);
+
+// ── 4. Pure logic ──────────────────────────────────────────────────────────
+function plural(n, word) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+function groupConsecutive(pages) {
+  const groups = [];
+  for (const p of pages) {
+    const run = groups[groups.length - 1];
+    if (run && p === run[run.length - 1] + 1) run.push(p);
+    else groups.push([p]);
+  }
+  return groups;
+}
+
+function toRangeString(pages) {
+  return groupConsecutive(pages)
+    .map((g) => (g.length === 1 ? `${g[0]}` : `${g[0]}-${g[g.length - 1]}`))
+    .join(', ');
+}
+
+function parseRange(str, max) {
+  const out = [];
+  const seen = new Set();
+  const add = (n) => {
+    if (!seen.has(n)) {
+      seen.add(n);
+      out.push(n);
+    }
+  };
+  for (const part of str
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    let m = part.match(/^(\d+)$/);
+    if (m) {
+      const n = Number(m[1]);
+      if (n < 1 || n > max)
+        throw new Error(`Page ${n} doesn't exist — this PDF has pages 1–${max}.`);
+      add(n);
+      continue;
+    }
+    m = part.match(/^(\d+)\s*-\s*(\d*)$/);
+    if (m) {
+      const from = Number(m[1]);
+      const to = m[2] ? Number(m[2]) : max;
+      if (from < 1 || from > max)
+        throw new Error(`Page ${from} doesn't exist — this PDF has pages 1–${max}.`);
+      if (to > max) throw new Error(`"${part}" ends past the last page (${max}).`);
+      if (to < from) throw new Error(`"${part}" runs backwards — write it as ${to}-${from}.`);
+      for (let i = from; i <= to; i++) add(i);
+      continue;
+    }
+    throw new Error(`Can't read "${part}" — use pages and ranges like 1-3, 7, 9-.`);
+  }
+  return out;
+}
+
+function stemOf(name) {
+  return name.replace(/\.pdf$/i, '') || 'document';
+}
+
+function currentDpi() {
+  if (prefs.dpi !== 'custom') return Number(prefs.dpi);
+  return Math.max(36, Math.min(600, Math.round(Number(prefs.customDpi)) || DEFAULTS.customDpi));
+}
+
+// Fill passed to pdf.js (it paints the canvas before drawing the page; a fully
+// transparent fill keeps alpha). JPEG has no alpha, so it never gets "none".
+function backgroundFor(format) {
+  if (prefs.bg === 'custom') return prefs.bgColor;
+  if (prefs.bg === 'transparent' && FORMATS[format].alpha) return 'rgba(0,0,0,0)';
+  return '#ffffff';
+}
+
+function pxSize(pt, dpi) {
+  return { w: Math.round((pt.w * dpi) / 72), h: Math.round((pt.h * dpi) / 72) };
+}
+
+function outName(stem, p, ext) {
+  return `${stem}-page-${p}.${ext}`;
+}
+
+// A small multi-page PDF built on the fly with pdf-lib (loaded only when asked).
+async function buildSamplePdf() {
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const doc = await PDFDocument.create();
+  doc.setTitle('Sample document');
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const TITLES = [
+    'Cover',
+    'Introduction',
+    'Methods',
+    'Results',
+    'Wide chart',
+    'Discussion',
+    'Appendix',
+    'Back matter',
+  ];
+  const COLORS = [
+    [0.39, 0.4, 0.95],
+    [0.05, 0.6, 0.5],
+    [0.92, 0.45, 0.1],
+    [0.85, 0.2, 0.4],
+    [0.2, 0.55, 0.9],
+    [0.55, 0.35, 0.85],
+  ];
+  TITLES.forEach((title, i) => {
+    const page = doc.addPage(i === 4 ? [842, 595] : [595, 842]);
+    const { width, height } = page.getSize();
+    const color = rgb(...COLORS[i % COLORS.length]);
+    const num = String(i + 1);
+    page.drawRectangle({ x: 0, y: height - 110, width, height: 110, color });
+    page.drawText(title, { x: 48, y: height - 70, size: 30, font: bold, color: rgb(1, 1, 1) });
+    page.drawText(num, {
+      x: (width - bold.widthOfTextAtSize(num, 200)) / 2,
+      y: height / 2 - 90,
+      size: 200,
+      font: bold,
+      color,
+    });
+    for (let l = 0; l < 7; l++)
+      page.drawRectangle({
+        x: 48,
+        y: 160 - l * 15,
+        width: (width - 96) * (l === 6 ? 0.55 : 1),
+        height: 6,
+        color: rgb(0.85, 0.86, 0.9),
+      });
+    page.drawText(`Sample document · page ${num} of ${TITLES.length}`, {
+      x: 48,
+      y: 40,
+      size: 10,
+      font: regular,
+      color: rgb(0.45, 0.47, 0.52),
+    });
+  });
+  return new File([await doc.save()], 'sample.pdf', { type: 'application/pdf' });
+}
+
+// ── 5. Render ──────────────────────────────────────────────────────────────
+function showError(msg) {
+  els.error.textContent = msg;
+  els.error.classList.toggle('hidden', !msg);
+}
+function setStatus(msg) {
+  els.status.textContent = msg;
+}
+function setPressed(attr, value) {
+  document.querySelectorAll(`[data-${attr}]`).forEach((b) => {
+    const on = b.dataset[attr] === value;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+
+function renderOptions() {
+  const fmt = FORMATS[prefs.format];
+  setPressed('format', prefs.format);
+  els.formatHint.textContent = fmt.lossy
+    ? prefs.format === 'jpeg'
+      ? 'Lossy and widely supported. No transparency.'
+      : 'Lossy, smallest files, keeps transparency.'
+    : 'Lossless — every pixel kept, largest files.';
+  els.qualityField.classList.toggle('hidden', !fmt.lossy);
+  els.quality.value = String(prefs.quality);
+  els.qualityVal.textContent = Number(prefs.quality).toFixed(2);
+
+  setPressed('dpi', prefs.dpi);
+  els.dpiCustomRow.classList.toggle('hidden', prefs.dpi !== 'custom');
+  if (document.activeElement !== els.dpiCustom) els.dpiCustom.value = String(prefs.customDpi);
+  const dpi = currentDpi();
+  els.dpiHint.textContent =
+    DPI_HINTS[dpi] || `${dpi} DPI — ${(dpi / 72).toFixed(2)}× the page's point size.`;
+
+  // "None" (transparent) is meaningless for JPEG: hide it rather than grey it out.
+  const noneBtn = document.querySelector('[data-bg="transparent"]');
+  noneBtn.classList.toggle('hidden', !fmt.alpha);
+  const bg = prefs.bg === 'transparent' && !fmt.alpha ? 'white' : prefs.bg;
+  setPressed('bg', bg);
+  els.bgRow.classList.toggle('hidden', bg !== 'custom');
+  els.bgColor.value = prefs.bgColor;
+  els.bgColorBtn.style.setProperty('--color-btn-c', prefs.bgColor);
+  els.bgColorHex.textContent = prefs.bgColor.slice(1).toUpperCase();
+  els.bgHint.textContent =
+    bg === 'transparent'
+      ? 'Areas the PDF leaves unpainted stay transparent. Some viewers show them black.'
+      : prefs.format === 'jpeg' && prefs.bg === 'transparent'
+        ? 'JPEG has no transparency, so the page is filled with white.'
+        : 'Fills behind the page content, like paper.';
+
+  const changed = Object.keys(DEFAULTS).some((k) => String(prefs[k]) !== String(DEFAULTS[k]));
+  els.resetRow.classList.toggle('hidden', !changed);
+  renderNames();
+  renderStats();
+}
+
+function renderNames() {
+  if (!state.file) return;
+  const stem = els.stem.value.trim() || stemOf(state.file.name);
+  const ext = FORMATS[prefs.format].ext;
+  const first = state.selection[0] || 1;
+  els.stemHint.textContent =
+    state.selection.length > 1
+      ? `Files are named like ${outName(stem, first, ext)}, zipped as ${stem}-images.zip.`
+      : `Saved as ${outName(stem, first, ext)}.`;
+}
+
+function renderSelection() {
+  const sel = new Set(state.selection);
+  for (const tile of els.grid.children) {
+    const on = sel.has(Number(tile.dataset.page));
+    tile.classList.toggle('is-selected', on);
+    tile.setAttribute('aria-checked', String(on));
+  }
+  if (document.activeElement !== els.rangeInput) {
+    els.rangeInput.value = toRangeString([...state.selection].sort((a, b) => a - b));
+    setRangeError('');
+  }
+  const n = state.selection.length;
+  els.selSummary.textContent = n
+    ? `${n} of ${plural(state.pageCount, 'page')} selected`
+    : plural(state.pageCount, 'page');
+  els.selClear.classList.toggle('hidden', n === 0);
+  els.selAll.classList.toggle('hidden', n === state.pageCount);
+  renderAction();
+  renderNames();
+  renderStats();
+}
+
+function renderAction() {
+  const n = state.selection.length;
+  const fmt = FORMATS[prefs.format].label;
+  if (!state.busy) {
+    els.runBtn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span>${
+      n > 1 ? `Download ${n} ${fmt}s (zip)` : `Download ${fmt}`
+    }</span>`;
+  }
+  els.runBtn.classList.toggle('hidden', !n);
+  els.copyBtn.classList.toggle('hidden', !(canCopy && n === 1) || state.busy);
+  els.runHint.textContent = n ? '' : 'Select at least one page to export.';
+  els.runHint.classList.toggle('hidden', !!n);
+}
+
+function setRangeError(msg) {
+  els.rangeError.textContent = msg;
+  els.rangeError.classList.toggle('hidden', !msg);
+  els.rangeInput.setAttribute('aria-invalid', msg ? 'true' : 'false');
+}
+
+function pageSize(p) {
+  if (!sizeCache.has(p)) {
+    sizeCache.set(
+      p,
+      state.pdfJsDoc.getPage(p).then((page) => {
+        const vp = page.getViewport({ scale: 1 });
+        return { w: vp.width, h: vp.height };
+      }),
+    );
+  }
+  return sizeCache.get(p);
+}
+
+// Output pixel size of the selected pages + a warning for canvases the
+// browser is likely to refuse.
+async function renderStats() {
+  if (!state.pdfJsDoc) return;
+  const token = ++statsToken;
+  const pages = [...state.selection].sort((a, b) => a - b);
+  const dpi = currentDpi();
+  const base = `<span><span class="wb-k">Pages</span><b>${state.pageCount}</b></span><span><span class="wb-k">Size</span><b>${formatBytes(state.file.size)}</b></span>`;
+  if (!pages.length) {
+    els.fileStats.innerHTML = base;
+    showWarn('');
+    return;
+  }
+  const sizes = await Promise.all(pages.slice(0, 2000).map((p) => pageSize(p).catch(() => null)));
+  if (token !== statsToken) return;
+  const px = sizes.filter(Boolean).map((s) => pxSize(s, dpi));
+  if (!px.length) return;
+  const same = px.every((s) => s.w === px[0].w && s.h === px[0].h);
+  const big = px.reduce((a, s) => (s.w * s.h > a.w * a.h ? s : a), px[0]);
+  els.fileStats.innerHTML = `${base}<span><span class="wb-k">Output</span><b>${same ? '' : 'up to '}${big.w} × ${big.h} px</b> at ${dpi} DPI</span>`;
+  const tooBig = pages.filter(
+    (_, i) => px[i] && (px[i].w > MAX_SIDE || px[i].h > MAX_SIDE || px[i].w * px[i].h > MAX_AREA),
+  );
+  showWarn(
+    tooBig.length
+      ? `${tooBig.length === 1 ? `Page ${tooBig[0]} would be` : `${tooBig.length} pages would be`} larger than browsers can render (${big.w} × ${big.h} px). Lower the resolution.`
+      : '',
+  );
+}
+
+function showWarn(msg) {
+  els.warn.textContent = msg;
+  els.warn.classList.toggle('hidden', !msg);
+}
+
+function setLoaded(loaded) {
+  els.workspace.classList.toggle('hidden', !loaded);
+  els.sampleRow.classList.toggle('hidden', loaded);
+  els.drop.classList.toggle('compact', loaded);
+  els.dropFull.classList.toggle('hidden', loaded);
+  els.dropCompact.classList.toggle('hidden', !loaded);
+}
+
+// ── Thumbnails (lazy, cached) ──────────────────────────────────────────────
+async function renderThumb(p, face) {
+  let url = thumbCache.get(p);
+  if (!url) {
+    const doc = state.pdfJsDoc;
+    if (!doc) return;
+    try {
+      const page = await doc.getPage(p);
+      const base = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: THUMB_W / base.width });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(vp.width);
+      canvas.height = Math.round(vp.height);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+      page.cleanup();
+      url = canvas.toDataURL('image/jpeg', 0.85);
+      canvas.width = 0;
+      if (doc !== state.pdfJsDoc) return;
+      thumbCache.set(p, url);
+    } catch {
+      return;
+    }
+  }
+  const img = document.createElement('img');
+  img.src = url;
+  img.alt = '';
+  img.draggable = false;
+  face.replaceChildren(img);
+}
+
+function renderGrid() {
+  thumbObserver?.disconnect();
+  thumbObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        thumbObserver.unobserve(entry.target);
+        renderThumb(Number(entry.target.dataset.page), entry.target.querySelector('.pg-face'));
+      }
+    },
+    { root: els.stage, rootMargin: '300px' },
+  );
+  const frag = document.createDocumentFragment();
+  for (let p = 1; p <= state.pageCount; p++) {
+    const tile = document.createElement('div');
+    tile.className = 'pg-tile';
+    tile.tabIndex = p === 1 ? 0 : -1;
+    tile.setAttribute('role', 'checkbox');
+    tile.setAttribute('aria-checked', 'false');
+    tile.setAttribute('aria-label', `Page ${p}`);
+    tile.dataset.page = String(p);
+    tile.innerHTML = `<span class="pg-check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-check"/></svg></span>
+      <div class="pg-face"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></div>
+      <div class="pg-cap"><span>Page ${p}</span></div>`;
+    frag.appendChild(tile);
+    thumbObserver.observe(tile);
+  }
+  els.grid.replaceChildren(frag);
+  renderSelection();
+}
+
+// ── Actions ────────────────────────────────────────────────────────────────
 function triggerDownload(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -59,509 +499,366 @@ function triggerDownload(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-function groupConsecutive(pages) {
-  if (!pages.length) return [];
-  const groups = [];
-  let run = [pages[0]];
-  for (let i = 1; i < pages.length; i++) {
-    if (pages[i] === pages[i - 1] + 1) run.push(pages[i]);
-    else {
-      groups.push(run);
-      run = [pages[i]];
-    }
-  }
-  groups.push(run);
-  return groups;
-}
-
-function selectionToRangeString() {
-  const sorted = [...selectionOrder].sort((a, b) => a - b);
-  if (!sorted.length) return '';
-  return groupConsecutive(sorted)
-    .map((g) => (g.length === 1 ? `${g[0]}` : `${g[0]}-${g[g.length - 1]}`))
-    .join(', ');
-}
-
-function parseRangeString(str, max) {
-  str = str.trim();
-  if (!str) return new Set();
-  const pages = new Set();
-  for (const part of str
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)) {
-    if (/^\d+$/.test(part)) {
-      const n = parseInt(part, 10);
-      if (n < 1 || n > max) throw new Error(`Page ${n} out of range (1–${max})`);
-      pages.add(n);
-    } else if (/^(\d+)-(\d*)$/.test(part)) {
-      const [, a, b] = part.match(/^(\d+)-(\d*)$/);
-      const from = parseInt(a, 10),
-        to = b ? parseInt(b, 10) : max;
-      if (from < 1 || from > max) throw new Error(`Page ${from} out of range (1–${max})`);
-      if (to < from || to > max) throw new Error(`Range "${part}" is invalid (max: ${max})`);
-      for (let i = from; i <= to; i++) pages.add(i);
-    } else {
-      throw new Error(`Cannot parse "${part}" — use e.g. "1-3, 7, 9-"`);
-    }
-  }
-  return pages;
-}
-
-// ── Export settings ────────────────────────────────────────────────────────
-function getFormat() {
-  if (fmtJpeg.classList.contains('on')) return 'jpeg';
-  if (fmtWebp.classList.contains('on')) return 'webp';
-  return 'png';
-}
-
-function getDpi() {
-  const active = document.querySelector('.dpi-btn.on');
-  if (active && active.dataset.dpi !== 'custom') return parseInt(active.dataset.dpi, 10);
-  return Math.max(36, Math.min(600, parseInt(dpiCustom.value, 10) || 150));
-}
-
-function getQuality() {
-  return parseFloat(qualityRange.value);
-}
-
-function getBgColor() {
-  const fmt = getFormat();
-  if (fmt === 'jpeg') return bgColor.value || '#ffffff';
-  if (toggleForceBg.checked) return bgColor.value || '#ffffff';
-  return null;
-}
-
-function getExt() {
-  const fmt = getFormat();
-  return fmt === 'jpeg' ? 'jpg' : fmt;
-}
-
-function getMime() {
-  const fmt = getFormat();
-  if (fmt === 'jpeg') return 'image/jpeg';
-  if (fmt === 'webp') return 'image/webp';
-  return 'image/png';
-}
-
-// ── UI sync ────────────────────────────────────────────────────────────────
-function updateFormatUI() {
-  const fmt = getFormat();
-  qualityWrap.classList.toggle('hidden', fmt === 'png');
-  bgWrap.classList.remove('hidden');
-  if (fmt === 'jpeg') {
-    forceBgLabel.classList.add('hidden');
-  } else {
-    forceBgLabel.classList.remove('hidden');
-  }
-}
-
-function setFormat(fmt) {
-  fmtPng.classList.toggle('on', fmt === 'png');
-  fmtJpeg.classList.toggle('on', fmt === 'jpeg');
-  fmtWebp.classList.toggle('on', fmt === 'webp');
-  updateFormatUI();
-}
-
-function setDpi(val) {
-  dpiButtons.forEach((btn) => {
-    btn.classList.toggle('on', btn.dataset.dpi === val);
-  });
-  dpiCustom.classList.toggle('hidden', val !== 'custom');
-}
-
-// ── Thumbnail rendering ────────────────────────────────────────────────────
-async function renderThumb(sourceIdx, faceEl) {
-  if (thumbCache.has(sourceIdx)) {
-    applyThumb(faceEl, thumbCache.get(sourceIdx));
+async function loadFile(file) {
+  if (!file) return;
+  if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+    showError(`"${file.name}" isn't a PDF. Drop a .pdf file.`);
     return;
   }
-  if (!pdfJsDoc) return;
-  try {
-    const page = await pdfJsDoc.getPage(sourceIdx + 1);
-    const viewport = page.getViewport({ scale: 1 });
-    const scale = 120 / viewport.width;
-    const scaledViewport = page.getViewport({ scale });
-    const canvas = document.createElement('canvas');
-    canvas.width = scaledViewport.width;
-    canvas.height = scaledViewport.height;
-    const ctx = canvas.getContext('2d');
-    await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
-    page.cleanup();
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-    thumbCache.set(sourceIdx, dataUrl);
-    applyThumb(faceEl, dataUrl);
-  } catch {
-    // keep placeholder on error
-  }
-}
-
-function applyThumb(faceEl, dataUrl) {
-  const img = document.createElement('img');
-  img.src = dataUrl;
-  img.className = 'pg-thumb';
-  img.alt = '';
-  img.draggable = false;
-  const emojiSpan = faceEl.querySelector('span:first-child');
-  if (emojiSpan) faceEl.replaceChild(img, emojiSpan);
-}
-
-// ── Grid rendering ─────────────────────────────────────────────────────────
-let thumbObserver = null;
-
-function renderGrid() {
-  if (thumbObserver) {
-    thumbObserver.disconnect();
-    thumbObserver = null;
-  }
-  pageGrid.innerHTML = '';
-
-  thumbObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        const tile = entry.target;
-        const sourceIdx = parseInt(tile.dataset.sourceIdx, 10);
-        const faceEl = tile.querySelector('.pg-face');
-        if (faceEl) renderThumb(sourceIdx, faceEl);
-        thumbObserver.unobserve(tile);
-      });
-    },
-    { rootMargin: '300px' },
-  );
-
-  for (let p = 1; p <= pageCount; p++) {
-    const sel = selectionOrder.includes(p);
-    const tile = document.createElement('div');
-    tile.className = 'pg-tile' + (sel ? ' selected' : '');
-    tile.tabIndex = 0;
-    tile.setAttribute('role', 'checkbox');
-    tile.setAttribute('aria-checked', sel ? 'true' : 'false');
-    tile.setAttribute('aria-label', `Page ${p}`);
-    tile.dataset.page = p;
-    tile.dataset.sourceIdx = p - 1;
-    tile.innerHTML = `
-      <div class="pg-face">
-        <span>📄</span>
-        <span class="pg-badge">${p}</span>
-      </div>`;
-
-    tile.addEventListener('click', (e) => handleTileClick(p, e));
-    tile.addEventListener('keydown', (e) => {
-      if (e.key === ' ' || e.key === 'Enter') {
-        e.preventDefault();
-        handleTileClick(p, e);
-      }
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        const next = pageGrid.querySelector(`[data-page="${p + 1}"]`);
-        if (next) next.focus();
-      }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const prev = pageGrid.querySelector(`[data-page="${p - 1}"]`);
-        if (prev) prev.focus();
-      }
-    });
-
-    if (thumbCache.has(p - 1)) {
-      const faceEl = tile.querySelector('.pg-face');
-      if (faceEl) applyThumb(faceEl, thumbCache.get(p - 1));
-    } else {
-      thumbObserver.observe(tile);
-    }
-
-    pageGrid.appendChild(tile);
-  }
-}
-
-function updateTileClasses() {
-  pageGrid.querySelectorAll('.pg-tile').forEach((tile) => {
-    const p = parseInt(tile.dataset.page, 10);
-    const sel = selectionOrder.includes(p);
-    tile.classList.toggle('selected', sel);
-    tile.setAttribute('aria-checked', sel ? 'true' : 'false');
-  });
-}
-
-function syncFromSelection() {
-  updateTileClasses();
-  rangeInput.value = selectionToRangeString();
-  rangeInput.classList.remove('invalid');
-  rangeInput.title = '';
-}
-
-function syncFromRangeInput() {
-  try {
-    const pages = parseRangeString(rangeInput.value, pageCount);
-    selectionOrder = [...pages].sort((a, b) => a - b);
-    rangeInput.classList.remove('invalid');
-    rangeInput.title = '';
-    updateTileClasses();
-  } catch (e) {
-    rangeInput.classList.add('invalid');
-    rangeInput.title = e.message;
-  }
-}
-
-// ── Selection logic ────────────────────────────────────────────────────────
-function handleTileClick(p, e) {
-  if (e.shiftKey && lastClickedPage != null) {
-    const lo = Math.min(lastClickedPage, p);
-    const hi = Math.max(lastClickedPage, p);
-    for (let i = lo; i <= hi; i++) {
-      if (!selectionOrder.includes(i)) selectionOrder.push(i);
-    }
-  } else if (e.ctrlKey || e.metaKey) {
-    const idx = selectionOrder.indexOf(p);
-    if (idx >= 0) selectionOrder.splice(idx, 1);
-    else selectionOrder.push(p);
-  } else {
-    const idx = selectionOrder.indexOf(p);
-    if (idx >= 0) selectionOrder.splice(idx, 1);
-    else selectionOrder.push(p);
-  }
-  lastClickedPage = p;
-  syncFromSelection();
-}
-
-// ── PDF loading ────────────────────────────────────────────────────────────
-async function loadPdf(file) {
-  dlBtn.classList.add('hidden');
-  dlStatus.textContent = 'Loading…';
-  exportStats.classList.add('hidden');
-  errorBar.classList.add('hidden');
+  if (state.busy) cancel();
+  const token = ++state.loadToken;
+  showError('');
+  setStatus('');
+  els.loader.classList.remove('hidden');
   try {
     const buf = await file.arrayBuffer();
-
-    if (pdfJsDoc) {
+    const pdfJsDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    if (token !== state.loadToken) {
       pdfJsDoc.destroy();
-      pdfJsDoc = null;
+      return;
     }
-    pdfJsDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
-
-    srcFile = file;
-    pageCount = pdfJsDoc.numPages;
-    selectionOrder = [];
-    lastClickedPage = null;
-    thumbCache.clear();
-
-    const stem = file.name.replace(/\.pdf$/i, '');
-    filenameStem.value = stem;
-
-    infoBar.textContent = `${file.name} · ${pageCount} page${pageCount !== 1 ? 's' : ''} · ${formatBytes(file.size)}`;
+    resetDoc();
+    Object.assign(state, { pdfJsDoc, file, pageCount: pdfJsDoc.numPages });
+    // Exporting the whole document is the common case: start with every page selected.
+    state.selection = Array.from({ length: state.pageCount }, (_, i) => i + 1);
+    els.stem.value = stemOf(file.name);
+    els.fileName.textContent = file.name;
+    els.fileName.title = file.name;
+    setLoaded(true);
     renderGrid();
-    controls.classList.remove('hidden');
-    dlStatus.textContent = '';
-    dlBtn.classList.remove('hidden');
   } catch (err) {
-    showError(`Could not load PDF: ${err.message || err}`);
-    dlStatus.textContent = '';
-  }
-}
-
-// ── Page rendering ─────────────────────────────────────────────────────────
-async function renderPageToBlob(pageNum) {
-  const page = await pdfJsDoc.getPage(pageNum);
-  const dpi = getDpi();
-  const scale = dpi / 72;
-  const viewport = page.getViewport({ scale });
-  const w = Math.round(viewport.width);
-  const h = Math.round(viewport.height);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-
-  const bg = getBgColor();
-  if (bg) {
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-  }
-
-  await page.render({ canvasContext: ctx, viewport }).promise;
-  page.cleanup();
-
-  const mime = getMime();
-  const fmt = getFormat();
-  const quality = fmt === 'png' ? undefined : getQuality();
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Canvas toBlob returned null'))),
-      mime,
-      quality,
-    );
-  });
-}
-
-// Render pages with a capped-concurrency pool.
-async function renderWithPool(pages, concurrency, onProgress) {
-  const results = new Array(pages.length);
-  let nextIdx = 0;
-
-  async function worker() {
-    while (nextIdx < pages.length) {
-      const i = nextIdx++;
-      results[i] = { pageNum: pages[i], blob: await renderPageToBlob(pages[i]) };
-      onProgress(i + 1, pages.length);
-    }
-  }
-
-  await Promise.all(Array.from({ length: Math.min(concurrency, pages.length) }, worker));
-  return results;
-}
-
-// ── Download ───────────────────────────────────────────────────────────────
-async function doDownload() {
-  const pages = [...selectionOrder].sort((a, b) => a - b);
-  if (!pages.length) {
-    showError('Select at least one page first.');
-    return;
-  }
-
-  dlBtn.disabled = true;
-  exportStats.classList.add('hidden');
-  progressWrap.classList.remove('hidden');
-  progressBarFill.style.width = '0%';
-  progressCount.textContent = `0 / ${pages.length}`;
-  dlStatus.textContent = '';
-  errorBar.classList.add('hidden');
-
-  const concurrency = navigator.hardwareConcurrency || 4;
-  const stem = filenameStem.value.trim() || 'page';
-  const ext = getExt();
-
-  try {
-    const results = await renderWithPool(pages, concurrency, (done, total) => {
-      const pct = Math.round((done / total) * 100);
-      progressBarFill.style.width = `${pct}%`;
-      progressCount.textContent = `${done} / ${total}`;
-    });
-
-    progressWrap.classList.add('hidden');
-
-    const totalBytes = results.reduce((s, r) => s + r.blob.size, 0);
-    const avgBytes = Math.round(totalBytes / results.length);
-
-    if (results.length === 1) {
-      const { pageNum, blob } = results[0];
-      triggerDownload(blob, `${stem}-page-${pageNum}.${ext}`);
-      dlStatus.textContent = `Done — ${formatBytes(blob.size)}`;
-    } else {
-      dlStatus.textContent = 'Zipping…';
-      const entries = results.map(({ pageNum, blob }) => ({
-        name: `${stem}-page-${pageNum}.${ext}`,
-        blob,
-      }));
-      const zipBlob = await buildStoreZip(entries);
-      triggerDownload(zipBlob, `${stem}-images.zip`);
-      dlStatus.textContent = `Done — ${formatBytes(zipBlob.size)}`;
-    }
-
-    exportStats.textContent =
-      `${results.length} page${results.length !== 1 ? 's' : ''} · ` +
-      `total ${formatBytes(totalBytes)} · avg ${formatBytes(avgBytes)}/page`;
-    exportStats.classList.remove('hidden');
-  } catch (err) {
-    showError(err.message || String(err));
-    dlStatus.textContent = '';
-    progressWrap.classList.add('hidden');
-    console.error(err);
+    const msg =
+      err?.name === 'PasswordException'
+        ? `"${file.name}" is password-protected. Remove the password first, then try again.`
+        : `Couldn't read "${file.name}" as a PDF: ${err?.message || err}`;
+    showError(msg);
   } finally {
-    dlBtn.disabled = false;
+    if (token === state.loadToken) els.loader.classList.add('hidden');
   }
 }
 
-// ── Event wiring ───────────────────────────────────────────────────────────
-dropZone.addEventListener('click', () => fileInput.click());
-dropZone.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    fileInput.click();
-  }
-});
-dropZone.addEventListener('dragover', (e) => {
-  e.preventDefault();
-  dropZone.classList.add('dragover');
-});
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-dropZone.addEventListener('drop', (e) => {
-  e.preventDefault();
-  dropZone.classList.remove('dragover');
-  const f = [...e.dataTransfer.files].find(
-    (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'),
-  );
-  if (f) loadPdf(f);
-  else showError('Please drop a PDF file.');
-});
-
-fileInput.addEventListener('change', () => {
-  if (fileInput.files[0]) loadPdf(fileInput.files[0]);
-  fileInput.value = '';
-});
-
-clearFileBtn.addEventListener('click', () => {
-  if (pdfJsDoc) {
-    pdfJsDoc.destroy();
-    pdfJsDoc = null;
-  }
+function resetDoc() {
+  state.pdfJsDoc?.destroy();
+  thumbObserver?.disconnect();
   thumbCache.clear();
-  if (thumbObserver) {
-    thumbObserver.disconnect();
-    thumbObserver = null;
+  sizeCache.clear();
+  Object.assign(state, { pdfJsDoc: null, file: null, pageCount: 0, selection: [], anchor: null });
+}
+
+function clearAll() {
+  if (state.busy) cancel();
+  state.loadToken++;
+  resetDoc();
+  els.grid.replaceChildren();
+  setLoaded(false);
+  showError('');
+  showWarn('');
+  setStatus('');
+  els.loader.classList.add('hidden');
+}
+
+async function renderPageToBlob(p, format, dpi) {
+  const page = await state.pdfJsDoc.getPage(p);
+  const viewport = page.getViewport({ scale: dpi / 72 });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(viewport.width);
+  canvas.height = Math.round(viewport.height);
+  try {
+    await page.render({
+      canvasContext: canvas.getContext('2d'),
+      viewport,
+      background: backgroundFor(format),
+    }).promise;
+    const f = FORMATS[format];
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, f.mime, f.lossy ? Number(prefs.quality) : undefined),
+    );
+    if (!blob)
+      throw new Error(
+        `page ${p} is too large to render at ${dpi} DPI (${canvas.width} × ${canvas.height} px)`,
+      );
+    return blob;
+  } finally {
+    page.cleanup();
+    canvas.width = 0; // free the backing store right away
   }
-  srcFile = null;
-  pageCount = 0;
-  selectionOrder = [];
-  lastClickedPage = null;
-  pageGrid.innerHTML = '';
-  controls.classList.add('hidden');
-  progressWrap.classList.add('hidden');
-  exportStats.classList.add('hidden');
-  dlStatus.textContent = '';
-  dlBtn.classList.add('hidden');
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  els.runBtn.disabled = busy;
+  els.cancelBtn.classList.toggle('hidden', !busy);
+  els.progress.classList.toggle('hidden', !busy);
+  if (busy)
+    els.runBtn.innerHTML =
+      '<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span>Working…</span>';
+  renderAction();
+}
+
+function setProgress(done, total) {
+  els.progressFill.style.width = `${Math.round((done / total) * 100)}%`;
+  els.progressCount.textContent = `${done} / ${total}`;
+}
+
+async function run() {
+  const pages = [...state.selection].sort((a, b) => a - b);
+  if (!state.pdfJsDoc || !pages.length || state.busy) return;
+  const format = prefs.format;
+  const dpi = currentDpi();
+  const ext = FORMATS[format].ext;
+  const stem = els.stem.value.trim() || stemOf(state.file.name);
+  const doc = state.pdfJsDoc;
+  state.cancelled = false;
+  showError('');
+  setStatus('');
+  setBusy(true);
+  setProgress(0, pages.length);
+  const results = new Array(pages.length);
+  let next = 0;
+  let done = 0;
+  try {
+    // Small pool: a 300 DPI page is ~35 MB of canvas, so don't run one per core.
+    const worker = async () => {
+      while (next < pages.length && !state.cancelled && doc === state.pdfJsDoc) {
+        const i = next++;
+        results[i] = { p: pages[i], blob: await renderPageToBlob(pages[i], format, dpi) };
+        setProgress(++done, pages.length);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(POOL, pages.length) }, worker));
+    if (state.cancelled || doc !== state.pdfJsDoc) {
+      setStatus(`Cancelled after ${plural(done, 'page')}.`);
+      return;
+    }
+    const total = results.reduce((s, r) => s + r.blob.size, 0);
+    if (results.length === 1) {
+      triggerDownload(results[0].blob, outName(stem, results[0].p, ext));
+      setStatus(`Saved ${outName(stem, results[0].p, ext)} · ${formatBytes(total)}`);
+    } else {
+      setStatus('Zipping…');
+      const zip = await buildStoreZip(
+        results.map((r) => ({ name: outName(stem, r.p, ext), blob: r.blob })),
+      );
+      triggerDownload(zip, `${stem}-images.zip`);
+      setStatus(
+        `Saved ${plural(results.length, 'image')} · ${formatBytes(total)} (avg ${formatBytes(Math.round(total / results.length))})`,
+      );
+    }
+  } catch (err) {
+    console.error(err);
+    state.cancelled = true;
+    showError(`Couldn't render: ${err?.message || err}. Try a lower resolution.`);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function cancel() {
+  if (state.busy) state.cancelled = true;
+}
+
+async function copyImage() {
+  const p = state.selection[0];
+  if (!p || state.busy) return;
+  const orig = els.copyBtn.innerHTML;
+  try {
+    // The clipboard reliably takes PNG only, whatever the export format.
+    const blob = await renderPageToBlob(p, 'png', currentDpi());
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    els.copyBtn.textContent = '✓ Copied!';
+    setStatus(`Copied page ${p} as PNG · ${formatBytes(blob.size)}`);
+  } catch (err) {
+    showError(`Couldn't copy to the clipboard: ${err?.message || err}`);
+  }
+  setTimeout(() => {
+    els.copyBtn.innerHTML = orig;
+  }, 1500);
+}
+
+// ── Selection ──────────────────────────────────────────────────────────────
+function setSelection(pages) {
+  state.selection = pages;
+  renderSelection();
+}
+function togglePage(p, e = {}) {
+  const sel = state.selection;
+  if (e.shiftKey && state.anchor != null) {
+    const step = p >= state.anchor ? 1 : -1;
+    const next = [...sel];
+    for (let i = state.anchor; i !== p + step; i += step) if (!next.includes(i)) next.push(i);
+    setSelection(next);
+  } else {
+    setSelection(sel.includes(p) ? sel.filter((x) => x !== p) : [...sel, p]);
+  }
+  state.anchor = p;
+}
+function allPages() {
+  return Array.from({ length: state.pageCount }, (_, i) => i + 1);
+}
+function focusTile(p) {
+  const tile = els.grid.querySelector(`[data-page="${p}"]`);
+  if (!tile) return;
+  for (const t of els.grid.children) t.tabIndex = t === tile ? 0 : -1;
+  tile.focus();
+}
+function gridColumns() {
+  return getComputedStyle(els.grid).gridTemplateColumns.split(' ').length || 1;
+}
+
+// ── 6. Events ──────────────────────────────────────────────────────────────
+els.fileInput.addEventListener('change', () => {
+  const f = els.fileInput.files?.[0];
+  if (f) loadFile(f);
+  els.fileInput.value = '';
 });
 
-document.getElementById('btn-select-all').addEventListener('click', () => {
-  selectionOrder = Array.from({ length: pageCount }, (_, i) => i + 1);
-  syncFromSelection();
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragenter', (e) => {
+  if (!hasFiles(e)) return;
+  dragDepth++;
+  els.drop.classList.add('dragover');
 });
-document.getElementById('btn-invert').addEventListener('click', () => {
-  const allPages = Array.from({ length: pageCount }, (_, i) => i + 1);
-  selectionOrder = allPages.filter((p) => !selectionOrder.includes(p));
-  syncFromSelection();
+document.addEventListener('dragleave', (e) => {
+  if (!hasFiles(e)) return;
+  if (--dragDepth <= 0) {
+    dragDepth = 0;
+    els.drop.classList.remove('dragover');
+  }
 });
-document.getElementById('btn-clear-sel').addEventListener('click', () => {
-  selectionOrder = [];
-  syncFromSelection();
+document.addEventListener('dragover', (e) => {
+  if (hasFiles(e)) e.preventDefault();
 });
-
-rangeInput.addEventListener('input', syncFromRangeInput);
-
-fmtPng.addEventListener('click', () => setFormat('png'));
-fmtJpeg.addEventListener('click', () => setFormat('jpeg'));
-fmtWebp.addEventListener('click', () => setFormat('webp'));
-
-qualityRange.addEventListener('input', () => {
-  qualityVal.textContent = qualityRange.value;
-});
-
-dpiButtons.forEach((btn) => {
-  btn.addEventListener('click', () => setDpi(btn.dataset.dpi));
-});
-
-dpiCustom.addEventListener('focus', () => setDpi('custom'));
-
-bgColor.addEventListener('input', () => {
-  const hex = bgColor.value.replace('#', '').toUpperCase();
-  bgColorHex.textContent = hex;
-  bgColorBtn.style.setProperty('--color-btn-c', bgColor.value);
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  els.drop.classList.remove('dragover');
+  const files = [...e.dataTransfer.files];
+  const pdf = files.find((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+  if (pdf) loadFile(pdf);
+  else if (files.length) showError(`"${files[0].name}" isn't a PDF. Drop a .pdf file.`);
 });
 
-dlBtn.addEventListener('click', doDownload);
+els.sampleBtn.addEventListener('click', async () => {
+  els.sampleBtn.disabled = true;
+  try {
+    await loadFile(await buildSamplePdf());
+  } catch (err) {
+    showError(`Couldn't build the sample: ${err?.message || err}`);
+  } finally {
+    els.sampleBtn.disabled = false;
+  }
+});
 
-// Initialise format UI on load (PNG selected → quality hidden, bg hidden)
-updateFormatUI();
-bgWrap.classList.add('hidden');
+els.grid.addEventListener('click', (e) => {
+  const tile = e.target.closest('.pg-tile');
+  if (!tile) return;
+  const p = Number(tile.dataset.page);
+  togglePage(p, e);
+  focusTile(p);
+});
+els.grid.addEventListener('keydown', (e) => {
+  const tile = e.target.closest('.pg-tile');
+  if (!tile) return;
+  const p = Number(tile.dataset.page);
+  const cols = gridColumns();
+  const moves = {
+    ArrowRight: 1,
+    ArrowLeft: -1,
+    ArrowDown: cols,
+    ArrowUp: -cols,
+    Home: -Infinity,
+    End: Infinity,
+  };
+  if (e.key in moves) {
+    e.preventDefault();
+    const to = Math.max(1, Math.min(state.pageCount, p + moves[e.key]));
+    if (e.shiftKey) {
+      setSelection([
+        ...state.selection,
+        ...[p, to].filter((x, i, a) => a.indexOf(x) === i && !state.selection.includes(x)),
+      ]);
+      state.anchor = to;
+    }
+    focusTile(to);
+  } else if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    togglePage(p, e);
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+    e.preventDefault();
+    setSelection(allPages());
+  }
+});
+
+els.rangeInput.addEventListener('input', () => {
+  try {
+    const pages = parseRange(els.rangeInput.value, state.pageCount);
+    setRangeError('');
+    state.selection = pages;
+    renderSelection();
+  } catch (err) {
+    setRangeError(err.message);
+  }
+});
+els.rangeInput.addEventListener('blur', () => {
+  if (els.rangeInput.getAttribute('aria-invalid') !== 'true') renderSelection();
+});
+els.selAll.addEventListener('click', () => setSelection(allPages()));
+els.selInvert.addEventListener('click', () =>
+  setSelection(allPages().filter((p) => !state.selection.includes(p))),
+);
+els.selClear.addEventListener('click', () => setSelection([]));
+
+function setPref(key, value) {
+  prefs[key] = value;
+  savePrefs();
+  renderOptions();
+  renderAction();
+}
+document
+  .querySelectorAll('[data-format]')
+  .forEach((b) => b.addEventListener('click', () => setPref('format', b.dataset.format)));
+document.querySelectorAll('[data-dpi]').forEach((b) =>
+  b.addEventListener('click', () => {
+    setPref('dpi', b.dataset.dpi);
+    if (b.dataset.dpi === 'custom') els.dpiCustom.focus();
+  }),
+);
+document
+  .querySelectorAll('[data-bg]')
+  .forEach((b) => b.addEventListener('click', () => setPref('bg', b.dataset.bg)));
+els.quality.addEventListener('input', () => setPref('quality', Number(els.quality.value)));
+els.dpiCustom.addEventListener('input', () => {
+  if (els.dpiCustom.value !== '') setPref('customDpi', Number(els.dpiCustom.value));
+});
+els.dpiCustom.addEventListener('change', () => {
+  prefs.customDpi = currentDpi();
+  els.dpiCustom.value = String(prefs.customDpi);
+  setPref('customDpi', prefs.customDpi);
+});
+els.bgColor.addEventListener('input', () => setPref('bgColor', els.bgColor.value));
+els.stem.addEventListener('input', renderNames);
+els.resetBtn.addEventListener('click', () => {
+  Object.assign(prefs, DEFAULTS);
+  savePrefs();
+  renderOptions();
+  renderAction();
+});
+
+els.runBtn.addEventListener('click', run);
+els.cancelBtn.addEventListener('click', cancel);
+els.copyBtn.addEventListener('click', copyImage);
+els.clearBtn.addEventListener('click', clearAll);
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && state.pdfJsDoc) {
+    e.preventDefault();
+    run();
+  } else if (e.key === 'Escape' && state.busy) {
+    cancel();
+  }
+});
+
+// ── 7. Init ────────────────────────────────────────────────────────────────
+renderOptions();

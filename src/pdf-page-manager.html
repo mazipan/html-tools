@@ -15,109 +15,56 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    #page-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 0.75rem;
-    }
+    /* Workbench frame — same wb- block as image-converter / image-cropper,
+       plus the pg- page grid shared by pdf-splitter, pdf-page-manager and
+       pdf-to-image (identical in each page so they read as one product). */
+    .wb-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 13rem; padding: 2rem 1.5rem; text-align: center; }
+    .wb-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wb-drop.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
+    .wb-drop-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+    .wb-drop-compact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+    .wb-sample { display: flex; justify-content: center; margin-top: 0.75rem; }
+    .wb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
+    .wb-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .wb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
+    .wb-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-top: 0.75rem; color: var(--text-muted); }
+    .wb-stats b { font-weight: 500; color: var(--text); }
+    .wb-k { margin-right: 0.35rem; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-subtle); }
+    .wb-err { font-size: 0.75rem; color: var(--danger); }
+    .wb-sel-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+    .input[aria-invalid="true"] { border-color: var(--danger); }
 
-    .pg-tile {
-      position: relative;
-      background: #0b1220;
-      border: 2px solid #1f2937;
-      border-radius: 0.5rem;
-      transition: border-color 0.12s, box-shadow 0.12s, opacity 0.12s;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 0.5rem;
-      user-select: none;
-      outline-offset: 2px;
+    .pg-stage { display: block; min-height: 0; max-height: min(46rem, 78vh); overflow: auto; padding: 0.75rem; }
+    .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.75rem; }
+    .pg-tile { position: relative; display: flex; flex-direction: column; gap: 0.375rem; padding: 0.375rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; user-select: none; transition: border-color 0.12s, background-color 0.12s, opacity 0.12s; }
+    .pg-tile:hover { border-color: var(--border-strong); }
+    .pg-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .pg-tile.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--accent); }
+    .pg-face { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface); color: var(--text-subtle); }
+    .pg-face > img { max-width: 100%; max-height: 100%; outline: 1px solid var(--border); }
+    .pg-face > .icon { width: 1.75rem; height: 1.75rem; }
+    .pg-check { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; display: flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text-subtle); font-size: 0.65rem; font-weight: 600; line-height: 1; opacity: 0; transition: opacity 0.12s; }
+    .pg-check > .icon { width: 0.75rem; height: 0.75rem; }
+    .pg-tile:hover .pg-check, .pg-tile:focus-visible .pg-check, .pg-tile.is-selected .pg-check { opacity: 1; }
+    .pg-tile.is-selected .pg-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+    @media (max-width: 639px) { .pg-grid { grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: 0.5rem; } }
+    .pg-cap { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; min-height: 1.5rem; padding: 0 0.125rem; font-size: 0.7rem; color: var(--text-muted); }
+    /* Page manager: tiles are draggable and their thumbnail is rendered
+       unrotated, then turned with CSS (size set from JS so it fits the face). */
+    .pg-tile[draggable="true"] { cursor: grab; }
+    .pg-tile.pm-dragging { opacity: 0.4; }
+    .pg-tile.pm-drop-before { box-shadow: -3px 0 0 var(--accent); }
+    .pg-tile.pm-drop-after { box-shadow: 3px 0 0 var(--accent); }
+    .pg-face > img.pm-thumb { position: absolute; left: 50%; top: 50%; max-width: none; max-height: none; transform: translate(-50%, -50%) rotate(var(--pm-r, 0deg)); transition: transform 0.15s ease; }
+    .pm-num { font-weight: 600; color: var(--text); }
+    .pm-src { color: var(--text-subtle); }
+    .pm-rot { color: var(--accent-h); }
+    .pm-actions { display: flex; gap: 0.125rem; }
+    .pm-move { display: none; }
+    @media (max-width: 639px) {
+      .pm-move { display: inline-flex; }
+      #page-grid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
     }
-    .pg-tile:focus-visible { outline: 2px solid var(--accent); }
-    .pg-tile.drag-over {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
-    }
-    .pg-tile.dragging { opacity: 0.4; }
-
-    .pg-drag-handle {
-      text-align: center;
-      color: #374151;
-      font-size: 0.65rem;
-      letter-spacing: 2px;
-      margin-bottom: 0.25rem;
-      cursor: grab;
-      width: 100%;
-    }
-
-    .pg-face {
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      background: #111827;
-      border-radius: 0.3rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.8rem;
-      color: #4b5563;
-      position: relative;
-      margin-bottom: 0.3rem;
-      overflow: hidden;
-    }
-
-    .pg-thumb {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      border-radius: inherit;
-      transform-origin: center;
-      transition: transform 0.15s ease;
-    }
-
-    .pg-badge {
-      position: absolute;
-      bottom: 3px;
-      right: 4px;
-      font-size: 0.55rem;
-      font-family: 'IBM Plex Mono', monospace;
-      background: rgba(0,0,0,0.72);
-      color: #9ca3af;
-      padding: 1px 4px;
-      border-radius: 999px;
-    }
-
-    .pg-rot-label {
-      font-size: 0.58rem;
-      color: var(--accent);
-      text-align: center;
-      margin-bottom: 0.2rem;
-    }
-
-    .pg-actions {
-      display: flex;
-      gap: 0.35rem;
-      width: 100%;
-      justify-content: center;
-    }
-
-    .pg-arrow-btns {
-      display: none;
-      gap: 0.35rem;
-      margin-top: 0.25rem;
-      width: 100%;
-      justify-content: center;
-    }
-
-    @media (max-width: 640px) {
-      .pg-arrow-btns { display: flex; }
-    }
-
-    html[data-theme="light"] .pg-tile { background: #f9fafb; border-color: #e5e7eb; }
-    html[data-theme="light"] .pg-face { background: #f3f4f6; color: #d1d5db; }
-    html[data-theme="light"] .pg-drag-handle { color: #d1d5db; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -147,65 +94,95 @@
       <p class="mt-1.5 text-sm text-gray-500">Drag to reorder, rotate, or delete pages from any PDF — text stays selectable. Files never leave your browser.</p>
     </header>
 
-    <!-- Drop zone -->
-    <div id="drop-zone" class="drop-zone p-10 mb-5 text-center" tabindex="0" role="button"
-         aria-label="Drop a PDF here, or click to choose a file">
-      <div class="text-4xl mb-3">🗂️</div>
-      <p class="text-gray-300 font-medium mb-1">Drop a PDF here to start</p>
-      <p class="text-gray-500 text-sm">One file at a time — dropping another replaces the current PDF</p>
-      <p class="text-gray-600 text-xs mt-2">Click to browse</p>
-      <input id="file-input" type="file" accept=".pdf,application/pdf" class="sr-only">
-    </div>
-
-    <!-- Controls (hidden until PDF loaded) -->
-    <div id="controls" class="hidden">
-
-      <!-- Info bar -->
-      <div class="flex items-center justify-between mb-4">
-        <span id="info-bar" class="text-sm text-gray-400 font-mono truncate mr-4"></span>
-        <button id="clear-btn" class="btn shrink-0 text-gray-500 hover:text-red-400"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+    <!-- Input -->
+    <section class="mb-6" aria-label="Add a PDF">
+      <label id="drop" class="drop-zone wb-drop">
+        <input id="file-input" type="file" accept="application/pdf,.pdf" class="sr-only">
+        <span id="drop-full" class="contents">
+          <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-file-up"/></svg></span>
+          <span class="wb-drop-title">Drop a PDF or click to browse</span>
+          <span class="field-hint">One PDF at a time · nothing is uploaded</span>
+        </span>
+        <span id="drop-compact" class="wb-drop-compact hidden"><svg class="icon" aria-hidden="true"><use href="#lu-file-up"/></svg> Replace PDF <span class="field-hint">drop or click</span></span>
+      </label>
+      <div id="sample-row" class="wb-sample">
+        <button id="sample-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
       </div>
+      <p id="loader" class="loader hidden mt-4" role="status" aria-live="polite">
+        <svg class="loader-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="var(--accent)"/><circle cx="8" cy="8" r="3" fill="none" stroke="var(--accent)" stroke-width="1.5" class="loader-pulse-ring"/></svg>
+        <span class="loader-msg">Reading PDF</span>
+        <span class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      </p>
+      <div id="error" class="error-bar hidden mt-4" role="alert"></div>
+    </section>
 
-      <!-- Toolbar -->
-      <div class="toolbar flex-wrap gap-3 mb-5">
-
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-xs text-gray-500">Rotate all:</span>
-          <button id="rotate-all-90" class="pill"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-cw"/></svg> 90°</button>
-          <button id="rotate-all-180" class="pill"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-cw"/></svg> 180°</button>
-          <button id="rotate-all-n90" class="pill"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> -90°</button>
+    <div id="workspace" class="layout-sidebar hidden" style="--sidebar-w: 18rem">
+      <!-- Options -->
+      <aside class="panel is-sticky" aria-label="Page tools">
+        <div class="field">
+          <span class="field-label">Selection</span>
+          <p id="sel-hint" class="field-hint">Click pages to select them, then rotate or delete them together.</p>
+          <div class="wb-sel-actions">
+            <button id="sel-all" type="button" class="btn btn-secondary btn-sm">Select all</button>
+            <button id="sel-invert" type="button" class="btn btn-secondary btn-sm">Invert</button>
+            <button id="sel-clear" type="button" class="btn btn-secondary btn-sm hidden">Clear</button>
+          </div>
         </div>
 
-        <div class="flex gap-1">
-          <button id="undo-btn" class="btn" disabled title="Undo (Ctrl/Cmd+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg> Undo</button>
-          <button id="redo-btn" class="btn" disabled title="Redo (Ctrl/Cmd+Shift+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-redo"/></svg> Redo</button>
-          <button id="reset-btn" class="btn"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
+        <div class="field">
+          <span id="rotate-label" class="field-label">Rotate all pages</span>
+          <div class="wb-sel-actions" role="group" aria-labelledby="rotate-label">
+            <button id="rot-ccw" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> 90°</button>
+            <button id="rot-cw" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-cw"/></svg> 90°</button>
+            <button id="rot-180" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-cw"/></svg> 180°</button>
+          </div>
         </div>
 
-        <div class="flex items-center gap-2 ml-auto">
-          <span class="text-xs text-gray-500">Output filename</span>
-          <input id="out-name" type="text" class="input font-mono text-sm" style="width:250px"
-                 aria-label="Output filename">
+        <div id="delete-row" class="hidden">
+          <button id="delete-sel" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> <span>Delete selected</span></button>
         </div>
 
+        <hr class="panel-divider">
+
+        <div class="field">
+          <label for="out-name" class="field-label">File name</label>
+          <input id="out-name" type="text" class="input input-mono" autocomplete="off" spellcheck="false">
+        </div>
+      </aside>
+
+      <!-- Pages + actions -->
+      <div class="min-w-0 flex flex-col gap-4">
+        <section aria-labelledby="pages-title">
+          <div class="wb-head">
+            <div class="wb-head-start">
+              <h2 id="pages-title" class="pane-title">Pages</h2>
+              <span id="file-name" class="wb-name"></span>
+            </div>
+            <div class="flex items-center gap-1">
+              <span id="sel-summary" class="stats text-gray-400 mr-1" aria-live="polite"></span>
+              <button id="undo-btn" type="button" class="btn-icon ghost hidden" aria-label="Undo" title="Undo (Ctrl/⌘+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg></button>
+              <button id="redo-btn" type="button" class="btn-icon ghost hidden" aria-label="Redo" title="Redo (Ctrl/⌘+Shift+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-redo"/></svg></button>
+              <button id="revert-btn" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Revert</button>
+            </div>
+          </div>
+          <div id="pages-stage" class="stage pg-stage">
+            <div id="page-grid" class="pg-grid" role="listbox" aria-multiselectable="true" aria-label="Pages — drag to reorder, click to select"></div>
+          </div>
+          <div id="file-stats" class="wb-stats stats" aria-live="polite"></div>
+        </section>
+
+        <div class="action-bar">
+          <button id="run-btn" type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span>Download PDF</span></button>
+          <button id="clear-btn" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+          <span id="status" class="field-hint ml-auto" aria-live="polite"></span>
+        </div>
+        <p class="field-hint">Drag pages to reorder · click selects, <kbd class="kbd">Shift</kbd>-click a range · <kbd class="kbd">R</kbd> rotates · <kbd class="kbd">Delete</kbd> removes · <kbd class="kbd">Alt</kbd>+<kbd class="kbd">←</kbd>/<kbd class="kbd">→</kbd> moves · <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">Z</kbd> undo · <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">Enter</kbd> downloads</p>
       </div>
-
-      <!-- Page grid -->
-      <div id="page-grid" class="mb-6" role="list" aria-label="PDF pages"></div>
-
-    </div>
-
-    <!-- Error bar -->
-    <div id="error-bar" class="error-bar hidden mb-4" role="alert"></div>
-
-    <!-- Action bar -->
-    <div class="flex gap-3 items-center">
-      <button id="dl-btn" class="btn btn-primary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PDF</button>
-      <span id="dl-status" class="text-sm text-gray-500"></span>
     </div>
 
   </main>
 
+  <script src="image-utils.js"></script>
   <script>window.__PDF_WORKER_URL__ = "__PDF_WORKER_URL__";</script>
   <script type="module" src="pdf-page-manager.js"></script>
 

@@ -15,111 +15,62 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Image grid — uses the .file-card primitive but laid out as a wrap grid. */
-    #image-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 0.75rem;
+    /* Workbench frame (same wb- block as image-converter / the other PDF tools). */
+    .wb-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 13rem; padding: 2rem 1.5rem; text-align: center; }
+    .wb-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wb-drop.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
+    .wb-drop-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+    .wb-drop-compact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+    .wb-sample { display: flex; justify-content: center; margin-top: 0.75rem; }
+    .wb-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
+    .wb-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .wb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
+    .wb-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; color: var(--text-muted); }
+    .wb-stats b { font-weight: 500; color: var(--text); }
+    .wb-k { margin-right: 0.35rem; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-subtle); }
+    .wb-queue { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .wb-card { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.75rem; padding: 0.6rem 0.75rem; }
+    .wb-card > .thumb-box { width: 3.5rem; aspect-ratio: 1; }
+    .wb-card-main { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+    .wb-card-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; color: var(--text-muted); }
+    .wb-card-actions { display: flex; gap: 0.125rem; }
+    .wb-err { font-size: 0.75rem; color: var(--danger); }
+    .wb-thumb-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: var(--text-subtle); background: var(--surface-2); }
+    @media (max-width: 639px) {
+      .wb-card { grid-template-columns: 3rem minmax(0, 1fr); }
+      .wb-card > .thumb-box { width: 3rem; }
+      .wb-card-actions { grid-column: 1 / -1; justify-content: flex-end; }
     }
-    .img-card {
-      position: relative;
-      border: 1px solid #1f2937;
-      border-radius: 0.625rem;
-      background: #0b1220;
-      padding: 0.55rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-      transition: border-color 0.12s, box-shadow 0.12s;
-      cursor: grab;
+    /* Page order list: same card as pdf-merger, plus a selected state for the preview */
+    .itp-card { grid-template-columns: auto 3.5rem minmax(0, 1fr) auto; cursor: grab; }
+    .itp-card.is-selected { border-color: var(--accent); }
+    .itp-card.is-dragging { opacity: 0.45; }
+    .itp-card.is-drop-target { border-color: var(--accent); }
+    .itp-handle { display: flex; align-items: center; color: var(--text-subtle); font-size: 1rem; }
+    .itp-pick { all: unset; cursor: pointer; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
+    .itp-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+    /* Page preview: the page box drawn to scale, image placed with the export geometry */
+    .itp-stage { --stage-h: 24rem; padding: 1.25rem; }
+    .itp-page { position: relative; border: 1px solid var(--border-strong); }
+    .itp-page.is-white { background: white; } /* content colour: the PDF paper, same in both themes */
+    .itp-clip { position: absolute; overflow: hidden; }
+    .itp-clip.has-margin { outline: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); }
+    .itp-clip > img { position: absolute; max-width: none; }
+    .itp-preview-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.75rem; }
+    .itp-nav { display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+    .wb-head .pane-title { white-space: nowrap; }
+    .itp-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+    @media (max-width: 639px) {
+      .itp-card { grid-template-columns: auto 3rem minmax(0, 1fr); }
+      .itp-card > .thumb-box { width: 3rem; }
+      .itp-stage { --stage-h: 18rem; }
     }
-    .img-card:hover { border-color: #374151; }
-    .img-card.drag-over { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
-    .img-card.dragging { opacity: 0.45; }
-    .img-thumb {
-      width: 100%;
-      aspect-ratio: 1/1;
-      background: #111827;
-      border-radius: 0.375rem;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .img-thumb img { width: 100%; height: 100%; object-fit: contain; }
-    .img-card-remove {
-      position: absolute;
-      top: 0.35rem;
-      right: 0.4rem;
-      width: 1.25rem;
-      height: 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #1f2937;
-      border: none;
-      border-radius: 50%;
-      color: #6b7280;
-      font-size: 0.7rem;
-      cursor: pointer;
-      line-height: 1;
-      transition: background 0.1s, color 0.1s;
-    }
-    .img-card-remove:hover { background: #374151; color: #f87171; }
-    .img-card-name {
-      font-size: 0.68rem;
-      color: #e5e7eb;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      padding-right: 1.3rem;
-    }
-    .img-card-meta {
-      font-size: 0.6rem;
-      color: #6b7280;
-    }
-    .img-card-handle {
-      display: flex;
-      justify-content: center;
-      color: #374151;
-      font-size: 0.65rem;
-      letter-spacing: 2px;
-      margin-bottom: 0.1rem;
-      user-select: none;
-    }
-    .control-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.65rem 1rem;
-      align-items: center;
-    }
-    .control-row + .control-row { margin-top: 0.65rem; padding-top: 0.65rem; border-top: 1px solid #1f2937; }
-    .control-label {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #9ca3af;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      min-width: 5.5rem;
-    }
-    .custom-size-wrap { display: none; align-items: center; gap: 0.4rem; }
-    .custom-size-wrap.on { display: inline-flex; }
-
-    html[data-theme="light"] .img-card { background: #f9fafb; border-color: #e5e7eb; }
-    html[data-theme="light"] .img-card:hover { border-color: #d1d5db; }
-    html[data-theme="light"] .img-thumb { background: #f3f4f6; }
-    html[data-theme="light"] .img-card-remove { background: #e5e7eb; color: #9ca3af; }
-    html[data-theme="light"] .img-card-remove:hover { background: #d1d5db; }
-    html[data-theme="light"] .img-card-name { color: #111827; }
-    html[data-theme="light"] .img-card-meta { color: #9ca3af; }
-    html[data-theme="light"] .img-card-handle { color: #d1d5db; }
-    html[data-theme="light"] .control-row + .control-row { border-top-color: #e5e7eb; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Image to PDF","url":"https://tools.mazipan.space/image-to-pdf","description":"Combine PNG, JPEG, and WebP images into a single PDF — page-size presets (Auto / A4 / Letter / Legal / Custom), Contain/Cover/Stretch fit, margins, white or transparent background, drag-to-reorder. Runs in your browser — no installs, no servers, no tracking.","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"HTML Tools","url":"https://tools.mazipan.space/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"HTML Tools","item":"https://tools.mazipan.space/"},{"@type":"ListItem","position":2,"name":"Image to PDF","item":"https://tools.mazipan.space/image-to-pdf"}]}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do my images ever leave my computer?","acceptedAnswer":{"@type":"Answer","text":"No. Everything happens locally in your browser using pdf-lib — no upload, no server, no third-party API. JPEGs and PNGs are embedded losslessly; WebP is re-encoded to JPEG before embedding."}},{"@type":"Question","name":"What's the difference between Contain, Cover, and Stretch?","acceptedAnswer":{"@type":"Answer","text":"Contain scales the image to fit inside the page with whitespace on the short edge. Cover scales to fill the page and crops the overflow. Stretch distorts the image to fill the page exactly — aspect ratio is not preserved."}},{"@type":"Question","name":"What does Auto page size do?","acceptedAnswer":{"@type":"Answer","text":"Each image becomes a page sized to match its own pixel dimensions (treated at 72 DPI). Use this when you want one image per page and no whitespace. The fit and margin settings are ignored in Auto mode."}},{"@type":"Question","name":"Can I mix portrait and landscape images?","acceptedAnswer":{"@type":"Answer","text":"Yes. With Orientation set to Auto, each page follows the longer edge of its image. Lock to Portrait or Landscape to force every page the same way (useful for printable booklets)."}},{"@type":"Question","name":"Why does my transparent PNG show black in the PDF?","acceptedAnswer":{"@type":"Answer","text":"Most PDF viewers render transparent page regions as black, not as the surrounding UI colour. If your image has transparent corners, pick the White background option so the page itself is opaque white behind the image."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do my images ever leave my computer?","acceptedAnswer":{"@type":"Answer","text":"No. Everything happens locally in your browser using pdf-lib — no upload, no server, no third-party API. JPEGs and PNGs are embedded losslessly; WebP is re-encoded to PNG (lossless) before embedding, because pdf-lib can't embed WebP directly."}},{"@type":"Question","name":"What's the difference between Contain, Cover, and Stretch?","acceptedAnswer":{"@type":"Answer","text":"Contain scales the image to fit inside the page with whitespace on the short edge. Cover scales to fill the page and crops the overflow. Stretch distorts the image to fill the page exactly — aspect ratio is not preserved."}},{"@type":"Question","name":"What does Auto page size do?","acceptedAnswer":{"@type":"Answer","text":"Each image becomes a page sized to match its own pixel dimensions (treated at 72 DPI). Use this when you want one image per page and no whitespace. The fit and margin settings are ignored in Auto mode."}},{"@type":"Question","name":"Can I mix portrait and landscape images?","acceptedAnswer":{"@type":"Answer","text":"Yes. With Orientation set to Auto, each page follows the longer edge of its image. Lock to Portrait or Landscape to force every page the same way (useful for printable booklets)."}},{"@type":"Question","name":"Why does my transparent PNG show black in the PDF?","acceptedAnswer":{"@type":"Answer","text":"Most PDF viewers render transparent page regions as black, not as the surrounding UI colour. If your image has transparent corners, pick the White background option so the page itself is opaque white behind the image."}}]}</script>
   <!-- END:json-ld -->
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
@@ -141,104 +92,147 @@
       <p class="mt-1.5 text-sm text-gray-500">Combine images into one PDF — page-size presets, fit, margin, drag-to-reorder. Images never leave your browser.</p>
     </header>
 
-    <div id="drop-zone" class="drop-zone p-10 mb-5 text-center" tabindex="0" role="button"
-         aria-label="Drop images here, or click to choose files">
-      <div class="text-4xl mb-3" aria-hidden="true">📑</div>
-      <p class="text-gray-300 font-medium mb-1">Drop images here</p>
-      <p class="text-gray-500 text-sm">PNG / JPEG / WebP — each image becomes one PDF page</p>
-      <p class="text-gray-600 text-xs mt-2">Click to browse, or drop anywhere</p>
-      <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple class="sr-only">
-    </div>
-
-    <div id="grid-wrap" class="hidden mb-5">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-sm font-medium text-gray-400">Pages <span id="file-count" class="text-gray-600"></span></h2>
-        <button id="clear-all-btn" class="btn btn-sm text-gray-500 hover:text-red-400" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear all</button>
-      </div>
-      <div id="image-grid"></div>
-    </div>
-
-    <div id="options-wrap" class="hidden border border-gray-800 rounded-xl bg-gray-900/40 p-5 mb-5">
-
-      <div class="control-row">
-        <span class="control-label">Page size</span>
-        <div role="radiogroup" aria-label="Page size" class="flex flex-wrap gap-1.5">
-          <button class="pill on" data-page="auto"   type="button" role="radio">Auto (fit image)</button>
-          <button class="pill"    data-page="a4"     type="button" role="radio">A4</button>
-          <button class="pill"    data-page="letter" type="button" role="radio">Letter</button>
-          <button class="pill"    data-page="legal"  type="button" role="radio">Legal</button>
-          <button class="pill"    data-page="custom" type="button" role="radio">Custom</button>
-        </div>
-        <span class="custom-size-wrap" id="custom-size-wrap">
-          <input id="custom-w" type="number" min="50" max="20000" value="800" class="num-input" style="width:5rem" aria-label="Custom width">
-          <span class="text-xs text-gray-500">×</span>
-          <input id="custom-h" type="number" min="50" max="20000" value="1200" class="num-input" style="width:5rem" aria-label="Custom height">
-          <select id="custom-unit" class="select" style="width:auto">
-            <option value="pt">pt</option>
-            <option value="mm">mm</option>
-            <option value="in">in</option>
-          </select>
+    <!-- Input -->
+    <section class="mb-6" aria-label="Add images">
+      <label id="drop" class="drop-zone wb-drop">
+        <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple class="sr-only">
+        <span id="drop-full" class="contents">
+          <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-image-up"/></svg></span>
+          <span class="wb-drop-title">Drop images or click to browse</span>
+          <span class="field-hint">PNG, JPEG or WebP · each image becomes one page · or paste with <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">V</kbd></span>
         </span>
+        <span id="drop-compact" class="wb-drop-compact hidden"><svg class="icon" aria-hidden="true"><use href="#lu-image-plus"/></svg> Add more images <span class="field-hint">drop, click or paste</span></span>
+      </label>
+      <div id="sample-row" class="wb-sample">
+        <button id="sample-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
       </div>
+      <div id="error" class="error-bar hidden mt-4" role="alert"></div>
+    </section>
 
-      <div class="control-row">
-        <span class="control-label">Orientation</span>
-        <div role="radiogroup" aria-label="Orientation" class="flex flex-wrap gap-1.5">
-          <button class="pill on" data-orient="auto"      type="button" role="radio">Auto</button>
-          <button class="pill"    data-orient="portrait"  type="button" role="radio">Portrait</button>
-          <button class="pill"    data-orient="landscape" type="button" role="radio">Landscape</button>
+    <div id="workspace" class="layout-sidebar hidden" style="--sidebar-w: 18rem">
+      <!-- Options -->
+      <aside class="panel is-sticky" aria-label="Page options">
+        <div class="field">
+          <span id="page-label" class="field-label">Page size</span>
+          <div class="field-group" role="group" aria-labelledby="page-label">
+            <button class="pill pill-sm" data-page="auto" type="button" aria-pressed="false">Auto</button>
+            <button class="pill pill-sm" data-page="a4" type="button" aria-pressed="false">A4</button>
+            <button class="pill pill-sm" data-page="letter" type="button" aria-pressed="false">Letter</button>
+            <button class="pill pill-sm" data-page="legal" type="button" aria-pressed="false">Legal</button>
+            <button class="pill pill-sm" data-page="custom" type="button" aria-pressed="false">Custom</button>
+          </div>
+          <div id="custom-size" class="itp-custom hidden">
+            <input id="custom-w" type="number" min="1" max="20000" step="any" class="num-input" aria-label="Custom page width">
+            <span class="text-gray-500" aria-hidden="true">×</span>
+            <input id="custom-h" type="number" min="1" max="20000" step="any" class="num-input" aria-label="Custom page height">
+            <select id="custom-unit" class="select" style="width:auto" aria-label="Custom size unit">
+              <option value="pt">pt</option>
+              <option value="mm">mm</option>
+              <option value="in">in</option>
+            </select>
+          </div>
+          <p id="page-hint" class="field-hint"></p>
         </div>
-        <span class="text-xs text-gray-500" id="orient-note">Auto matches each image's longer edge. Ignored when page size is Auto.</span>
-      </div>
 
-      <div class="control-row">
-        <span class="control-label">Fit</span>
-        <div role="radiogroup" aria-label="Image fit" class="flex flex-wrap gap-1.5">
-          <button class="pill on" data-fit="contain" type="button" role="radio">Contain</button>
-          <button class="pill"    data-fit="cover"   type="button" role="radio">Cover</button>
-          <button class="pill"    data-fit="stretch" type="button" role="radio">Stretch</button>
+        <div id="layout-fields" class="flex flex-col gap-5">
+          <div class="field">
+            <span id="orient-label" class="field-label">Orientation</span>
+            <div class="field-group" role="group" aria-labelledby="orient-label">
+              <button class="pill pill-sm" data-orient="auto" type="button" aria-pressed="false">Auto</button>
+              <button class="pill pill-sm" data-orient="portrait" type="button" aria-pressed="false">Portrait</button>
+              <button class="pill pill-sm" data-orient="landscape" type="button" aria-pressed="false">Landscape</button>
+            </div>
+            <p class="field-hint">Auto turns each page to match its image's longer edge.</p>
+          </div>
+
+          <div class="field">
+            <span id="fit-label" class="field-label">Fit</span>
+            <div class="field-group" role="group" aria-labelledby="fit-label">
+              <button class="pill pill-sm" data-fit="contain" type="button" aria-pressed="false">Contain</button>
+              <button class="pill pill-sm" data-fit="cover" type="button" aria-pressed="false">Cover</button>
+              <button class="pill pill-sm" data-fit="stretch" type="button" aria-pressed="false">Stretch</button>
+            </div>
+            <p id="fit-hint" class="field-hint"></p>
+          </div>
+
+          <div class="field">
+            <span id="margin-label" class="field-label">Margin</span>
+            <div class="field-group" role="group" aria-labelledby="margin-label">
+              <button class="pill pill-sm" data-margin="0" type="button" aria-pressed="false">None</button>
+              <button class="pill pill-sm" data-margin="10" type="button" aria-pressed="false">10 mm</button>
+              <button class="pill pill-sm" data-margin="20" type="button" aria-pressed="false">20 mm</button>
+              <button class="pill pill-sm" data-margin="custom" type="button" aria-pressed="false">Custom</button>
+            </div>
+            <div id="custom-margin-wrap" class="itp-custom hidden">
+              <input id="custom-margin" type="number" min="0" max="100" step="1" class="num-input" aria-label="Custom margin in millimetres">
+              <span class="text-xs text-gray-500">mm</span>
+            </div>
+          </div>
         </div>
-        <span class="text-xs text-gray-500">Contain keeps the whole image; Cover fills + crops; Stretch distorts. Ignored when page size is Auto.</span>
-      </div>
 
-      <div class="control-row">
-        <span class="control-label">Margin</span>
-        <div role="radiogroup" aria-label="Page margin" class="flex flex-wrap gap-1.5">
-          <button class="pill on" data-margin="0"  type="button" role="radio">None</button>
-          <button class="pill"    data-margin="10" type="button" role="radio">10 mm</button>
-          <button class="pill"    data-margin="20" type="button" role="radio">20 mm</button>
-          <button class="pill"    data-margin="custom" type="button" role="radio">Custom</button>
+        <div class="field">
+          <span id="bg-label" class="field-label">Page background</span>
+          <div class="field-group" role="group" aria-labelledby="bg-label">
+            <button class="pill pill-sm gap-1.5" data-bg="white" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-square"/></svg> White</button>
+            <button class="pill pill-sm gap-1.5" data-bg="transparent" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-square-dashed"/></svg> Transparent</button>
+          </div>
         </div>
-        <span class="custom-size-wrap" id="custom-margin-wrap">
-          <input id="custom-margin" type="number" min="0" max="100" value="5" step="1" class="num-input" style="width:4.5rem" aria-label="Custom margin (mm)">
-          <span class="text-xs text-gray-500">mm</span>
-        </span>
-      </div>
 
-      <div class="control-row">
-        <span class="control-label">Background</span>
-        <div role="radiogroup" aria-label="Background" class="flex flex-wrap gap-1.5">
-          <button class="pill on" data-bg="white"       type="button" role="radio">White</button>
-          <button class="pill"    data-bg="transparent" type="button" role="radio">Transparent</button>
+        <hr class="panel-divider">
+
+        <div class="field">
+          <label for="out-name" class="field-label">Output filename</label>
+          <input id="out-name" type="text" class="input input-mono" spellcheck="false" autocomplete="off">
+          <p class="field-hint">Leave empty to name it after the first image.</p>
         </div>
+
+        <div id="reset-row" class="hidden">
+          <button id="reset-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset options</button>
+        </div>
+      </aside>
+
+      <!-- Preview, page order, actions -->
+      <div class="min-w-0 flex flex-col gap-4">
+        <section aria-labelledby="preview-title">
+          <div class="wb-head">
+            <div class="wb-head-start">
+              <h2 id="preview-title" class="pane-title">Page preview</h2>
+              <span id="preview-name" class="wb-name"></span>
+            </div>
+            <div id="preview-nav" class="itp-nav">
+              <button id="prev-btn" type="button" class="btn-icon ghost btn-icon-sm" aria-label="Previous page"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg></button>
+              <span id="preview-counter" class="stats text-gray-500" aria-live="polite"></span>
+              <button id="next-btn" type="button" class="btn-icon ghost btn-icon-sm" aria-label="Next page"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg></button>
+            </div>
+          </div>
+          <div id="stage" class="stage checker itp-stage"></div>
+          <div id="preview-stats" class="wb-stats stats mt-3" aria-live="polite"></div>
+        </section>
+
+        <div id="warn" class="warn-bar hidden" role="status"></div>
+
+        <section aria-labelledby="pages-title">
+          <div class="wb-head">
+            <h2 id="pages-title" class="pane-title">Page order</h2>
+            <span id="summary" class="stats text-gray-400" aria-live="polite"></span>
+          </div>
+          <ol id="queue" class="wb-queue"></ol>
+          <p id="order-hint" class="field-hint mt-2">Drag an image, or use its arrow buttons, to change the order. Click a name to preview its page.</p>
+        </section>
+
+        <div class="action-bar">
+          <button id="run-btn" type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#lu-file-image"/></svg> <span>Create PDF</span></button>
+          <button id="download-btn" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+          <button id="clear-btn" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+          <span id="status" class="field-hint ml-auto" aria-live="polite"></span>
+        </div>
+        <p class="field-hint"><kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">Enter</kbd> creates and downloads the PDF</p>
       </div>
-
-      <div class="control-row">
-        <span class="control-label">Filename</span>
-        <input id="out-name" type="text" value="images.pdf" class="input font-mono text-sm" style="max-width:280px" aria-label="Output filename" data-default-template="images_{YYYYMMDD}.pdf">
-      </div>
-    </div>
-
-    <div id="warn-bar" class="warn-bar hidden mb-4" role="alert"></div>
-    <div id="error-bar" class="error-bar hidden mb-4" role="alert"></div>
-
-    <div id="action-wrap" class="hidden flex gap-3 items-center">
-      <button id="build-btn" class="btn btn-primary" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PDF</button>
-      <span id="build-status" class="text-sm text-gray-500"></span>
     </div>
 
   </main>
 
+  <script src="image-utils.js"></script>
   <script type="module" src="image-to-pdf.js"></script>
 
   <include src="_partials/footer-script.html"></include>
@@ -249,7 +243,7 @@
     <div class="space-y-2">
       <details class="disclosure">
         <summary>Do my images ever leave my computer?</summary>
-        <div class="disclosure-content"><div class="disclosure-body">No. Everything happens locally in your browser using pdf-lib — no upload, no server, no third-party API. JPEGs and PNGs are embedded losslessly; WebP is re-encoded to JPEG before embedding.</div></div>
+        <div class="disclosure-content"><div class="disclosure-body">No. Everything happens locally in your browser using pdf-lib — no upload, no server, no third-party API. JPEGs and PNGs are embedded losslessly; WebP is re-encoded to PNG (lossless) before embedding, because pdf-lib can't embed WebP directly.</div></div>
       </details>
       <details class="disclosure">
         <summary>What's the difference between Contain, Cover, and Stretch?</summary>

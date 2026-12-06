@@ -15,69 +15,76 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .sig-tab-panel { display: none; }
-    .sig-tab-panel.on { display: block; }
+    /* Workbench frame — same wb- block as image-converter / image-cropper,
+       plus the pg- page grid shared by pdf-splitter, pdf-page-manager and
+       pdf-to-image (identical in each page so they read as one product). */
+    .wb-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 13rem; padding: 2rem 1.5rem; text-align: center; }
+    .wb-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wb-drop.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
+    .wb-drop-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+    .wb-drop-compact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+    .wb-sample { display: flex; justify-content: center; margin-top: 0.75rem; }
+    .wb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
+    .wb-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .wb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
+    .wb-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-top: 0.75rem; color: var(--text-muted); }
+    .wb-stats b { font-weight: 500; color: var(--text); }
+    .wb-k { margin-right: 0.35rem; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-subtle); }
+    .wb-err { font-size: 0.75rem; color: var(--danger); }
+    .wb-sel-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+    .input[aria-invalid="true"] { border-color: var(--danger); }
 
-    #sig-canvas {
-      display: block;
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      background: #fff;
-      cursor: crosshair;
-      touch-action: none;
-      width: 100%;
-      height: 160px;
-    }
-    #type-preview {
-      display: block;
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      background: #fff;
-      width: 100%;
-      height: 80px;
-    }
-    #pdf-canvas {
-      display: block;
-      max-width: 100%;
-    }
-    #sig-overlay {
-      position: absolute;
-      border: 2px solid var(--accent);
-      cursor: move;
-      user-select: none;
-      min-width: 30px;
-      min-height: 20px;
-      box-sizing: border-box;
-    }
-    .rh {
-      position: absolute;
-      width: 10px;
-      height: 10px;
-      background: var(--accent);
-      border: 1px solid rgba(255,255,255,0.6);
-      border-radius: 2px;
-      pointer-events: auto;
-    }
-    .rh-nw { top:-5px; left:-5px; cursor:nw-resize; }
-    .rh-n  { top:-5px; left:calc(50% - 5px); cursor:n-resize; }
-    .rh-ne { top:-5px; right:-5px; cursor:ne-resize; }
-    .rh-e  { top:calc(50% - 5px); right:-5px; cursor:e-resize; }
-    .rh-se { bottom:-5px; right:-5px; cursor:se-resize; }
-    .rh-s  { bottom:-5px; left:calc(50% - 5px); cursor:s-resize; }
-    .rh-sw { bottom:-5px; left:-5px; cursor:sw-resize; }
-    .rh-w  { top:calc(50% - 5px); left:-5px; cursor:w-resize; }
+    .pg-stage { display: block; min-height: 0; max-height: min(46rem, 78vh); overflow: auto; padding: 0.75rem; }
+    .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.75rem; }
+    .pg-tile { position: relative; display: flex; flex-direction: column; gap: 0.375rem; padding: 0.375rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; user-select: none; transition: border-color 0.12s, background-color 0.12s, opacity 0.12s; }
+    .pg-tile:hover { border-color: var(--border-strong); }
+    .pg-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .pg-tile.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--accent); }
+    .pg-face { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface); color: var(--text-subtle); }
+    .pg-face > img { max-width: 100%; max-height: 100%; outline: 1px solid var(--border); }
+    .pg-face > .icon { width: 1.75rem; height: 1.75rem; }
+    .pg-check { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; display: flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text-subtle); font-size: 0.65rem; font-weight: 600; line-height: 1; opacity: 0; transition: opacity 0.12s; }
+    .pg-check > .icon { width: 0.75rem; height: 0.75rem; }
+    .pg-tile:hover .pg-check, .pg-tile:focus-visible .pg-check, .pg-tile.is-selected .pg-check { opacity: 1; }
+    .pg-tile.is-selected .pg-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+    @media (max-width: 639px) { .pg-grid { grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: 0.5rem; } }
+    .pg-cap { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; min-height: 1.5rem; padding: 0 0.125rem; font-size: 0.7rem; color: var(--text-muted); }
+    /* Signature pad, typed preview and the overlay on the page. The pad is
+       "paper": its colours are content (white sheet, grey guide) and stay
+       the same in both themes. */
+    .sg-tabs { display: flex; gap: 0.25rem; }
+    .sg-pad { --sg-paper: #ffffff; --sg-guide: #9ca3af; position: relative; height: 8.5rem; overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--sg-paper); }
+    .sg-pad.is-short { height: 5.5rem; }
+    .sg-pad > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #sig-canvas { cursor: crosshair; touch-action: none; }
+    .sg-guide { position: absolute; left: 1rem; right: 1rem; bottom: 1.6rem; border-top: 1px dashed var(--sg-guide); pointer-events: none; }
+    .sg-placeholder { position: absolute; left: 1rem; bottom: 1.9rem; font-size: 0.75rem; color: var(--sg-guide); pointer-events: none; }
+    .sg-pad:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+    .sg-upload { --stage-h: 6rem; padding: 0.5rem; }
+    .sg-upload > img { max-height: 5rem; }
+    .sg-xywh { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+    .sg-xywh label { display: flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: var(--text-muted); }
+    .sg-xywh .num-input { width: 100%; min-width: 0; }
 
-    #sig-overlay-preview {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: fill;
-      pointer-events: none;
-    }
-    html[data-theme=light] #sig-canvas { border-color: #e5e7eb; }
-    html[data-theme=light] #type-preview { border-color: #e5e7eb; }
-    html[data-theme=light] #pdf-canvas-wrap { background: #e5e7eb; }
+    .sg-stage { --stage-h: 22rem; padding: 1rem; }
+    .sg-sheet { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+    #pdf-canvas { display: block; max-width: 100%; max-height: 75vh; width: auto; height: auto; outline: 1px solid var(--border); }
+    .sg-overlay { position: absolute; box-sizing: border-box; border: 1px dashed var(--accent-h); background: color-mix(in srgb, var(--accent) 10%, transparent); cursor: move; touch-action: none; outline: none; }
+    .sg-overlay.has-sig { border-style: solid; background: transparent; }
+    .sg-overlay:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sg-overlay > img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+    .sg-overlay-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0.25rem; font-size: 0.75rem; line-height: 1.2; text-align: center; color: var(--accent-h); pointer-events: none; }
+    .sg-handle { position: absolute; width: 10px; height: 10px; border: 1px solid var(--surface); border-radius: 2px; background: var(--accent); }
+    .sg-handle.nw { top: -5px; left: -5px; cursor: nwse-resize; }
+    .sg-handle.n { top: -5px; left: calc(50% - 5px); cursor: ns-resize; }
+    .sg-handle.ne { top: -5px; right: -5px; cursor: nesw-resize; }
+    .sg-handle.e { top: calc(50% - 5px); right: -5px; cursor: ew-resize; }
+    .sg-handle.se { bottom: -5px; right: -5px; cursor: nwse-resize; }
+    .sg-handle.s { bottom: -5px; left: calc(50% - 5px); cursor: ns-resize; }
+    .sg-handle.sw { bottom: -5px; left: -5px; cursor: nesw-resize; }
+    .sg-handle.w { top: calc(50% - 5px); left: -5px; cursor: ew-resize; }
+    .sg-pager { display: flex; align-items: center; gap: 0.25rem; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -109,146 +116,172 @@
       <p class="mt-1.5 text-sm text-gray-500">Draw, type, or upload a signature and place it as a visual overlay on any PDF page. No cryptographic signing — appearance only. Files never leave your browser.</p>
     </header>
 
-    <div id="error-bar" class="error-bar hidden mb-4" role="alert"></div>
+    <!-- Input -->
+    <section class="mb-6" aria-label="Add a PDF">
+      <label id="drop" class="drop-zone wb-drop">
+        <input id="file-input" type="file" accept="application/pdf,.pdf" class="sr-only">
+        <span id="drop-full" class="contents">
+          <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-file-up"/></svg></span>
+          <span class="wb-drop-title">Drop a PDF or click to browse</span>
+          <span class="field-hint">One PDF at a time · nothing is uploaded</span>
+        </span>
+        <span id="drop-compact" class="wb-drop-compact hidden"><svg class="icon" aria-hidden="true"><use href="#lu-file-up"/></svg> Replace PDF <span class="field-hint">drop or click</span></span>
+      </label>
+      <div id="sample-row" class="wb-sample">
+        <button id="sample-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
+      </div>
+      <p id="loader" class="loader hidden mt-4" role="status" aria-live="polite">
+        <svg class="loader-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="var(--accent)"/><circle cx="8" cy="8" r="3" fill="none" stroke="var(--accent)" stroke-width="1.5" class="loader-pulse-ring"/></svg>
+        <span class="loader-msg">Reading PDF</span>
+        <span class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      </p>
+      <div id="error" class="error-bar hidden mt-4" role="alert"></div>
+    </section>
 
-    <div class="grid gap-6 md:grid-cols-[380px_1fr]">
-
-      <div class="flex flex-col gap-5">
-
-        <div class="border border-gray-800 rounded-xl p-4 flex flex-col gap-4">
-
-          <div class="flex gap-1" role="tablist" aria-label="Signature input method">
-            <button id="tab-draw" class="tab-btn tab-btn-active" role="tab" aria-selected="true" aria-controls="panel-draw">Draw</button>
-            <button id="tab-type" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-type">Type</button>
-            <button id="tab-upload" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-upload">Upload</button>
+    <div id="workspace" class="layout-sidebar hidden" style="--sidebar-w: 19rem">
+      <!-- Signature + options -->
+      <aside class="panel is-sticky" aria-label="Signature options">
+        <div class="field">
+          <span id="method-label" class="field-label">Signature</span>
+          <div class="sg-tabs" role="tablist" aria-labelledby="method-label">
+            <button id="tab-draw" class="tab-btn" data-method="draw" type="button" role="tab" aria-selected="false" aria-controls="panel-draw">Draw</button>
+            <button id="tab-type" class="tab-btn" data-method="type" type="button" role="tab" aria-selected="false" aria-controls="panel-type">Type</button>
+            <button id="tab-upload" class="tab-btn" data-method="upload" type="button" role="tab" aria-selected="false" aria-controls="panel-upload">Upload</button>
           </div>
-
-          <div id="panel-draw" class="sig-tab-panel on" role="tabpanel">
-            <canvas id="sig-canvas" aria-label="Signature drawing canvas"></canvas>
-            <div class="mt-3 flex items-center gap-3">
-              <label for="pen-width" class="text-xs text-gray-500 shrink-0">Pen width</label>
-              <input id="pen-width" type="range" class="range flex-1" min="1" max="20" step="0.5" value="3">
-              <span id="pen-width-val" class="text-xs text-gray-400 w-6 text-right">3</span>
-            </div>
-            <button id="clear-draw" class="btn btn-sm mt-2 w-full">
-              <svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear
-            </button>
-          </div>
-
-          <div id="panel-type" class="sig-tab-panel" role="tabpanel">
-            <div class="flex flex-col gap-3">
-              <input id="type-text" type="text" class="input" placeholder="Your Name" aria-label="Signature text" autocomplete="off">
-              <div>
-                <label for="type-font" class="block text-xs text-gray-500 mb-1">Font</label>
-                <select id="type-font" class="select w-full" aria-label="Signature font">
-                  <option value="cursive">Cursive</option>
-                  <option value="Georgia, serif">Georgia</option>
-                  <option value="'Dancing Script', cursive">Dancing Script</option>
-                  <option value="monospace">Monospace</option>
-                </select>
-              </div>
-              <canvas id="type-preview" aria-label="Typed signature preview"></canvas>
-              <p class="text-xs text-gray-600">Font appearance depends on your OS.</p>
-            </div>
-          </div>
-
-          <div id="panel-upload" class="sig-tab-panel" role="tabpanel">
-            <div id="sig-upload-zone" class="drop-zone compact text-center" tabindex="0" role="button"
-                 aria-label="Drop a PNG, JPEG, or WebP image here, or click to choose">
-              <p class="text-gray-400 text-sm font-medium">Drop PNG / JPEG / WebP</p>
-              <p class="text-gray-600 text-xs mt-1">Click to browse</p>
-              <input id="sig-upload-input" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only">
-            </div>
-            <img id="sig-upload-thumb" class="hidden" alt="Uploaded signature preview"
-                 style="max-height:100px; border-radius:0.35rem; margin-top:0.5rem;">
-          </div>
-
         </div>
 
-        <div class="border border-gray-800 rounded-xl p-4 flex flex-col gap-4">
-          <h2 class="text-sm font-semibold text-gray-300">Appearance</h2>
+        <div id="panel-draw" class="field" role="tabpanel" aria-labelledby="tab-draw">
+          <div class="sg-pad">
+            <span class="sg-guide" aria-hidden="true"></span>
+            <span id="draw-placeholder" class="sg-placeholder" aria-hidden="true">Sign here</span>
+            <canvas id="sig-canvas" aria-label="Signature pad — draw with a mouse, pen or finger"></canvas>
+          </div>
+          <div class="flex items-center justify-between">
+            <label for="pen-width" class="field-label">Pen width</label>
+            <span id="pen-width-val" class="stats text-gray-400">3</span>
+          </div>
+          <input id="pen-width" type="range" class="range" min="1" max="12" step="0.5" value="3">
+          <div id="draw-actions" class="sg-row hidden">
+            <button id="undo-stroke" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg> Undo stroke</button>
+            <button id="clear-draw" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+          </div>
+        </div>
 
-          <div>
-            <label class="block text-xs text-gray-500 mb-1.5">Color</label>
-            <label class="color-btn" id="sig-color-btn" style="--color-btn-c:#000000">
-              <input id="sig-color" type="color" value="#000000">
+        <div id="panel-type" class="field hidden" role="tabpanel" aria-labelledby="tab-type">
+          <label for="type-text" class="field-label">Name</label>
+          <input id="type-text" type="text" class="input" placeholder="Your name" autocomplete="name">
+          <label for="type-font" class="field-label">Font</label>
+          <select id="type-font" class="select w-full">
+            <option value="cursive">Cursive</option>
+            <option value="'Brush Script MT', 'Segoe Script', cursive">Brush script</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="'Dancing Script', cursive">Dancing Script</option>
+            <option value="monospace">Monospace</option>
+          </select>
+          <div class="sg-pad is-short"><canvas id="type-preview" aria-label="Typed signature preview"></canvas></div>
+          <p class="field-hint">Uses fonts installed on this device, so it can look different elsewhere — the PDF gets exactly what you see.</p>
+        </div>
+
+        <div id="panel-upload" class="field hidden" role="tabpanel" aria-labelledby="tab-upload">
+          <label id="sig-drop" class="drop-zone wb-drop compact">
+            <input id="sig-upload-input" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only">
+            <span class="wb-drop-compact"><svg class="icon" aria-hidden="true"><use href="#lu-image-up"/></svg> <span id="sig-drop-label">Choose an image</span> <span class="field-hint">PNG, JPEG, WebP</span></span>
+          </label>
+          <div id="sig-upload-preview" class="stage checker sg-upload hidden"><img id="sig-upload-thumb" alt="Uploaded signature"></div>
+          <div id="upload-actions" class="sg-row hidden">
+            <button id="clear-upload" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Remove</button>
+          </div>
+          <p class="field-hint">A PNG with a transparent background looks best. Edges are kept as they are.</p>
+        </div>
+
+        <hr class="panel-divider">
+
+        <div id="color-field" class="field">
+          <span class="field-label">Ink</span>
+          <div class="flex items-center gap-2">
+            <label id="sig-color-btn" class="color-btn" style="--color-btn-c:#000000">
+              <input id="sig-color" type="color" value="#000000" aria-label="Ink color">
               <span class="color-btn-swatch"></span>
-              <span class="color-btn-hex" id="sig-color-hex">000000</span>
+              <span id="sig-color-hex" class="color-btn-hex">000000</span>
             </label>
           </div>
-
-          <div>
-            <label for="sig-opacity" class="block text-xs text-gray-500 mb-1.5">Opacity — <span id="sig-opacity-val">100%</span></label>
-            <input id="sig-opacity" type="range" class="range w-full" min="0" max="1" step="0.01" value="1">
-          </div>
         </div>
 
+        <div class="field">
+          <div class="flex items-center justify-between">
+            <label for="sig-opacity" class="field-label">Opacity</label>
+            <span id="sig-opacity-val" class="stats text-gray-400">100%</span>
+          </div>
+          <input id="sig-opacity" type="range" class="range" min="0.1" max="1" step="0.01" value="1">
+        </div>
+
+        <hr class="panel-divider">
+
+        <div class="field">
+          <span class="field-label">Placement (points, from bottom-left)</span>
+          <div class="sg-xywh">
+            <label>X <input id="ov-x" type="number" class="num-input" step="1" aria-label="Signature X in points"></label>
+            <label>Y <input id="ov-y" type="number" class="num-input" step="1" aria-label="Signature Y in points"></label>
+            <label>W <input id="ov-w" type="number" class="num-input" min="10" step="1" aria-label="Signature width in points"></label>
+            <label>H <input id="ov-h" type="number" class="num-input" min="5" step="1" aria-label="Signature height in points"></label>
+          </div>
+          <label class="switch"><input id="lock-aspect" type="checkbox" checked><span>Keep proportions</span></label>
+        </div>
+
+        <div id="reset-row" class="hidden">
+          <button id="reset-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset options</button>
+        </div>
+      </aside>
+
+      <!-- Page preview + actions -->
+      <div class="min-w-0 flex flex-col gap-4">
+        <section aria-labelledby="page-title">
+          <div class="wb-head">
+            <div class="wb-head-start">
+              <h2 id="page-title" class="pane-title">Page</h2>
+              <span id="file-name" class="wb-name"></span>
+            </div>
+            <div id="pager" class="sg-pager">
+              <button id="prev-page" type="button" class="btn-icon ghost" aria-label="Previous page" title="Previous page (Page Up)"><svg class="icon" aria-hidden="true"><use href="#icon-chevron-left"/></svg></button>
+              <label for="page-num" class="sr-only">Page number</label>
+              <input id="page-num" type="number" class="num-input" min="1" value="1" style="width: 4.5rem">
+              <span id="page-total" class="stats text-gray-400"></span>
+              <button id="next-page" type="button" class="btn-icon ghost" aria-label="Next page" title="Next page (Page Down)"><svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"/></svg></button>
+            </div>
+          </div>
+          <div id="stage" class="stage sg-stage">
+            <div id="preview-wrap" class="sg-sheet">
+              <canvas id="pdf-canvas" aria-label="Page preview"></canvas>
+              <div id="sig-overlay" class="sg-overlay" tabindex="0" role="group" aria-roledescription="signature box" aria-label="Signature box — drag to move, arrow keys to nudge, Ctrl/⌘ + arrows to resize">
+                <img id="sig-overlay-preview" alt="" aria-hidden="true" class="hidden">
+                <span id="overlay-hint" class="sg-overlay-hint">Your signature goes here</span>
+                <span class="sg-handle nw" data-dir="nw"></span>
+                <span class="sg-handle n" data-dir="n"></span>
+                <span class="sg-handle ne" data-dir="ne"></span>
+                <span class="sg-handle e" data-dir="e"></span>
+                <span class="sg-handle se" data-dir="se"></span>
+                <span class="sg-handle s" data-dir="s"></span>
+                <span class="sg-handle sw" data-dir="sw"></span>
+                <span class="sg-handle w" data-dir="w"></span>
+              </div>
+            </div>
+          </div>
+          <div id="page-stats" class="wb-stats stats" aria-live="polite"></div>
+        </section>
+
+        <div class="action-bar">
+          <button id="download-btn" type="button" class="btn btn-primary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span>Download signed PDF</span></button>
+          <span id="run-hint" class="field-hint">Draw, type or upload a signature, then drag it into place.</span>
+          <button id="clear-btn" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+          <span id="status" class="field-hint ml-auto" aria-live="polite"></span>
+        </div>
+        <p class="field-hint">Click the signature box, then <kbd class="kbd">←↑→↓</kbd> nudge (<kbd class="kbd">Shift</kbd> 10 pt) · <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd> + arrows resize · <kbd class="kbd">PgUp</kbd>/<kbd class="kbd">PgDn</kbd> change page · <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">Z</kbd> undoes a stroke · <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">Enter</kbd> downloads</p>
       </div>
-
-      <div class="flex flex-col gap-4">
-
-        <div id="pdf-drop" class="drop-zone p-10 text-center" tabindex="0" role="button"
-             aria-label="Drop a PDF here, or click to choose a file">
-          <div class="text-4xl mb-3">✍️</div>
-          <p class="text-gray-300 font-medium mb-1">Drop a PDF here to start</p>
-          <p class="text-gray-500 text-sm">One file at a time</p>
-          <p class="text-gray-600 text-xs mt-2">Click to browse</p>
-          <input id="pdf-file-input" type="file" accept=".pdf,application/pdf" class="sr-only">
-        </div>
-
-        <div id="pdf-panel" class="hidden flex flex-col gap-4">
-
-          <div class="flex items-center gap-3">
-            <button id="prev-page" class="btn-icon ghost btn-icon-sm" aria-label="Previous page" disabled>
-              <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
-            </button>
-            <span id="page-label" class="text-sm text-gray-400">Page 1 of 1</span>
-            <button id="next-page" class="btn-icon ghost btn-icon-sm" aria-label="Next page" disabled>
-              <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
-            </button>
-            <button id="clear-pdf" class="btn btn-sm text-gray-500 ml-auto"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg> Remove</button>
-          </div>
-
-          <div class="overflow-auto">
-            <div id="preview-wrap" class="relative inline-block">
-              <canvas id="pdf-canvas"></canvas>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-4 gap-2">
-            <div>
-              <label for="ov-x" class="text-xs text-gray-500">X (pt)</label>
-              <input id="ov-x" type="number" class="num-input w-full" aria-label="Signature X position in points">
-            </div>
-            <div>
-              <label for="ov-y" class="text-xs text-gray-500">Y (pt)</label>
-              <input id="ov-y" type="number" class="num-input w-full" aria-label="Signature Y position in points">
-            </div>
-            <div>
-              <label for="ov-w" class="text-xs text-gray-500">W (pt)</label>
-              <input id="ov-w" type="number" class="num-input w-full" aria-label="Signature width in points">
-            </div>
-            <div>
-              <label for="ov-h" class="text-xs text-gray-500">H (pt)</label>
-              <input id="ov-h" type="number" class="num-input w-full" aria-label="Signature height in points">
-            </div>
-          </div>
-
-          <div class="flex gap-3 items-center">
-            <button id="download-btn" class="btn btn-primary">
-              <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download signed PDF
-            </button>
-            <span id="dl-status" class="text-sm text-gray-500"></span>
-          </div>
-
-        </div>
-
-      </div>
-
     </div>
 
   </main>
 
+  <script src="image-utils.js"></script>
   <script type="module" src="pdf-signature.js"></script>
 
   <include src="_partials/footer-script.html"></include>
