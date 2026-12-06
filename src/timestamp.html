@@ -15,17 +15,22 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .ts-label { font-size: 0.75rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; }
-    .ts-now { font-variant-numeric: tabular-nums; }
-    .ts-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 1rem; align-items: center; }
-    .ts-rows dt { font-size: 0.8rem; color: #9ca3af; }
-    .ts-rows dd { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.85rem; color: #f3f4f6; word-break: break-word; min-height: 2rem; display: flex; align-items: center; gap: 0.5rem; }
-    .ts-rows .ts-val { flex: 1; min-width: 0; }
-    html[data-theme="light"] .ts-rows dt { color: #4b5563; }
-    html[data-theme="light"] .ts-rows dd { color: #111827; }
-    @media (max-width: 520px) {
-      .ts-rows { grid-template-columns: minmax(0, 1fr); }
-      .ts-rows dt { margin-top: 0.5rem; }
+    /* timestamp — tool-local pieces (tokens only, no light overrides needed) */
+    .ts-clock { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+    .ts-clock-val { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .ts-num { font: 1.15rem var(--font-mono); color: var(--text-strong); font-variant-numeric: tabular-nums; }
+    .ts-num-sm { font-size: 0.85rem; color: var(--text-muted); }
+    .ts-unit { font-size: 0.72rem; color: var(--text-subtle); }
+    .ts-input { font-size: 1rem; }
+    .ts-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+    .ts-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 1rem; padding: 0.4rem 0.5rem 0.4rem 1rem; border-top: 1px solid var(--border); }
+    .ts-row:first-child { border-top: 0; }
+    .ts-row dt { font-size: 0.78rem; color: var(--text-muted); }
+    .ts-row dd { margin: 0; min-width: 0; font: 0.85rem/1.5 var(--font-mono); color: var(--text-strong); overflow-wrap: anywhere; }
+    .ts-snippet { margin: 0.5rem 0 0; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.75rem/1.55 var(--font-mono); white-space: pre; overflow-x: auto; }
+    @media (max-width: 560px) {
+      .ts-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .ts-row dt { grid-column: 1 / -1; }
     }
   </style>
   <include src="_partials/head-theme.html"></include>
@@ -57,72 +62,110 @@
     </header>
 
     <!-- Live clock -->
-    <div class="card p-4 mb-6 flex flex-wrap items-center gap-x-6 gap-y-2">
-      <div class="ts-label">Current epoch</div>
-      <div class="flex items-center gap-2">
-        <code id="now-s" class="ts-now text-lg text-white font-mono">—</code>
-        <span class="text-xs text-gray-500">seconds</span>
-        <button class="btn-icon btn-icon-sm ghost" title="Copy current epoch (seconds)" aria-label="Copy current epoch in seconds" onclick="copyText(this, $('now-s').textContent)"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg></button>
-      </div>
-      <div class="flex items-center gap-2">
-        <code id="now-ms" class="ts-now text-sm text-gray-400 font-mono">—</code>
-        <span class="text-xs text-gray-500">ms</span>
-        <button class="btn-icon btn-icon-sm ghost" title="Copy current epoch (milliseconds)" aria-label="Copy current epoch in milliseconds" onclick="copyText(this, $('now-ms').textContent)"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg></button>
-      </div>
+    <div class="toolbar ts-clock mb-6">
+      <span id="now-label" class="field-label">Current epoch</span>
+      <span class="ts-clock-val">
+        <code id="now-s" class="ts-num">—</code><span class="ts-unit">s</span>
+        <button id="copy-now-s" type="button" class="btn-icon btn-icon-sm ghost" title="Copy current epoch (seconds)" aria-label="Copy current epoch in seconds"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg></button>
+      </span>
+      <span class="ts-clock-val">
+        <code id="now-ms" class="ts-num ts-num-sm">—</code><span class="ts-unit">ms</span>
+        <button id="copy-now-ms" type="button" class="btn-icon btn-icon-sm ghost" title="Copy current epoch (milliseconds)" aria-label="Copy current epoch in milliseconds"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg></button>
+      </span>
     </div>
 
     <!-- Timestamp → Date -->
-    <section class="mb-8" aria-labelledby="h-to-date">
+    <section class="mb-6" aria-labelledby="h-to-date">
       <h2 id="h-to-date" class="text-lg font-semibold text-white mb-3">Timestamp → Date</h2>
-      <div class="flex flex-wrap gap-2 items-center mb-3">
-        <input id="ts-in" class="input input-mono flex-1 min-w-[12rem]" inputmode="numeric" spellcheck="false" autocomplete="off" placeholder="e.g. 1700000000 or 1700000000000" aria-label="Unix timestamp">
-        <button class="btn btn-primary" onclick="fillNow()">⏱️ Now</button>
-        <button id="ts-clear" class="btn btn-secondary hidden" onclick="clearTs()"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 mb-4 text-sm text-gray-400">
-        <span>Unit</span>
-        <div class="flex gap-1 flex-wrap" role="group" aria-label="Timestamp unit">
-          <button class="pill pill-sm on" data-unit="auto" onclick="setUnit('auto')">Auto</button>
-          <button class="pill pill-sm" data-unit="s" onclick="setUnit('s')">Seconds</button>
-          <button class="pill pill-sm" data-unit="ms" onclick="setUnit('ms')">Milliseconds</button>
-          <button class="pill pill-sm" data-unit="us" onclick="setUnit('us')">Microseconds</button>
-          <button class="pill pill-sm" data-unit="ns" onclick="setUnit('ns')">Nanoseconds</button>
+      <div class="pane-head">
+        <label for="ts-in" class="pane-title">Unix timestamp</label>
+        <div class="pane-actions">
+          <button id="ts-now" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-clock"/></svg> Now</button>
+          <button id="ts-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear timestamp" title="Clear timestamp"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
         </div>
-        <span id="ts-detected" class="text-xs text-gray-500"></span>
       </div>
-      <div id="ts-error" class="error-bar hidden mb-3" role="alert"></div>
-      <dl id="ts-out" class="ts-rows card p-4 hidden">
-        <dt>Local</dt><dd><span id="o-local" class="ts-val"></span></dd>
-        <dt>UTC</dt><dd><span id="o-utc" class="ts-val"></span></dd>
-        <dt>ISO 8601 (UTC)</dt><dd><span id="o-iso" class="ts-val"></span></dd>
-        <dt>ISO 8601 (local)</dt><dd><span id="o-isol" class="ts-val"></span></dd>
-        <dt>Relative</dt><dd><span id="o-rel" class="ts-val"></span></dd>
-        <dt>Seconds</dt><dd><span id="o-s" class="ts-val"></span></dd>
-        <dt>Milliseconds</dt><dd><span id="o-ms" class="ts-val"></span></dd>
-      </dl>
+      <input id="ts-in" class="input input-mono ts-input mb-4" inputmode="numeric" spellcheck="false" autocomplete="off" placeholder="e.g. 1700000000 or 1700000000000">
+
+      <div class="toolbar mb-4">
+        <div class="field-group">
+          <span id="unit-label" class="field-label">Unit</span>
+          <div class="flex gap-1 flex-wrap" role="group" aria-labelledby="unit-label">
+            <button type="button" class="pill pill-sm" data-unit="auto" aria-pressed="true">Auto</button>
+            <button type="button" class="pill pill-sm" data-unit="s" aria-pressed="false">Seconds</button>
+            <button type="button" class="pill pill-sm" data-unit="ms" aria-pressed="false">Milliseconds</button>
+            <button type="button" class="pill pill-sm" data-unit="us" aria-pressed="false">Microseconds</button>
+            <button type="button" class="pill pill-sm" data-unit="ns" aria-pressed="false">Nanoseconds</button>
+          </div>
+        </div>
+        <span id="ts-detected" class="badge badge-queued hidden" aria-live="polite"></span>
+      </div>
+
+      <div id="ts-error" class="error-bar hidden mb-4" role="alert">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <p id="ts-error-msg" class="min-w-0"></p>
+          <button id="ts-goto" type="button" class="btn btn-secondary btn-xs hidden"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input</button>
+        </div>
+        <pre id="ts-snippet" class="ts-snippet hidden"></pre>
+      </div>
+      <div id="ts-warn" class="warn-bar hidden mb-4" role="status"></div>
+
+      <div id="ts-result" class="hidden">
+        <div class="pane-head">
+          <h3 class="pane-title">Date</h3>
+          <div class="pane-actions">
+            <button id="ts-copy-all" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy all</button>
+          </div>
+        </div>
+        <dl id="ts-out" class="ts-card">
+          <div class="ts-row"><dt>Local</dt><dd id="o-local"></dd></div>
+          <div class="ts-row"><dt>UTC</dt><dd id="o-utc"></dd></div>
+          <div class="ts-row"><dt>ISO 8601 (UTC)</dt><dd id="o-iso"></dd></div>
+          <div class="ts-row"><dt>ISO 8601 (local)</dt><dd id="o-isol"></dd></div>
+          <div class="ts-row"><dt>Relative</dt><dd id="o-rel"></dd></div>
+          <div class="ts-row"><dt>Seconds</dt><dd id="o-s"></dd></div>
+          <div class="ts-row"><dt>Milliseconds</dt><dd id="o-ms"></dd></div>
+        </dl>
+      </div>
+      <div id="ts-empty" class="empty-state hidden">
+        <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-calendar-clock"/></svg>
+        <p class="empty-state-title">No timestamp yet</p>
+        <p class="empty-state-hint">Type or paste a Unix epoch in seconds, milliseconds, microseconds or nanoseconds — the unit is detected from the number of digits.</p>
+        <div class="empty-state-actions">
+          <button id="ts-now-2" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-clock"/></svg> Use current time</button>
+        </div>
+      </div>
     </section>
 
     <!-- Date → Timestamp -->
     <section aria-labelledby="h-to-ts">
       <h2 id="h-to-ts" class="text-lg font-semibold text-white mb-3">Date → Timestamp</h2>
-      <div class="flex flex-wrap gap-2 items-end mb-4">
-        <label class="text-sm text-gray-400 flex flex-col gap-1 flex-1 min-w-[13rem]">Date &amp; time
+      <div class="toolbar mb-4">
+        <label class="field" style="flex: 1 1 13rem">
+          <span class="field-label">Date &amp; time</span>
           <input id="dt-in" type="datetime-local" step="1" class="input input-mono">
         </label>
-        <label class="text-sm text-gray-400 flex flex-col gap-1 min-w-[11rem]">Time zone
+        <label class="field" style="flex: 0 1 12rem">
+          <span class="field-label">Time zone</span>
           <select id="tz" class="select"></select>
         </label>
-        <button class="btn btn-secondary" onclick="dtNow()">⏱️ Now</button>
+        <button id="dt-now" type="button" class="btn btn-secondary self-end"><svg class="icon" aria-hidden="true"><use href="#lu-clock"/></svg> Now</button>
       </div>
-      <div id="dt-error" class="error-bar hidden mb-3" role="alert"></div>
-      <dl id="dt-out" class="ts-rows card p-4 hidden">
-        <dt>Seconds</dt><dd><span id="d-s" class="ts-val"></span></dd>
-        <dt>Milliseconds</dt><dd><span id="d-ms" class="ts-val"></span></dd>
-        <dt>ISO 8601 (UTC)</dt><dd><span id="d-iso" class="ts-val"></span></dd>
-        <dt>Relative</dt><dd><span id="d-rel" class="ts-val"></span></dd>
-      </dl>
+      <div id="dt-error" class="error-bar hidden mb-4" role="alert"></div>
+      <div id="dt-result" class="hidden">
+        <div class="pane-head">
+          <h3 class="pane-title">Timestamp</h3>
+          <div class="pane-actions">
+            <button id="dt-copy-all" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy all</button>
+          </div>
+        </div>
+        <dl id="dt-out" class="ts-card">
+          <div class="ts-row"><dt>Seconds</dt><dd id="d-s"></dd></div>
+          <div class="ts-row"><dt>Milliseconds</dt><dd id="d-ms"></dd></div>
+          <div class="ts-row"><dt>ISO 8601 (UTC)</dt><dd id="d-iso"></dd></div>
+          <div class="ts-row"><dt>Relative</dt><dd id="d-rel"></dd></div>
+        </dl>
+      </div>
     </section>
-
 
   </main>
 
@@ -300,31 +343,46 @@
   </footer>
 
   <script>
-    const $ = id => document.getElementById(id);
-    const MAX_MS = 8.64e15;  // ECMAScript Date range: ±100,000,000 days from 1970
-    let unit = 'auto';
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
 
-    async function copyText(btn, text) {
+    // ── 1. Constants & defaults ───────────────────────────────────────
+    const PREFS_KEY = 'timestamp:prefs';
+    const DEFAULTS = { unit: 'auto', tz: 'local' };
+    const MAX_MS = 8.64e15;  // ECMAScript Date range: ±100,000,000 days from 1970
+    const UNIT_NAME = { s: 'seconds', ms: 'milliseconds', us: 'microseconds', ns: 'nanoseconds' };
+    const UNIT_DIV = { s: 1e-3, ms: 1, us: 1e3, ns: 1e6 };   // divide value by this to get ms
+    const SUB_MS_INT_DIGITS = { s: 0, ms: 0, us: 3, ns: 6 };  // trailing integer digits finer than 1 ms
+    // Offsets in minutes east of UTC that are (or were recently) in real-world use.
+    const OFFSETS = [-720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60, 0, 60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390, 420, 480, 525, 540, 570, 600, 630, 660, 720, 765, 780, 840];
+
+    function loadPrefs() {
       try {
-        await navigator.clipboard.writeText(text);
-        btn.classList.add('btn-active');
-        setTimeout(() => btn.classList.remove('btn-active'), 900);
-      } catch { /* clipboard blocked */ }
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        const out = {};
+        if (p.unit in UNIT_DIV || p.unit === 'auto') out.unit = p.unit;
+        if (p.tz === 'local' || OFFSETS.includes(Number(p.tz))) out.tz = String(p.tz);
+        return out;
+      } catch { return {}; }
+    }
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify({ unit: state.unit, tz: state.tz })); } catch {}
     }
 
-    // Each output row gets a copy button in its third grid column.
-    document.querySelectorAll('.ts-rows dd').forEach(dd => {
-      const val = dd.querySelector('.ts-val');
-      const b = document.createElement('button');
-      b.className = 'btn-icon btn-icon-sm ghost';
-      b.title = 'Copy ' + dd.previousElementSibling.textContent;
-      b.setAttribute('aria-label', b.title);
-      b.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg>';
-      b.onclick = () => copyText(b, val.textContent);
-      dd.appendChild(b);
-    });
+    // ── 2. State ──────────────────────────────────────────────────────
+    const state = { ...DEFAULTS, ...loadPrefs(), lastMs: null, lastDtMs: null };
 
-    // ── Formatting ─────────────────────────────────────────────────────
+    // ── 3. Elements ───────────────────────────────────────────────────
+    const els = {
+      tsIn: $('ts-in'), tsClear: $('ts-clear'), detected: $('ts-detected'),
+      tsError: $('ts-error'), tsErrorMsg: $('ts-error-msg'), tsGoto: $('ts-goto'), tsSnippet: $('ts-snippet'),
+      tsWarn: $('ts-warn'), tsResult: $('ts-result'), tsEmpty: $('ts-empty'),
+      dtIn: $('dt-in'), tz: $('tz'), dtError: $('dt-error'), dtResult: $('dt-result'),
+    };
+    const show = (el, on) => el.classList.toggle('hidden', !on);
+
+    // ── 4. Pure logic ─────────────────────────────────────────────────
     const pad = (n, w = 2) => String(Math.abs(n)).padStart(w, '0');
     const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
     const localFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'long' });
@@ -344,22 +402,6 @@
       const ys = y >= 0 && y <= 9999 ? pad(y, 4) : (y < 0 ? '-' : '+') + pad(y, 6);
       return `${ys}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}${offsetStr(-d.getTimezoneOffset())}`;
     }
-    function setRow(id, text) { $(id).textContent = text; }
-
-    // ── Live clock ─────────────────────────────────────────────────────
-    function tick() {
-      const now = Date.now();
-      $('now-s').textContent = Math.floor(now / 1000);
-      $('now-ms').textContent = now;
-      // Keep the relative outputs fresh.
-      if (lastMs !== null) $('o-rel').textContent = relative(lastMs);
-      if (lastDtMs !== null) $('d-rel').textContent = relative(lastDtMs);
-    }
-
-    // ── Timestamp → Date ──────────────────────────────────────────────
-    const tsIn = $('ts-in');
-    let lastMs = null, debounce;
-
     function detectUnit(digits) {
       // Pick by magnitude: up to 11 digits = seconds (covers to year 5138), 14 = ms, 17 = µs, else ns.
       if (digits <= 11) return 's';
@@ -367,112 +409,221 @@
       if (digits <= 17) return 'us';
       return 'ns';
     }
-    const UNIT_NAME = { s: 'seconds', ms: 'milliseconds', us: 'microseconds', ns: 'nanoseconds' };
-    const UNIT_DIV = { s: 1e-3, ms: 1, us: 1e3, ns: 1e6 };   // divide value by this to get ms
-
-    function setUnit(u) {
-      unit = u;
-      document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('on', b.dataset.unit === u));
-      convertTs();
+    // Wall-clock fields of `ms` as seen at `tz` ('local' or minutes east of UTC) → datetime-local value.
+    function toInputValue(ms, tz) {
+      const d = new Date(tz === 'local' ? ms : ms + Number(tz) * 60000);
+      const g = tz === 'local'
+        ? [d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()]
+        : [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()];
+      return `${pad(g[0], 4)}-${pad(g[1] + 1)}-${pad(g[2])}T${pad(g[3])}:${pad(g[4])}:${pad(g[5])}`;
     }
 
+    // Parse the timestamp field. Returns { ms, unit, detected, subMs } or { error, col }.
+    function parseTs(text, unitPref) {
+      // Thousands separators and spaces are allowed; find the first character that isn't.
+      const bad = /[^0-9_,\s.+-]/.exec(text);
+      if (bad) return { error: `Unexpected “${bad[0]}” at column ${bad.index + 1} — a Unix timestamp is digits only, such as 1700000000.`, col: bad.index };
+      const raw = text.trim().replace(/[_,\s]/g, '');
+      if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(raw)) {
+        const lead = text.search(/\S/);
+        for (let i = 0; i < text.length; i++) {
+          if ((text[i] === '+' || text[i] === '-') && i !== lead) return { error: 'A sign (+ or −) is only allowed at the start.', col: i };
+        }
+        const second = text.indexOf('.', text.indexOf('.') + 1);
+        if (text.includes('.') && second > 0) return { error: 'More than one decimal point.', col: second };
+        return { error: 'Not a number — enter a Unix timestamp such as 1700000000.', col: null };
+      }
+      const [intRaw, frac = ''] = raw.replace(/^[-+]/, '').split('.');
+      const intPart = intRaw.replace(/^0+(?=\d)/, '');
+      const unit = unitPref === 'auto' ? detectUnit(intPart.length) : unitPref;
+      const ms = Number(raw) / UNIT_DIV[unit];
+      if (!Number.isFinite(ms) || Math.abs(ms) > MAX_MS) return { error: 'Out of range — JavaScript dates only cover ±8.64 × 10¹⁵ ms (about ±275,000 years) around 1970.', col: null };
+      // Digits finer than a millisecond that JavaScript dates can't keep.
+      const fracKeep = unit === 's' ? 3 : 0;
+      const subInt = SUB_MS_INT_DIGITS[unit] ? intPart.slice(-SUB_MS_INT_DIGITS[unit]) : '';
+      const subMs = /[1-9]/.test(subInt + frac.slice(fracKeep));
+      return { ms, unit, detected: unitPref === 'auto', subMs };
+    }
+
+    // ── 5. Render ─────────────────────────────────────────────────────
+    function renderUnit() {
+      document.querySelectorAll('[data-unit]').forEach((b) => {
+        const on = b.dataset.unit === state.unit;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    }
+    function tsFail(msg, col) {
+      els.tsErrorMsg.textContent = msg;
+      const text = els.tsIn.value;
+      const hasCol = col !== null && col !== undefined;
+      show(els.tsGoto, hasCol);
+      show(els.tsSnippet, hasCol);
+      if (hasCol) {
+        els.tsSnippet.textContent = `${text}\n${' '.repeat(col)}^`;
+        els.tsGoto.onclick = () => { els.tsIn.focus(); els.tsIn.setSelectionRange(col, col + 1); };
+      }
+      show(els.tsError, true);
+      show(els.tsResult, false);
+    }
     function convertTs() {
-      const raw = tsIn.value.trim().replace(/[_,\s]/g, '');
-      $('ts-error').classList.add('hidden');
-      $('ts-clear').classList.toggle('hidden', !tsIn.value);
-      $('ts-detected').textContent = '';
-      lastMs = null;
-      if (!raw) { $('ts-out').classList.add('hidden'); return; }
-      const fail = msg => { $('ts-error').textContent = '❌ ' + msg; $('ts-error').classList.remove('hidden'); $('ts-out').classList.add('hidden'); };
-      if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(raw)) return fail('Not a number — enter a Unix timestamp such as 1700000000.');
-      const intDigits = raw.replace(/^[-+]/, '').split('.')[0].replace(/^0+(?=\d)/, '').length;
-      const u = unit === 'auto' ? detectUnit(intDigits) : unit;
-      if (unit === 'auto') $('ts-detected').textContent = `Detected: ${UNIT_NAME[u]}`;
-      const ms = Number(raw) / UNIT_DIV[u];
-      if (!Number.isFinite(ms) || Math.abs(ms) > MAX_MS) return fail('Out of range — JavaScript dates only cover ±8.64 × 10¹⁵ ms (about ±275,000 years) around 1970.');
-      const d = new Date(ms);
-      lastMs = ms;
-      setRow('o-local', localFmt.format(d));
-      setRow('o-utc', utcFmt.format(d));
-      setRow('o-iso', d.toISOString());
-      setRow('o-isol', isoLocal(d));
-      setRow('o-rel', relative(ms));
-      setRow('o-s', String(Math.floor(ms / 1000)));
-      setRow('o-ms', String(Math.floor(ms)));
-      $('ts-out').classList.remove('hidden');
+      const text = els.tsIn.value;
+      show(els.tsError, false);
+      show(els.tsWarn, false);
+      show(els.tsClear, text.length > 0);
+      show(els.detected, false);
+      state.lastMs = null;
+      if (!text.trim()) { show(els.tsResult, false); show(els.tsEmpty, true); return; }
+      show(els.tsEmpty, false);
+      const r = parseTs(text, state.unit);
+      if (r.error) return tsFail(r.error, r.col);
+      if (r.detected) { els.detected.textContent = `Detected: ${UNIT_NAME[r.unit]}`; show(els.detected, true); }
+      if (r.subMs) {
+        els.tsWarn.textContent = 'Digits finer than a millisecond are dropped — JavaScript dates only keep millisecond precision.';
+        show(els.tsWarn, true);
+      }
+      const ms = r.ms, d = new Date(ms);
+      state.lastMs = ms;
+      $('o-local').textContent = localFmt.format(d);
+      $('o-utc').textContent = utcFmt.format(d);
+      $('o-iso').textContent = d.toISOString();
+      $('o-isol').textContent = isoLocal(d);
+      $('o-rel').textContent = relative(ms);
+      $('o-s').textContent = String(Math.floor(ms / 1000));
+      $('o-ms').textContent = String(Math.floor(ms));
+      show(els.tsResult, true);
     }
-    tsIn.addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(convertTs, 150); });
-    tsIn.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(debounce); convertTs(); } });
-    function fillNow() {
-      const now = Date.now();
-      tsIn.value = unit === 'ms' ? now : unit === 'us' ? now * 1000 : unit === 'ns' ? `${now}000000` : Math.floor(now / 1000);
-      convertTs();
+
+    function dtFail(msg) {
+      els.dtError.textContent = msg;
+      show(els.dtError, true);
+      show(els.dtResult, false);
     }
-    function clearTs() { tsIn.value = ''; convertTs(); tsIn.focus(); }
-
-    // ── Date → Timestamp ──────────────────────────────────────────────
-    const dtIn = $('dt-in'), tzSel = $('tz');
-    let lastDtMs = null;
-
-    // Offsets in minutes east of UTC that are (or were recently) in real-world use.
-    const OFFSETS = [-720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60, 0, 60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390, 420, 480, 525, 540, 570, 600, 630, 660, 720, 765, 780, 840];
-    (function buildTz() {
-      const localOff = -new Date().getTimezoneOffset();
-      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'browser';
-      const opts = [`<option value="local">Local — ${zone}</option>`, '<option value="0">UTC</option>'];
-      for (const m of OFFSETS) if (m !== 0) opts.push(`<option value="${m}">UTC${offsetStr(m)}${m === localOff ? ' (your offset now)' : ''}</option>`);
-      tzSel.innerHTML = opts.join('');
-    })();
-
     function convertDt() {
-      $('dt-error').classList.add('hidden');
-      lastDtMs = null;
-      const v = dtIn.value;
+      show(els.dtError, false);
+      state.lastDtMs = null;
+      const v = els.dtIn.value;
       if (!v) {
-        $('dt-out').classList.add('hidden');
-        if (dtIn.validity.badInput) { $('dt-error').textContent = '❌ Incomplete or invalid date.'; $('dt-error').classList.remove('hidden'); }
+        show(els.dtResult, false);
+        if (els.dtIn.validity.badInput) dtFail('Incomplete or invalid date — fill in every part of the date and time.');
         return;
       }
       const m = /^(\d{4,6})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/.exec(v);
-      if (!m) { $('dt-error').textContent = '❌ Invalid date.'; $('dt-error').classList.remove('hidden'); $('dt-out').classList.add('hidden'); return; }
+      if (!m) return dtFail(`Invalid date “${v}”.`);
       const [y, mo, da, h, mi, s = 0, frac = '0'] = m.slice(1);
       const msPart = Number(frac.padEnd(3, '0'));
       let ms;
-      if (tzSel.value === 'local') {
+      if (state.tz === 'local') {
         const d = new Date(+y, mo - 1, +da, +h, +mi, +s, msPart);
         d.setFullYear(+y);  // two-digit years would otherwise map to 19xx
         ms = d.getTime();
       } else {
         ms = Date.UTC(+y, mo - 1, +da, +h, +mi, +s, msPart);
         const tmp = new Date(ms); tmp.setUTCFullYear(+y); ms = tmp.getTime();
-        ms -= Number(tzSel.value) * 60000;
+        ms -= Number(state.tz) * 60000;
       }
-      if (!Number.isFinite(ms)) { $('dt-error').textContent = '❌ Out of range.'; $('dt-error').classList.remove('hidden'); $('dt-out').classList.add('hidden'); return; }
-      lastDtMs = ms;
-      setRow('d-s', String(Math.floor(ms / 1000)));
-      setRow('d-ms', String(ms));
-      setRow('d-iso', new Date(ms).toISOString());
-      setRow('d-rel', relative(ms));
-      $('dt-out').classList.remove('hidden');
+      if (!Number.isFinite(ms)) return dtFail('Out of range — JavaScript dates only cover about ±275,000 years around 1970.');
+      state.lastDtMs = ms;
+      $('d-s').textContent = String(Math.floor(ms / 1000));
+      $('d-ms').textContent = String(ms);
+      $('d-iso').textContent = new Date(ms).toISOString();
+      $('d-rel').textContent = relative(ms);
+      show(els.dtResult, true);
     }
-    function toLocalInput(d) {
-      return `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+    function tick() {
+      const now = Date.now();
+      $('now-s').textContent = Math.floor(now / 1000);
+      $('now-ms').textContent = now;
+      // Keep the relative outputs fresh.
+      if (state.lastMs !== null) $('o-rel').textContent = relative(state.lastMs);
+      if (state.lastDtMs !== null) $('d-rel').textContent = relative(state.lastDtMs);
     }
+
+    // ── 6. Events ─────────────────────────────────────────────────────
+    function flashIcon(btn) {
+      const orig = btn.innerHTML, title = btn.title;
+      btn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#lu-check"/></svg>';
+      btn.title = 'Copied!';
+      setTimeout(() => { btn.innerHTML = orig; btn.title = title; }, 1500);
+    }
+    function flash(btn, text = '✓ Copied!') {
+      const orig = btn.innerHTML;
+      btn.textContent = text;
+      setTimeout(() => { btn.innerHTML = orig; }, 1500);
+    }
+    async function copyText(btn, text) {
+      if (!text) return;
+      const isIcon = btn.classList.contains('btn-icon');
+      try { await navigator.clipboard.writeText(text); isIcon ? flashIcon(btn) : flash(btn); } catch { if (!isIcon) flash(btn, 'Copy failed'); }
+    }
+    const rowsText = (dl) => [...dl.querySelectorAll('.ts-row')].map((r) => `${r.querySelector('dt').textContent}: ${r.querySelector('dd').textContent}`).join('\n');
+
+    // A copy button on every result row.
+    document.querySelectorAll('.ts-row').forEach((row) => {
+      const label = row.querySelector('dt').textContent;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-icon btn-icon-sm ghost';
+      b.title = `Copy ${label}`;
+      b.setAttribute('aria-label', b.title);
+      b.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg>';
+      b.addEventListener('click', () => copyText(b, row.querySelector('dd').textContent));
+      row.appendChild(b);
+    });
+    $('copy-now-s').addEventListener('click', (e) => copyText(e.currentTarget, $('now-s').textContent));
+    $('copy-now-ms').addEventListener('click', (e) => copyText(e.currentTarget, $('now-ms').textContent));
+    $('ts-copy-all').addEventListener('click', (e) => copyText(e.currentTarget, rowsText($('ts-out'))));
+    $('dt-copy-all').addEventListener('click', (e) => copyText(e.currentTarget, rowsText($('dt-out'))));
+
+    let debounce;
+    els.tsIn.addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(convertTs, 150); });
+    els.tsIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(debounce); convertTs(); } });
+    function fillNow() {
+      const now = Date.now();
+      const u = state.unit;
+      els.tsIn.value = u === 'ms' ? now : u === 'us' ? now * 1000 : u === 'ns' ? `${now}000000` : Math.floor(now / 1000);
+      convertTs();
+    }
+    $('ts-now').addEventListener('click', fillNow);
+    $('ts-now-2').addEventListener('click', () => { fillNow(); els.tsIn.focus(); });
+    els.tsClear.addEventListener('click', () => { els.tsIn.value = ''; convertTs(); els.tsIn.focus(); });
+    document.querySelectorAll('[data-unit]').forEach((b) => b.addEventListener('click', () => {
+      state.unit = b.dataset.unit;
+      savePrefs();
+      renderUnit();
+      convertTs();
+    }));
+
+    // Time-zone select: Local, UTC, then fixed offsets.
+    (function buildTz() {
+      const localOff = -new Date().getTimezoneOffset();
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'browser';
+      const add = (value, label) => { const o = document.createElement('option'); o.value = value; o.textContent = label; els.tz.appendChild(o); };
+      add('local', `Local — ${zone}`);
+      add('0', 'UTC');
+      for (const m of OFFSETS) if (m !== 0) add(String(m), `UTC${offsetStr(m)}${m === localOff ? ' (your offset now)' : ''}`);
+      els.tz.value = state.tz;
+    })();
+    // "Now" fills the current wall-clock time in the selected zone.
     function dtNow() {
-      tzSel.value = 'local';
-      dtIn.value = toLocalInput(new Date());
+      els.dtIn.value = toInputValue(Date.now(), state.tz);
       convertDt();
     }
-    dtIn.addEventListener('input', convertDt);
-    dtIn.addEventListener('change', convertDt);
-    tzSel.addEventListener('change', convertDt);
+    els.dtIn.addEventListener('input', convertDt);
+    els.dtIn.addEventListener('change', convertDt);
+    els.tz.addEventListener('change', () => { state.tz = els.tz.value; savePrefs(); convertDt(); });
+    $('dt-now').addEventListener('click', dtNow);
 
+    // ── 7. Init ───────────────────────────────────────────────────────
+    renderUnit();
     // Pre-fill from ?t=<epoch> so links like /timestamp?t=1700000000 work; otherwise start with "now".
     const qT = new URLSearchParams(location.search).get('t');
-    if (qT) { tsIn.value = qT; convertTs(); } else fillNow();
+    if (qT) { els.tsIn.value = qT; convertTs(); } else fillNow();
     dtNow();
     tick();
     setInterval(tick, 1000);
+  })();
   </script>
 
 </body>

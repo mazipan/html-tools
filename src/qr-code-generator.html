@@ -15,155 +15,34 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Two-column layout — controls left, preview right; collapses on mobile. */
-    .qr-layout {
-      display: grid;
-      grid-template-columns: 1fr 360px;
-      gap: 1.5rem;
-      align-items: start;
-    }
-    @media (max-width: 900px) {
-      .qr-layout { grid-template-columns: 1fr; }
-    }
+    /* qr-code-generator — tool-local pieces (tokens only, no light overrides needed) */
+    .qr-stage { padding: 1.25rem; }
+    .qr-preview { width: min(100%, 22rem); aspect-ratio: 1 / 1; }
+    .qr-preview > svg { width: 100%; height: 100%; display: block; }
+    .qr-empty { border: 0; background: none; box-shadow: none; }
+    .qr-warn { display: flex; flex-direction: column; gap: 0.25rem; }
+    .editor.qr-drop, .drop-zone.qr-drop { border-color: var(--accent); }
+    @media (max-width: 1023px) { .qr-preview-col { order: -1; } }
 
-    /* Preview stage — sticky on desktop, scales with width. */
-    .qr-stage {
-      position: sticky;
-      top: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    .qr-preview {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      border: 1px solid #1f2937;
-      border-radius: 0.75rem;
-      background:
-        linear-gradient(45deg, #1f2937 25%, transparent 25%),
-        linear-gradient(-45deg, #1f2937 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #1f2937 75%),
-        linear-gradient(-45deg, transparent 75%, #1f2937 75%);
-      background-size: 16px 16px;
-      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.75rem;
-    }
-    .qr-preview > svg,
-    .qr-preview > img {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .qr-preview.empty {
-      background: #0b1220;
-      color: #4b5563;
-      font-size: 0.85rem;
-      text-align: center;
-      padding: 1.5rem;
-    }
-
-    /* Sections in the controls column */
-    .qr-section { margin-bottom: 1rem; }
-    .qr-section-label {
-      display: block;
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #6b7280;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 0.4rem;
-    }
-
-    /* Color row — swatch input + label */
-    .qr-color-row {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      flex-wrap: wrap;
-    }
-    .qr-color-row label.swatch-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.75rem;
-      color: #d1d5db;
-      cursor: pointer;
-    }
-    input[type="color"].swatch-input {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 1.6rem;
-      height: 1.6rem;
-      border: 1px solid #374151;
-      border-radius: 0.35rem;
-      padding: 0;
-      background: transparent;
-      cursor: pointer;
-    }
-    input[type="color"].swatch-input::-webkit-color-swatch-wrapper { padding: 0; }
-    input[type="color"].swatch-input::-webkit-color-swatch { border: none; border-radius: 0.25rem; }
-    input[type="color"].swatch-input::-moz-color-swatch { border: none; border-radius: 0.25rem; }
-    input[type="color"].swatch-input:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    /* Logo tile (after a file is loaded) */
+    /* Loaded custom logo row */
     .qr-logo-tile {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      padding: 0.4rem 0.6rem;
-      background: #0b1220;
-      border: 1px solid #374151;
-      border-radius: 0.4rem;
-      font-size: 0.7rem;
-      color: #d1d5db;
+      display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.4rem 0.4rem 0.6rem;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+      font-size: 0.75rem; color: var(--text);
     }
-    .qr-logo-tile img {
-      width: 28px;
-      height: 28px;
-      object-fit: contain;
-      background: #fff;
-      border-radius: 0.2rem;
-    }
-    .qr-logo-tile button {
-      background: transparent;
-      border: none;
-      color: #9ca3af;
-      cursor: pointer;
-      padding: 0 0.2rem;
-      font-size: 0.85rem;
-    }
-    .qr-logo-tile button:hover { color: #fca5a5; }
+    .qr-logo-tile img { width: 28px; height: 28px; object-fit: contain; background: #fff; border-radius: var(--radius-sm); flex-shrink: 0; }
 
-    /* Logo preset tile (grid of brand marks) */
+    /* Logo preset tiles (the brand marks inside are content colours) */
     .qr-preset-tile {
-      aspect-ratio: 1 / 1;
-      border-radius: 0.4rem;
-      cursor: pointer;
-      border: 2px solid transparent;
-      background: #0b1220;
+      aspect-ratio: 1 / 1; padding: 0; overflow: hidden; display: block; cursor: pointer;
+      border-radius: var(--radius-sm); border: 2px solid transparent; background: var(--surface-2);
       transition: transform 0.1s, border-color 0.1s;
-      padding: 0;
-      overflow: hidden;
-      display: block;
     }
-    .qr-preset-tile:hover { transform: scale(1.05); border-color: #4b5563; }
-    .qr-preset-tile.on { border-color: var(--accent); }
-    .qr-preset-tile img,
+    .qr-preset-tile:hover { transform: scale(1.06); border-color: var(--border-strong); }
+    .qr-preset-tile[aria-pressed="true"] { border-color: var(--accent); }
+    .qr-preset-tile:focus-visible { outline: 2px solid var(--accent-h); outline-offset: 2px; }
     .qr-preset-tile svg { width: 100%; height: 100%; display: block; }
-
-    /* Capacity stat */
-    .qr-stat {
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.72rem;
-      color: #9ca3af;
-    }
-    .qr-stat .good { color: #4ade80; }
-    .qr-stat .warn { color: #facc15; }
-    .qr-stat .bad  { color: #f87171; }
+    .qr-preset-none { color: var(--text-muted); }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -192,151 +71,151 @@
       <p class="mt-1.5 text-sm text-gray-500">Turn any text, URL, WiFi config, or vCard into a QR code. Live SVG preview, downloadable as SVG or PNG.</p>
     </header>
 
-    <div class="qr-layout">
-      <!-- ── Controls column ───────────────────────────────────── -->
-      <div>
-        <!-- Quick-fill sample chips -->
-        <div class="qr-section">
-          <span class="qr-section-label">Quick fill</span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" class="chip" data-sample="url"   onclick="loadSample('url')">🌐 URL</button>
-            <button type="button" class="chip" data-sample="email" onclick="loadSample('email')">📧 Email</button>
-            <button type="button" class="chip" data-sample="sms"   onclick="loadSample('sms')">📱 SMS</button>
-            <button type="button" class="chip" data-sample="wifi"  onclick="loadSample('wifi')">📶 WiFi</button>
-            <button type="button" class="chip" data-sample="vcard" onclick="loadSample('vcard')">👤 vCard</button>
-            <button type="button" class="chip" data-sample="geo"   onclick="loadSample('geo')">📍 Geo</button>
-          </div>
+    <!-- Input -->
+    <section id="qr-editor" class="editor mb-4" style="--editor-h: 8rem">
+      <div class="editor-bar">
+        <label for="qr-input" class="pane-title">Content to encode</label>
+        <div class="pane-actions">
+          <button id="qr-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear content" title="Clear content"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
         </div>
+      </div>
+      <div class="editor-body">
+        <textarea id="qr-input" class="textarea textarea-code is-wrap" placeholder="Paste a URL, text, WiFi config, vCard, …" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      </div>
+      <div class="editor-foot">
+        <span id="qr-char-count" class="editor-foot-group" aria-live="polite">0 characters</span>
+        <span id="qr-capacity" class="badge hidden"></span>
+      </div>
+    </section>
 
-        <!-- Input -->
-        <div class="qr-section">
-          <label for="qr-input" class="qr-section-label">Content to encode</label>
-          <textarea id="qr-input" class="textarea input-mono w-full" rows="6"
-                    placeholder="Paste a URL, text, WiFi config, vCard, …"
-                    spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-          <div class="flex flex-wrap items-center justify-between gap-2 mt-1.5">
-            <div class="qr-stat" id="qr-char-count">0 characters</div>
-            <div class="qr-stat" id="qr-capacity"></div>
-          </div>
+    <div class="toolbar mb-6">
+      <div class="field-group">
+        <span id="fill-label" class="field-label">Quick fill</span>
+        <div class="flex flex-wrap gap-1.5" role="group" aria-labelledby="fill-label">
+          <button type="button" class="chip" data-sample="url" aria-pressed="false">🌐 URL</button>
+          <button type="button" class="chip" data-sample="email" aria-pressed="false">📧 Email</button>
+          <button type="button" class="chip" data-sample="sms" aria-pressed="false">📱 SMS</button>
+          <button type="button" class="chip" data-sample="wifi" aria-pressed="false">📶 WiFi</button>
+          <button type="button" class="chip" data-sample="vcard" aria-pressed="false">👤 vCard</button>
+          <button type="button" class="chip" data-sample="geo" aria-pressed="false">📍 Geo</button>
         </div>
+      </div>
+    </div>
 
-        <!-- Options toolbar -->
-        <div class="qr-section">
-          <div class="flex items-center gap-1.5 mb-1.5">
-            <span class="qr-section-label" style="margin-bottom: 0">Error correction</span>
+    <div class="layout-sidebar" style="--sidebar-w: 20rem">
+
+      <!-- ── Options panel ─────────────────────────────────────── -->
+      <aside class="panel is-sticky" aria-label="QR code options">
+        <!-- Logo file input first in the DOM so a handed-off image lands here. -->
+        <input type="file" id="qr-logo-input" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" class="sr-only" tabindex="-1" aria-hidden="true">
+
+        <div class="field">
+          <span class="field-label inline-flex items-center gap-1.5"><span id="ecc-label">Error correction</span>
             <span class="tooltip" tabindex="0">
               <span class="tooltip-trigger" aria-hidden="true">i</span>
               <span class="tooltip-text" role="tooltip">How much of the code is reserved for redundancy. L: ~7% recovery · M: ~15% · Q: ~25% · H: ~30%. Higher levels survive more damage (printed, smudged, partially obscured, logo overlay) but fit less data in the same code.</span>
             </span>
+          </span>
+          <div id="qr-ecc" class="flex gap-1" role="group" aria-labelledby="ecc-label">
+            <button type="button" class="pill pill-sm is-square" data-ecc="L" aria-pressed="false" title="~7% recovery">L</button>
+            <button type="button" class="pill pill-sm is-square" data-ecc="M" aria-pressed="true" title="~15% recovery">M</button>
+            <button type="button" class="pill pill-sm is-square" data-ecc="Q" aria-pressed="false" title="~25% recovery">Q</button>
+            <button type="button" class="pill pill-sm is-square" data-ecc="H" aria-pressed="false" title="~30% recovery">H</button>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5" id="qr-ecc">
-            <button type="button" class="pill" data-ecc="L" onclick="setEcc('L')" title="~7% recovery">L</button>
-            <button type="button" class="pill" data-ecc="M" onclick="setEcc('M')" title="~15% recovery">M</button>
-            <button type="button" class="pill" data-ecc="Q" onclick="setEcc('Q')" title="~25% recovery">Q</button>
-            <button type="button" class="pill" data-ecc="H" onclick="setEcc('H')" title="~30% recovery">H</button>
-            <span class="qr-stat ml-1" id="qr-ecc-note"></span>
-          </div>
+          <p id="qr-ecc-note" class="field-hint hidden">Locked to H while a logo is shown, so the code stays scannable.</p>
         </div>
 
-        <div class="qr-section">
-          <div class="flex items-center gap-1.5 mb-1.5">
-            <span class="qr-section-label" style="margin-bottom: 0">Corner style</span>
+        <div class="field">
+          <span class="field-label inline-flex items-center gap-1.5"><span id="corner-label">Corner style</span>
             <span class="tooltip" tabindex="0">
               <span class="tooltip-trigger" aria-hidden="true">i</span>
               <span class="tooltip-text" role="tooltip">Visual style for the three large position-detection patterns at top-left, top-right, and bottom-left. The structure (a 7×7 ring around a 3×3 center) stays the same — only the shape of the corners and dot change, so the code still scans.</span>
             </span>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5" id="qr-corner">
-            <button type="button" class="pill" data-corner="square"  onclick="setCornerStyle('square')">Square</button>
-            <button type="button" class="pill" data-corner="rounded" onclick="setCornerStyle('rounded')">Rounded</button>
-            <button type="button" class="pill" data-corner="circle"  onclick="setCornerStyle('circle')">Circle</button>
-            <button type="button" class="pill" data-corner="eye"     onclick="setCornerStyle('eye')">Eye</button>
-          </div>
-        </div>
-
-        <div class="qr-section">
-          <span class="qr-section-label">Colors</span>
-          <div class="qr-color-row">
-            <label class="swatch-label">
-              <input type="color" id="qr-fg" class="swatch-input" value="#000000">
-              Foreground
-            </label>
-            <label class="swatch-label">
-              <input type="color" id="qr-bg" class="swatch-input" value="#ffffff">
-              Background
-            </label>
-            <label class="switch">
-              <input type="checkbox" id="qr-transparent">
-              <span>Transparent background</span>
-            </label>
+          </span>
+          <div id="qr-corner" class="flex flex-wrap gap-1" role="group" aria-labelledby="corner-label">
+            <button type="button" class="pill pill-sm" data-corner="square" aria-pressed="true">Square</button>
+            <button type="button" class="pill pill-sm" data-corner="rounded" aria-pressed="false">Rounded</button>
+            <button type="button" class="pill pill-sm" data-corner="circle" aria-pressed="false">Circle</button>
+            <button type="button" class="pill pill-sm" data-corner="eye" aria-pressed="false">Eye</button>
           </div>
         </div>
 
-        <div class="qr-section">
-          <span class="qr-section-label">Layout</span>
-          <div class="flex flex-wrap items-center gap-3">
-            <label class="switch">
-              <input type="checkbox" id="qr-quiet" checked>
-              <span>Quiet zone (light border)</span>
+        <hr class="panel-divider">
+
+        <div class="flex flex-wrap items-end gap-3">
+          <div class="field">
+            <span id="fg-label" class="field-label">Foreground</span>
+            <label class="color-btn" id="qr-fg-btn">
+              <input type="color" id="qr-fg" value="#000000" aria-labelledby="fg-label">
+              <span class="color-btn-swatch"></span>
+              <span class="color-btn-hex">000000</span>
+            </label>
+          </div>
+          <div id="qr-bg-field" class="field">
+            <span id="bg-label" class="field-label">Background</span>
+            <label class="color-btn" id="qr-bg-btn">
+              <input type="color" id="qr-bg" value="#ffffff" aria-labelledby="bg-label">
+              <span class="color-btn-swatch"></span>
+              <span class="color-btn-hex">FFFFFF</span>
             </label>
           </div>
         </div>
+        <label class="switch"><input type="checkbox" id="qr-transparent"><span>Transparent background</span></label>
+        <label class="switch"><input type="checkbox" id="qr-quiet" checked><span>Quiet zone (light border)</span></label>
 
-        <!-- Center logo (collapsible) -->
-        <details class="disclosure qr-section">
+        <hr class="panel-divider">
+
+        <!-- Center logo -->
+        <details class="disclosure" id="qr-logo-disclosure">
           <summary><svg class="icon" aria-hidden="true"><use href="#lu-image"/></svg> Center logo (optional)</summary>
           <div class="disclosure-content"><div class="disclosure-body">
-            <p class="text-xs text-gray-500 mb-3">Adding a logo automatically locks error correction to H so the code stays scannable. Keep the logo under ~20% of the code area.</p>
-
-            <!-- Presets -->
-            <div class="mb-3">
-              <span class="qr-section-label">Presets</span>
-              <div id="qr-logo-presets" class="grid grid-cols-5 gap-1.5"></div>
+            <p class="field-hint mb-3">Adding a logo locks error correction to H so the code stays scannable.</p>
+            <div class="field mb-3">
+              <span id="presets-label" class="field-label">Presets</span>
+              <div id="qr-logo-presets" class="grid grid-cols-6 gap-1.5" role="group" aria-labelledby="presets-label"></div>
             </div>
-
-            <!-- Custom upload -->
-            <span class="qr-section-label">Or upload your own</span>
-            <div id="qr-logo-zone" class="drop-zone compact" tabindex="0" role="button" aria-label="Drop a logo image, or click to select">
-              <div id="qr-logo-empty" class="text-center text-sm text-gray-400 py-2">
-                <div>Drop or click to add a custom logo</div>
-                <div class="text-xs text-gray-500 mt-0.5">PNG, JPEG, or SVG</div>
+            <div class="field">
+              <span class="field-label">Or upload your own</span>
+              <div id="qr-logo-zone" class="drop-zone compact text-center" tabindex="0" role="button" aria-label="Drop a logo image, or click to choose one">
+                <span class="text-xs text-gray-400">Drop PNG, JPEG, WebP or SVG, or click to browse</span>
               </div>
-              <div id="qr-logo-loaded" class="hidden items-center justify-between gap-2 px-1 py-1">
-                <div class="qr-logo-tile">
-                  <img id="qr-logo-preview" alt="">
-                  <span id="qr-logo-name" class="truncate max-w-[14rem]"></span>
-                </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="clearLogo(event)" title="Remove logo"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Remove</button>
+              <div id="qr-logo-loaded" class="qr-logo-tile hidden">
+                <img id="qr-logo-preview" alt="">
+                <span id="qr-logo-name" class="truncate min-w-0 flex-1"></span>
+                <button id="qr-logo-remove" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Remove logo" title="Remove logo"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
               </div>
-              <input type="file" id="qr-logo-input" accept="image/*" class="hidden">
             </div>
-            <div id="qr-logo-warn" class="warn-bar mt-2 hidden"></div>
           </div></div>
         </details>
-      </div>
 
-      <!-- ── Preview column ───────────────────────────────────── -->
-      <div class="qr-stage">
-        <div id="qr-preview" class="qr-preview empty">Encoded QR code will appear here.</div>
+        <button id="qr-reset" type="button" class="btn btn-secondary btn-sm self-start hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset options</button>
+      </aside>
 
-        <div id="qr-meta" class="qr-stat text-center"></div>
-
-        <div id="qr-error" class="error-bar hidden"></div>
-
-        <!-- Export row -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" class="btn btn-primary" id="qr-download-svg" onclick="downloadSVG()" disabled><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> SVG</button>
-          <div class="flex items-center gap-1">
-            <button type="button" class="btn btn-secondary" id="qr-download-png" onclick="downloadPNG()" disabled><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> PNG</button>
-            <select id="qr-png-size" class="select" aria-label="PNG size">
-              <option value="512">512 px</option>
-              <option value="1024" selected>1024 px</option>
-              <option value="2048">2048 px</option>
-            </select>
+      <!-- ── Preview + export ───────────────────────────────────── -->
+      <div class="min-w-0 flex flex-col gap-4 qr-preview-col">
+        <div id="qr-stage" class="stage checker qr-stage" style="--stage-h: 24rem">
+          <div id="qr-preview" class="qr-preview hidden"></div>
+          <div id="qr-empty" class="empty-state qr-empty">
+            <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-qr-code"/></svg>
+            <p class="empty-state-title">Nothing to encode yet</p>
+            <p class="empty-state-hint">Type or paste content above, or pick a quick-fill type. The code updates as you type.</p>
           </div>
-          <button type="button" class="btn btn-secondary" id="qr-copy-png" onclick="copyPNG()" disabled><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
         </div>
-        <div id="qr-status" class="qr-stat text-center"></div>
+
+        <div id="qr-error" class="error-bar hidden" role="alert"></div>
+        <div id="qr-warn" class="warn-bar qr-warn hidden" role="status"></div>
+
+        <div id="qr-actions" class="action-bar hidden">
+          <button type="button" class="btn btn-primary" id="qr-download-svg"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> SVG</button>
+          <button type="button" class="btn btn-secondary" id="qr-download-png"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> PNG</button>
+          <select id="qr-png-size" class="select" aria-label="PNG size">
+            <option value="512">512 px</option>
+            <option value="1024" selected>1024 px</option>
+            <option value="2048">2048 px</option>
+          </select>
+          <button type="button" class="btn btn-secondary" id="qr-copy-png"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy PNG</button>
+          <span id="qr-meta" class="ml-auto stats text-gray-500" aria-live="polite"></span>
+        </div>
       </div>
     </div>
 
@@ -374,9 +253,9 @@
         <h2 class="text-xl font-bold text-white mb-4">Tips &amp; caveats</h2>
         <ul class="text-gray-400 leading-relaxed space-y-2 list-disc list-inside">
           <li>Test the code on a real phone before printing or shipping — readability can vary with contrast, lighting, and lens.</li>
-          <li>Keep the quiet zone on (4-module border). Some scanners refuse codes pasted right against another element.</li>
+          <li>Keep the quiet zone on. The preview uses a slim 1-module border; for print, add more white space around the code. Some scanners refuse codes pasted right against another element.</li>
           <li>Foreground darker than background. Many scanners can't recover from inverted codes.</li>
-          <li>A center logo should stay under ~20% of the code's area. The tool surfaces a warning above that.</li>
+          <li>The center logo is kept small (about 2% of the code's area) and error correction is locked to H. Small codes still have little redundancy to spare, so the tool warns you to test those on a phone.</li>
           <li>SVG output scales infinitely; PNG is for environments that can't render SVG.</li>
         </ul>
       </div>
@@ -983,635 +862,687 @@
 
   <!-- ── Tool logic ────────────────────────────────────────────── -->
   <script>
-    const $ = id => document.getElementById(id);
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
 
-    const SAMPLES = {
-      url:   'https://tools.mazipan.space/',
-      email: 'mailto:hello@example.com?subject=Hello&body=Just%20saying%20hi',
-      sms:   'SMSTO:+15551234567:See you at 7pm',
-      wifi:  'WIFI:T:WPA;S:CoffeeShop;P:beanjuice2024;;',
-      vcard: 'BEGIN:VCARD\nVERSION:3.0\nFN:Ada Lovelace\nORG:Analytical Engine Co.\nTITLE:Mathematician\nTEL:+15551234567\nEMAIL:ada@example.com\nURL:https://example.com\nEND:VCARD',
-      geo:   'geo:37.7749,-122.4194',
-    };
+      const SAMPLES = {
+        url:   'https://tools.mazipan.space/',
+        email: 'mailto:hello@example.com?subject=Hello&body=Just%20saying%20hi',
+        sms:   'SMSTO:+15551234567:See you at 7pm',
+        wifi:  'WIFI:T:WPA;S:CoffeeShop;P:beanjuice2024;;',
+        vcard: 'BEGIN:VCARD\nVERSION:3.0\nFN:Ada Lovelace\nORG:Analytical Engine Co.\nTITLE:Mathematician\nTEL:+15551234567\nEMAIL:ada@example.com\nURL:https://example.com\nEND:VCARD',
+        geo:   'geo:37.7749,-122.4194',
+      };
 
-    const ECC_MAP = {
-      L: { obj: () => qrcodegen.QrCode.Ecc.LOW,      pct: 7  },
-      M: { obj: () => qrcodegen.QrCode.Ecc.MEDIUM,   pct: 15 },
-      Q: { obj: () => qrcodegen.QrCode.Ecc.QUARTILE, pct: 25 },
-      H: { obj: () => qrcodegen.QrCode.Ecc.HIGH,     pct: 30 },
-    };
+      const ECC_MAP = {
+        L: { obj: () => qrcodegen.QrCode.Ecc.LOW,      pct: 7  },
+        M: { obj: () => qrcodegen.QrCode.Ecc.MEDIUM,   pct: 15 },
+        Q: { obj: () => qrcodegen.QrCode.Ecc.QUARTILE, pct: 25 },
+        H: { obj: () => qrcodegen.QrCode.Ecc.HIGH,     pct: 30 },
+      };
 
-    const state = {
-      ecc: 'M',
-      cornerStyle: 'square', // 'square' | 'rounded' | 'circle' | 'eye'
-      fg: '#000000',
-      bg: '#ffffff',
-      transparent: false,
-      quietZone: true,
-      logo: null,           // { name, dataUri, presetId? } — dataUri is what's embedded in SVG
-      lockedEccToH: false,  // true while a logo is loaded
-      last: null,           // last successful encode result
-    };
+      // ── Brand-logo presets ──────────────────────────────────────
+      // Each preset is a 64×64 SVG: a rounded-rect background in the brand's
+      // canonical hex + the brand's official monochrome mark scaled into a
+      // centered 40×40 area (translate 12, scale ≈ 1.667 from 24×24).
+      // Brand paths are vendored from Simple Icons (simpleicons.org), CC0-1.0.
+      // WiFi / SMS aren't brands; those two stay as hand-drawn generic glyphs.
+      const _brand = (hex, d) =>
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#${hex}"/><g transform="translate(12 12) scale(1.6667)"><path fill="#fff" d="${d}"/></g></svg>`;
+      const LOGO_PRESETS = [
+        { id: 'gmail',     name: 'Gmail',     svg: _brand('EA4335', 'M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z') },
+        { id: 'wifi',      name: 'WiFi',      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0ea5e9"/><path d="M14 28a25 25 0 0 1 36 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M20 36a16 16 0 0 1 24 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="32" cy="46" r="3.5" fill="#fff"/></svg>` },
+        { id: 'sms',       name: 'SMS',       svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#06b6d4"/><path d="M14 22a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H28l-10 8V22z" fill="#fff"/></svg>` },
+        { id: 'maps',      name: 'Maps',      svg: _brand('4285F4', 'M19.527 4.799c1.212 2.608.937 5.678-.405 8.173-1.101 2.047-2.744 3.74-4.098 5.614-.619.858-1.244 1.75-1.669 2.727-.141.325-.263.658-.383.992-.121.333-.224.673-.34 1.008-.109.314-.236.684-.627.687h-.007c-.466-.001-.579-.53-.695-.887-.284-.874-.581-1.713-1.019-2.525-.51-.944-1.145-1.817-1.79-2.671L19.527 4.799zM8.545 7.705l-3.959 4.707c.724 1.54 1.821 2.863 2.871 4.18.247.31.494.622.737.936l4.984-5.925-.029.01c-1.741.601-3.691-.291-4.392-1.987a3.377 3.377 0 0 1-.209-.716c-.063-.437-.077-.761-.004-1.198l.001-.007zM5.492 3.149l-.003.004c-1.947 2.466-2.281 5.88-1.117 8.77l4.785-5.689-.058-.05-3.607-3.035zM14.661.436l-3.838 4.563a.295.295 0 0 1 .027-.01c1.6-.551 3.403.15 4.22 1.626.176.319.323.683.377 1.045.068.446.085.773.012 1.22l-.003.016 3.836-4.561A8.382 8.382 0 0 0 14.67.439l-.009-.003zM9.466 5.868L14.162.285l-.047-.012A8.31 8.31 0 0 0 11.986 0a8.439 8.439 0 0 0-6.169 2.766l-.016.018 3.665 3.084z') },
+        { id: 'whatsapp',  name: 'WhatsApp',  svg: _brand('25D366', 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z') },
+        { id: 'youtube',   name: 'YouTube',   svg: _brand('FF0000', 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z') },
+        { id: 'instagram', name: 'Instagram', svg: _brand('FF0069', 'M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077') },
+        { id: 'x',         name: 'X',         svg: _brand('000000', 'M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z') },
+        { id: 'facebook',  name: 'Facebook',  svg: _brand('0866FF', 'M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z') },
+        { id: 'telegram',  name: 'Telegram',  svg: _brand('26A5E4', 'M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z') },
+      ];
 
-    // ── Brand-logo presets ──────────────────────────────────────
-    // Each preset is a 64×64 SVG: a rounded-rect background in the brand's
-    // canonical hex + the brand's official monochrome mark scaled into a
-    // centered 40×40 area (translate 12, scale ≈ 1.667 from 24×24).
-    // Brand paths are vendored from Simple Icons (simpleicons.org), CC0-1.0.
-    // WiFi / SMS aren't brands; those two stay as hand-drawn generic glyphs.
-    const _brand = (hex, d) =>
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#${hex}"/><g transform="translate(12 12) scale(1.6667)"><path fill="#fff" d="${d}"/></g></svg>`;
-    const LOGO_PRESETS = [
-      { id: 'gmail',     name: 'Gmail',     svg: _brand('EA4335', 'M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z') },
-      { id: 'wifi',      name: 'WiFi',      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0ea5e9"/><path d="M14 28a25 25 0 0 1 36 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M20 36a16 16 0 0 1 24 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="32" cy="46" r="3.5" fill="#fff"/></svg>` },
-      { id: 'sms',       name: 'SMS',       svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#06b6d4"/><path d="M14 22a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H28l-10 8V22z" fill="#fff"/></svg>` },
-      { id: 'maps',      name: 'Maps',      svg: _brand('4285F4', 'M19.527 4.799c1.212 2.608.937 5.678-.405 8.173-1.101 2.047-2.744 3.74-4.098 5.614-.619.858-1.244 1.75-1.669 2.727-.141.325-.263.658-.383.992-.121.333-.224.673-.34 1.008-.109.314-.236.684-.627.687h-.007c-.466-.001-.579-.53-.695-.887-.284-.874-.581-1.713-1.019-2.525-.51-.944-1.145-1.817-1.79-2.671L19.527 4.799zM8.545 7.705l-3.959 4.707c.724 1.54 1.821 2.863 2.871 4.18.247.31.494.622.737.936l4.984-5.925-.029.01c-1.741.601-3.691-.291-4.392-1.987a3.377 3.377 0 0 1-.209-.716c-.063-.437-.077-.761-.004-1.198l.001-.007zM5.492 3.149l-.003.004c-1.947 2.466-2.281 5.88-1.117 8.77l4.785-5.689-.058-.05-3.607-3.035zM14.661.436l-3.838 4.563a.295.295 0 0 1 .027-.01c1.6-.551 3.403.15 4.22 1.626.176.319.323.683.377 1.045.068.446.085.773.012 1.22l-.003.016 3.836-4.561A8.382 8.382 0 0 0 14.67.439l-.009-.003zM9.466 5.868L14.162.285l-.047-.012A8.31 8.31 0 0 0 11.986 0a8.439 8.439 0 0 0-6.169 2.766l-.016.018 3.665 3.084z') },
-      { id: 'whatsapp',  name: 'WhatsApp',  svg: _brand('25D366', 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z') },
-      { id: 'youtube',   name: 'YouTube',   svg: _brand('FF0000', 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z') },
-      { id: 'instagram', name: 'Instagram', svg: _brand('FF0069', 'M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077') },
-      { id: 'x',         name: 'X',         svg: _brand('000000', 'M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z') },
-      { id: 'facebook',  name: 'Facebook',  svg: _brand('0866FF', 'M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z') },
-      { id: 'telegram',  name: 'Telegram',  svg: _brand('26A5E4', 'M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z') },
-    ];
-
-    function svgToDataUri(svg) {
-      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-    }
-
-    // ── Encoder ─────────────────────────────────────────────────
-    // Encodes text and returns { qr, modules, size } or throws.
-    function encode(text) {
-      const ecl = ECC_MAP[state.ecc].obj();
-      // Build segments manually so we can throw a clean "Data too long" error
-      // before the library does — keeps the call site simple.
-      const segs = qrcodegen.QrSegment.makeSegments(text);
-      const qr = qrcodegen.QrCode.encodeSegments(segs, ecl, 1, 40, -1, false);
-      const size = qr.size;
-      const modules = [];
-      for (let y = 0; y < size; y++) {
-        const row = [];
-        for (let x = 0; x < size; x++) row.push(qr.getModule(x, y));
-        modules.push(row);
+      function svgToDataUri(svg) {
+        return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
       }
-      return { qr, modules, size };
-    }
 
-    // ── SVG renderer ────────────────────────────────────────────
-    // Builds the full output SVG: background, body modules (skipping the
-    // three finder corners), styled finder patterns, optional white pad +
-    // embedded logo, and a floating watermark overlay. Same SVG drives both
-    // the live preview and the PNG export — keeps every variant pixel-
-    // identical.
-    function buildSvgString({ modules, size }, opts) {
-      // Quiet zone width: spec minimum is 4 modules but most modern scanners
-      // happily read codes with just 1. We use 1 for the tightest preview
-      // possible — if you're printing for older scanners, prefer the SVG
-      // download and wrap it in your own margin.
-      const border = opts.quietZone ? 1 : 0;
-      const total = size + 2 * border;
-      const fg = escAttr(opts.fg);
+      // ── Encoder ─────────────────────────────────────────────────
+      // Encodes text and returns { qr, modules, size } or throws.
+      function encode(text) {
+        const ecl = ECC_MAP[state.ecc].obj();
+        // Build segments manually so we can throw a clean "Data too long" error
+        // before the library does — keeps the call site simple.
+        const segs = qrcodegen.QrSegment.makeSegments(text);
+        const qr = qrcodegen.QrCode.encodeSegments(segs, ecl, 1, 40, -1, false);
+        const size = qr.size;
+        const modules = [];
+        for (let y = 0; y < size; y++) {
+          const row = [];
+          for (let x = 0; x < size; x++) row.push(qr.getModule(x, y));
+          modules.push(row);
+        }
+        return { qr, modules, size };
+      }
 
-      // Mask off the three finder regions so the body path doesn't double-
-      // draw modules that the styled finder will replace.
-      const inFinder = (x, y) =>
-        (x < 7 && y < 7) ||
-        (x >= size - 7 && y < 7) ||
-        (x < 7 && y >= size - 7);
+      // ── SVG renderer ────────────────────────────────────────────
+      // Builds the full output SVG: background, body modules (skipping the
+      // three finder corners), styled finder patterns, optional white pad +
+      // embedded logo, and a floating watermark overlay. Same SVG drives both
+      // the live preview and the PNG export — keeps every variant pixel-
+      // identical.
+      function buildSvgString({ modules, size }, opts) {
+        // Quiet zone width: spec minimum is 4 modules but most modern scanners
+        // happily read codes with just 1. We use 1 for the tightest preview
+        // possible — if you're printing for older scanners, prefer the SVG
+        // download and wrap it in your own margin.
+        const border = opts.quietZone ? 1 : 0;
+        const total = size + 2 * border;
+        const fg = escAttr(opts.fg);
 
-      let bodyParts = [];
-      for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-          if (modules[y][x] && !inFinder(x, y)) {
-            bodyParts.push(`M${x + border},${y + border}h1v1h-1z`);
+        // Mask off the three finder regions so the body path doesn't double-
+        // draw modules that the styled finder will replace.
+        const inFinder = (x, y) =>
+          (x < 7 && y < 7) ||
+          (x >= size - 7 && y < 7) ||
+          (x < 7 && y >= size - 7);
+
+        let bodyParts = [];
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            if (modules[y][x] && !inFinder(x, y)) {
+              bodyParts.push(`M${x + border},${y + border}h1v1h-1z`);
+            }
           }
         }
+        const bodyPath = `<path d="${bodyParts.join('')}" fill="${fg}" shape-rendering="crispEdges"/>`;
+
+        // 3 finder centers (in module coords, with quiet-zone offset). Each
+        // gets a sharp-corner index for eye style — the corner that points
+        // *toward* the QR center is sharp; the other three are rounded.
+        // sharp index: 0=tl, 1=tr, 2=br, 3=bl
+        const finders = [
+          { cx: border + 3.5,        cy: border + 3.5,        sharp: 2 }, // top-left → br points inward
+          { cx: border + size - 3.5, cy: border + 3.5,        sharp: 3 }, // top-right → bl
+          { cx: border + 3.5,        cy: border + size - 3.5, sharp: 1 }, // bottom-left → tr
+        ];
+        const finderD = finders.map(f => finderPath(f.cx, f.cy, opts.cornerStyle, f.sharp)).join(' ');
+        const finderShapeRendering = opts.cornerStyle === 'square' ? 'crispEdges' : 'geometricPrecision';
+        const finderTag = `<path d="${finderD}" fill="${fg}" fill-rule="evenodd" shape-rendering="${finderShapeRendering}"/>`;
+
+        // Background — covers the whole viewBox when not transparent.
+        const bgRect = opts.transparent
+          ? ''
+          : `<rect width="${total}" height="${total}" fill="${escAttr(opts.bg)}"/>`;
+
+        // Logo + rounded white pad. Logo is intentionally tiny (~11% edge,
+        // ~1.2% area) — well under the H-level 30% error-correction budget.
+        // Most generators use ~22%, which crowds the modules unnecessarily.
+        let logoBlock = '';
+        if (opts.logoDataUri) {
+          const padW = total * 0.135;
+          const padX = (total - padW) / 2;
+          const padR = padW * 0.22;
+          const logoW = total * 0.11;
+          const logoX = (total - logoW) / 2;
+          logoBlock =
+            `<rect x="${padX}" y="${padX}" width="${padW}" height="${padW}" rx="${padR}" fill="#ffffff"/>` +
+            `<image href="${escAttr(opts.logoDataUri)}" x="${logoX}" y="${logoX}" width="${logoW}" height="${logoW}" preserveAspectRatio="xMidYMid meet"/>`;
+        }
+
+        // Floating watermark — does NOT extend the viewBox. Sits inside the
+        // bottom border so it never overlaps the QR modules. Active only when
+        // the quiet zone is ON (we need that border to host the text) AND the
+        // bg is not transparent (so we don't print onto an unknown surface).
+        let watermarkBlock = '';
+        if (opts.quietZone && !opts.transparent) {
+          const tx = total / 2;
+          const ty = total - 0.25; // baseline tucked into the 1-module bottom border
+          const fontSize = 0.6;
+          watermarkBlock = `<text x="${tx}" y="${ty}" font-size="${fontSize}" text-anchor="middle" fill="${fg}" fill-opacity="0.5" font-family="ui-sans-serif,system-ui,sans-serif">tools.mazipan.space</text>`;
+        }
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" role="img" aria-label="QR code">${bgRect}${bodyPath}${finderTag}${logoBlock}${watermarkBlock}</svg>`;
       }
-      const bodyPath = `<path d="${bodyParts.join('')}" fill="${fg}" shape-rendering="crispEdges"/>`;
 
-      // 3 finder centers (in module coords, with quiet-zone offset). Each
-      // gets a sharp-corner index for eye style — the corner that points
-      // *toward* the QR center is sharp; the other three are rounded.
-      // sharp index: 0=tl, 1=tr, 2=br, 3=bl
-      const finders = [
-        { cx: border + 3.5,        cy: border + 3.5,        sharp: 2 }, // top-left → br points inward
-        { cx: border + size - 3.5, cy: border + 3.5,        sharp: 3 }, // top-right → bl
-        { cx: border + 3.5,        cy: border + size - 3.5, sharp: 1 }, // bottom-left → tr
-      ];
-      const finderD = finders.map(f => finderPath(f.cx, f.cy, opts.cornerStyle, f.sharp)).join(' ');
-      const finderShapeRendering = opts.cornerStyle === 'square' ? 'crispEdges' : 'geometricPrecision';
-      const finderTag = `<path d="${finderD}" fill="${fg}" fill-rule="evenodd" shape-rendering="${finderShapeRendering}"/>`;
-
-      // Background — covers the whole viewBox when not transparent.
-      const bgRect = opts.transparent
-        ? ''
-        : `<rect width="${total}" height="${total}" fill="${escAttr(opts.bg)}"/>`;
-
-      // Logo + rounded white pad. Logo is intentionally tiny (~11% edge,
-      // ~1.2% area) — well under the H-level 30% error-correction budget.
-      // Most generators use ~22%, which crowds the modules unnecessarily.
-      let logoBlock = '';
-      if (opts.logoDataUri) {
-        const padW = total * 0.135;
-        const padX = (total - padW) / 2;
-        const padR = padW * 0.22;
-        const logoW = total * 0.11;
-        const logoX = (total - logoW) / 2;
-        logoBlock =
-          `<rect x="${padX}" y="${padX}" width="${padW}" height="${padW}" rx="${padR}" fill="#ffffff"/>` +
-          `<image href="${escAttr(opts.logoDataUri)}" x="${logoX}" y="${logoX}" width="${logoW}" height="${logoW}" preserveAspectRatio="xMidYMid meet"/>`;
+      // Finder pattern path. Returns one combined "d" with three subpaths
+      // (outer ring → inner light hole → center dot) for evenodd filling.
+      // sharpCorner is only consulted for the 'eye' style.
+      function finderPath(cx, cy, style, sharpCorner) {
+        if (style === 'circle') {
+          return circlePath(cx, cy, 3.5, false)
+               + circlePath(cx, cy, 2.5, true)
+               + circlePath(cx, cy, 1.5, false);
+        }
+        if (style === 'rounded') {
+          return roundedRectPath(cx - 3.5, cy - 3.5, 7, 7, 2,   false)
+               + roundedRectPath(cx - 2.5, cy - 2.5, 5, 5, 1.5, true)
+               + roundedRectPath(cx - 1.5, cy - 1.5, 3, 3, 0.8, false);
+        }
+        if (style === 'eye') {
+          // Max-rounded 3 corners (quarter circles), one sharp corner facing
+          // the QR center. Outer / hole / dot all share the same orientation.
+          const eyeRadii = (full) => {
+            const r = [full, full, full, full];
+            r[sharpCorner] = 0;
+            return r;
+          };
+          return rectWithCorners(cx - 3.5, cy - 3.5, 7, 7, eyeRadii(3.5), false)
+               + rectWithCorners(cx - 2.5, cy - 2.5, 5, 5, eyeRadii(2.5), true)
+               + rectWithCorners(cx - 1.5, cy - 1.5, 3, 3, eyeRadii(1.5), false);
+        }
+        // Square (default) — outer ring drawn as a 7×7 dark square with a
+        // 5×5 counterclockwise hole, then a 3×3 center.
+        return `M${cx - 3.5},${cy - 3.5}h7v7h-7z`
+             + `M${cx - 2.5},${cy - 2.5}v5h5v-5z`
+             + `M${cx - 1.5},${cy - 1.5}h3v3h-3z`;
       }
 
-      // Floating watermark — does NOT extend the viewBox. Sits inside the
-      // bottom border so it never overlaps the QR modules. Active only when
-      // the quiet zone is ON (we need that border to host the text) AND the
-      // bg is not transparent (so we don't print onto an unknown surface).
-      let watermarkBlock = '';
-      if (opts.quietZone && !opts.transparent) {
-        const tx = total / 2;
-        const ty = total - 0.25; // baseline tucked into the 1-module bottom border
-        const fontSize = 0.6;
-        watermarkBlock = `<text x="${tx}" y="${ty}" font-size="${fontSize}" text-anchor="middle" fill="${fg}" fill-opacity="0.5" font-family="ui-sans-serif,system-ui,sans-serif">tools.mazipan.space</text>`;
+      function roundedRectPath(x, y, w, h, r, reverse) {
+        const ix = w - 2 * r;
+        const iy = h - 2 * r;
+        if (!reverse) {
+          return `M${x + r},${y}h${ix}a${r},${r} 0 0 1 ${r},${r}v${iy}a${r},${r} 0 0 1 ${-r},${r}h${-ix}a${r},${r} 0 0 1 ${-r},${-r}v${-iy}a${r},${r} 0 0 1 ${r},${-r}z`;
+        }
+        return `M${x + r},${y}a${r},${r} 0 0 0 ${-r},${r}v${iy}a${r},${r} 0 0 0 ${r},${r}h${ix}a${r},${r} 0 0 0 ${r},${-r}v${-iy}a${r},${r} 0 0 0 ${-r},${-r}z`;
       }
 
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" role="img" aria-label="QR code">${bgRect}${bodyPath}${finderTag}${logoBlock}${watermarkBlock}</svg>`;
-    }
-
-    // Finder pattern path. Returns one combined "d" with three subpaths
-    // (outer ring → inner light hole → center dot) for evenodd filling.
-    // sharpCorner is only consulted for the 'eye' style.
-    function finderPath(cx, cy, style, sharpCorner) {
-      if (style === 'circle') {
-        return circlePath(cx, cy, 3.5, false)
-             + circlePath(cx, cy, 2.5, true)
-             + circlePath(cx, cy, 1.5, false);
-      }
-      if (style === 'rounded') {
-        return roundedRectPath(cx - 3.5, cy - 3.5, 7, 7, 2,   false)
-             + roundedRectPath(cx - 2.5, cy - 2.5, 5, 5, 1.5, true)
-             + roundedRectPath(cx - 1.5, cy - 1.5, 3, 3, 0.8, false);
-      }
-      if (style === 'eye') {
-        // Max-rounded 3 corners (quarter circles), one sharp corner facing
-        // the QR center. Outer / hole / dot all share the same orientation.
-        const eyeRadii = (full) => {
-          const r = [full, full, full, full];
-          r[sharpCorner] = 0;
-          return r;
-        };
-        return rectWithCorners(cx - 3.5, cy - 3.5, 7, 7, eyeRadii(3.5), false)
-             + rectWithCorners(cx - 2.5, cy - 2.5, 5, 5, eyeRadii(2.5), true)
-             + rectWithCorners(cx - 1.5, cy - 1.5, 3, 3, eyeRadii(1.5), false);
-      }
-      // Square (default) — outer ring drawn as a 7×7 dark square with a
-      // 5×5 counterclockwise hole, then a 3×3 center.
-      return `M${cx - 3.5},${cy - 3.5}h7v7h-7z`
-           + `M${cx - 2.5},${cy - 2.5}v5h5v-5z`
-           + `M${cx - 1.5},${cy - 1.5}h3v3h-3z`;
-    }
-
-    function roundedRectPath(x, y, w, h, r, reverse) {
-      const ix = w - 2 * r;
-      const iy = h - 2 * r;
-      if (!reverse) {
-        return `M${x + r},${y}h${ix}a${r},${r} 0 0 1 ${r},${r}v${iy}a${r},${r} 0 0 1 ${-r},${r}h${-ix}a${r},${r} 0 0 1 ${-r},${-r}v${-iy}a${r},${r} 0 0 1 ${r},${-r}z`;
-      }
-      return `M${x + r},${y}a${r},${r} 0 0 0 ${-r},${r}v${iy}a${r},${r} 0 0 0 ${r},${r}h${ix}a${r},${r} 0 0 0 ${r},${-r}v${-iy}a${r},${r} 0 0 0 ${-r},${-r}z`;
-    }
-
-    // Per-corner rounded rect. `radii` is [topLeft, topRight, bottomRight,
-    // bottomLeft]. A radius of 0 emits a sharp 90° corner. Used by the eye
-    // style — three corners get max radius (= half edge), one stays at 0.
-    function rectWithCorners(x, y, w, h, radii, reverse) {
-      const [rtl, rtr, rbr, rbl] = radii;
-      if (!reverse) {
+      // Per-corner rounded rect. `radii` is [topLeft, topRight, bottomRight,
+      // bottomLeft]. A radius of 0 emits a sharp 90° corner. Used by the eye
+      // style — three corners get max radius (= half edge), one stays at 0.
+      function rectWithCorners(x, y, w, h, radii, reverse) {
+        const [rtl, rtr, rbr, rbl] = radii;
+        if (!reverse) {
+          let d = `M${x + rtl},${y}`;
+          d += `h${w - rtl - rtr}`;
+          if (rtr > 0) d += `a${rtr},${rtr} 0 0 1 ${rtr},${rtr}`;
+          d += `v${h - rtr - rbr}`;
+          if (rbr > 0) d += `a${rbr},${rbr} 0 0 1 ${-rbr},${rbr}`;
+          d += `h${-(w - rbr - rbl)}`;
+          if (rbl > 0) d += `a${rbl},${rbl} 0 0 1 ${-rbl},${-rbl}`;
+          d += `v${-(h - rbl - rtl)}`;
+          if (rtl > 0) d += `a${rtl},${rtl} 0 0 1 ${rtl},${-rtl}`;
+          return d + 'z';
+        }
         let d = `M${x + rtl},${y}`;
-        d += `h${w - rtl - rtr}`;
-        if (rtr > 0) d += `a${rtr},${rtr} 0 0 1 ${rtr},${rtr}`;
-        d += `v${h - rtr - rbr}`;
-        if (rbr > 0) d += `a${rbr},${rbr} 0 0 1 ${-rbr},${rbr}`;
-        d += `h${-(w - rbr - rbl)}`;
-        if (rbl > 0) d += `a${rbl},${rbl} 0 0 1 ${-rbl},${-rbl}`;
-        d += `v${-(h - rbl - rtl)}`;
-        if (rtl > 0) d += `a${rtl},${rtl} 0 0 1 ${rtl},${-rtl}`;
+        if (rtl > 0) d += `a${rtl},${rtl} 0 0 0 ${-rtl},${rtl}`;
+        d += `v${h - rtl - rbl}`;
+        if (rbl > 0) d += `a${rbl},${rbl} 0 0 0 ${rbl},${rbl}`;
+        d += `h${w - rbl - rbr}`;
+        if (rbr > 0) d += `a${rbr},${rbr} 0 0 0 ${rbr},${-rbr}`;
+        d += `v${-(h - rbr - rtr)}`;
+        if (rtr > 0) d += `a${rtr},${rtr} 0 0 0 ${-rtr},${-rtr}`;
         return d + 'z';
       }
-      let d = `M${x + rtl},${y}`;
-      if (rtl > 0) d += `a${rtl},${rtl} 0 0 0 ${-rtl},${rtl}`;
-      d += `v${h - rtl - rbl}`;
-      if (rbl > 0) d += `a${rbl},${rbl} 0 0 0 ${rbl},${rbl}`;
-      d += `h${w - rbl - rbr}`;
-      if (rbr > 0) d += `a${rbr},${rbr} 0 0 0 ${rbr},${-rbr}`;
-      d += `v${-(h - rbr - rtr)}`;
-      if (rtr > 0) d += `a${rtr},${rtr} 0 0 0 ${-rtr},${-rtr}`;
-      return d + 'z';
-    }
 
-    function circlePath(cx, cy, r, ccw) {
-      const dir = ccw ? 0 : 1;
-      return `M${cx - r},${cy}a${r},${r} 0 1 ${dir} ${2 * r},0a${r},${r} 0 1 ${dir} ${-2 * r},0z`;
-    }
-
-    function escAttr(s) {
-      return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    }
-
-    // ── Render pipeline ─────────────────────────────────────────
-    let renderTimer = null;
-    function scheduleRender() {
-      clearTimeout(renderTimer);
-      renderTimer = setTimeout(render, 80);
-    }
-
-    function render() {
-      const text = $('qr-input').value;
-      const preview = $('qr-preview');
-      const errEl = $('qr-error');
-      const meta = $('qr-meta');
-      const dlSvg = $('qr-download-svg');
-      const dlPng = $('qr-download-png');
-      const cpPng = $('qr-copy-png');
-      const charCount = $('qr-char-count');
-      const capacity = $('qr-capacity');
-
-      errEl.classList.add('hidden');
-      errEl.textContent = '';
-
-      const len = text.length;
-      charCount.textContent = `${len.toLocaleString()} character${len === 1 ? '' : 's'}`;
-
-      if (!text) {
-        preview.classList.add('empty');
-        preview.innerHTML = 'Encoded QR code will appear here.';
-        meta.textContent = '';
-        capacity.textContent = '';
-        dlSvg.disabled = dlPng.disabled = cpPng.disabled = true;
-        state.last = null;
-        return;
+      function circlePath(cx, cy, r, ccw) {
+        const dir = ccw ? 0 : 1;
+        return `M${cx - r},${cy}a${r},${r} 0 1 ${dir} ${2 * r},0a${r},${r} 0 1 ${dir} ${-2 * r},0z`;
       }
 
-      let result;
-      try {
-        result = encode(text);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        const friendly = /data too long/i.test(msg)
-          ? `Content exceeds QR capacity at error-correction ${state.ecc}. Lower the level (H → L) or shorten the input.`
-          : `Encoding failed: ${msg}`;
-        errEl.textContent = '✕ ' + friendly;
-        errEl.classList.remove('hidden');
-        preview.classList.add('empty');
-        preview.innerHTML = '⚠️';
-        meta.textContent = '';
-        capacity.textContent = '';
-        dlSvg.disabled = dlPng.disabled = cpPng.disabled = true;
-        state.last = null;
-        return;
+      function escAttr(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       }
 
-      const opts = {
-        fg: state.fg,
-        bg: state.bg,
-        transparent: state.transparent,
-        quietZone: state.quietZone,
-        cornerStyle: state.cornerStyle,
-        logoDataUri: state.logo?.dataUri || null,
-      };
-      const svg = buildSvgString(result, opts);
-
-      preview.classList.remove('empty');
-      preview.innerHTML = svg;
-
-      // Capacity hint: bytes used vs max for current version + ECC.
-      const ver = result.qr.version;
-      const eclObj = result.qr.errorCorrectionLevel;
-      const maxBytes = qrcodegen.QrCode.getNumDataCodewords(ver, eclObj);
-      // The boost-ECL flag was disabled, so eclObj === requested ECC level.
-      // Approximate "bytes used" as ceil of input bytes; we use UTF-8 length.
-      const usedBytes = new TextEncoder().encode(text).length;
-      const pct = Math.min(100, Math.round((usedBytes / maxBytes) * 100));
-      capacity.innerHTML = `Version ${ver} · <span class="${pct > 90 ? 'warn' : 'good'}">${usedBytes}/${maxBytes} B</span>`;
-      meta.textContent = `${result.size}×${result.size} modules · ECC ${state.ecc} (~${ECC_MAP[state.ecc].pct}%)`;
-
-      dlSvg.disabled = dlPng.disabled = cpPng.disabled = false;
-      state.last = { ...result, svg, opts };
-
-      // Logo overlay warning if logo covers > 30% by area.
-      if (state.logo) {
-        const safe = approxLogoArea(result.size, opts.quietZone) * 0.20;
-        // We render the logo at 22% of the inner code edge by default; warn
-        // anyway if the user picked a small QR version where the logo will
-        // dominate readability.
-        const logoEdgePct = 0.22;
-        const areaPct = logoEdgePct * logoEdgePct;
-        const warn = $('qr-logo-warn');
-        if (areaPct > 0.10 && result.size < 25) {
-          warn.textContent = `⚠ Logo covers ~${Math.round(areaPct * 100)}% of a ${result.size}-module code — readability may suffer. Use error-correction H (auto) or test on a phone before printing.`;
-          warn.classList.remove('hidden');
-        } else if (areaPct > 0.30) {
-          warn.textContent = `⚠ Logo covers ~${Math.round(areaPct * 100)}% — too large; the code likely won't scan.`;
-          warn.classList.remove('hidden');
-        } else {
-          warn.classList.add('hidden');
+      // ── PNG export ──────────────────────────────────────────────
+      // The unified SVG already contains the logo and watermark, so rasterizing
+      // it is the whole pipeline — no separate logo/watermark draw steps.
+      // The output viewBox may be taller than wide (when the footer badge is
+      // on), so we size the canvas to preserve aspect.
+      async function exportPng(targetPx) {
+        if (!state.last) return null;
+        const { svg } = state.last;
+        const vb = parseViewBox(svg);
+        const aspect = vb.h / vb.w;
+        const canvasW = targetPx;
+        const canvasH = Math.round(targetPx * aspect);
+        const blob = new Blob([svg], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        try {
+          const img = await loadImage(url);
+          const canvas = document.createElement('canvas');
+          canvas.width = canvasW;
+          canvas.height = canvasH;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvasW, canvasH);
+          return await new Promise(res => canvas.toBlob(b => res(b), 'image/png'));
+        } finally {
+          URL.revokeObjectURL(url);
         }
       }
-    }
 
-    function approxLogoArea(size, quiet) {
-      const border = quiet ? 4 : 0;
-      const total = size + 2 * border;
-      return total * total;
-    }
-
-    // ── PNG export ──────────────────────────────────────────────
-    // The unified SVG already contains the logo and watermark, so rasterizing
-    // it is the whole pipeline — no separate logo/watermark draw steps.
-    // The output viewBox may be taller than wide (when the footer badge is
-    // on), so we size the canvas to preserve aspect.
-    async function exportPng(targetPx) {
-      if (!state.last) return null;
-      const { svg } = state.last;
-      const vb = parseViewBox(svg);
-      const aspect = vb.h / vb.w;
-      const canvasW = targetPx;
-      const canvasH = Math.round(targetPx * aspect);
-      const blob = new Blob([svg], { type: 'image/svg+xml' });
-      const url = URL.createObjectURL(blob);
-      try {
-        const img = await loadImage(url);
-        const canvas = document.createElement('canvas');
-        canvas.width = canvasW;
-        canvas.height = canvasH;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvasW, canvasH);
-        return await new Promise(res => canvas.toBlob(b => res(b), 'image/png'));
-      } finally {
-        URL.revokeObjectURL(url);
+      function parseViewBox(svg) {
+        const m = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+        return m ? { w: parseFloat(m[1]), h: parseFloat(m[2]) } : { w: 1, h: 1 };
       }
-    }
 
-    function parseViewBox(svg) {
-      const m = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
-      return m ? { w: parseFloat(m[1]), h: parseFloat(m[2]) } : { w: 1, h: 1 };
-    }
-
-    function loadImage(url) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error('Image load failed'));
-        img.src = url;
-      });
-    }
-
-    async function downloadPNG() {
-      const size = parseInt($('qr-png-size').value, 10) || 1024;
-      try {
-        const blob = await exportPng(size);
-        if (!blob) return;
-        triggerDownload(blob, `qr-code-${size}.png`);
-        setStatus(`Downloaded qr-code-${size}.png`);
-      } catch (err) {
-        setStatus('Download failed: ' + (err.message || err), 'error');
+      function loadImage(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('Image load failed'));
+          img.src = url;
+        });
       }
-    }
 
-    async function copyPNG() {
-      if (!navigator.clipboard || !window.ClipboardItem) {
-        setStatus('Clipboard image API not available — use Download', 'error');
-        return;
+      function triggerDownload(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
-      const size = parseInt($('qr-png-size').value, 10) || 1024;
-      try {
-        const blob = await exportPng(size);
-        if (!blob) return;
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        setStatus('Copied PNG to clipboard');
-      } catch (err) {
-        setStatus('Copy failed: ' + (err.message || err.name), 'error');
+
+
+      // ── Prefs + state ───────────────────────────────────────────
+      // Options persist; the encoded content and the logo don't.
+      const PREFS_KEY = 'qr-code-generator:prefs';
+      const DEFAULTS = { ecc: 'M', cornerStyle: 'square', fg: '#000000', bg: '#ffffff', transparent: false, quietZone: true, pngSize: '1024' };
+      const HEX = /^#[0-9a-f]{6}$/i;
+      function loadPrefs() {
+        try {
+          const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {};
+          const out = {};
+          if (ECC_MAP[p.ecc]) out.ecc = p.ecc;
+          if (['square', 'rounded', 'circle', 'eye'].includes(p.cornerStyle)) out.cornerStyle = p.cornerStyle;
+          if (HEX.test(p.fg)) out.fg = p.fg;
+          if (HEX.test(p.bg)) out.bg = p.bg;
+          if (typeof p.transparent === 'boolean') out.transparent = p.transparent;
+          if (typeof p.quietZone === 'boolean') out.quietZone = p.quietZone;
+          if (['512', '1024', '2048'].includes(p.pngSize)) out.pngSize = p.pngSize;
+          return out;
+        } catch { return {}; }
       }
-    }
-
-    function downloadSVG() {
-      if (!state.last) return;
-      const blob = new Blob([state.last.svg], { type: 'image/svg+xml' });
-      triggerDownload(blob, 'qr-code.svg');
-      setStatus('Downloaded qr-code.svg');
-    }
-
-    function triggerDownload(blob, name) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    let statusTimer;
-    function setStatus(msg, kind) {
-      const el = $('qr-status');
-      el.textContent = msg;
-      el.style.color = kind === 'error' ? '#fca5a5' : '#86efac';
-      clearTimeout(statusTimer);
-      statusTimer = setTimeout(() => { el.textContent = ''; }, 3000);
-    }
-
-    // ── Wiring ──────────────────────────────────────────────────
-    function setEcc(level) {
-      if (state.lockedEccToH && level !== 'H') {
-        setStatus('Logo overlay needs ECC H — remove the logo to lower it', 'error');
-        return;
+      function savePrefs() {
+        try {
+          const p = {};
+          for (const k of Object.keys(DEFAULTS)) p[k] = state[k];
+          // While a logo forces H, remember the level the user actually chose.
+          if (state.logo) p.ecc = state.userEcc;
+          localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+        } catch {}
       }
-      state.ecc = level;
-      syncEccPills();
-      scheduleRender();
-    }
 
-    function syncEccPills() {
-      document.querySelectorAll('#qr-ecc [data-ecc]').forEach(b => {
-        b.classList.toggle('on', b.dataset.ecc === state.ecc);
-        b.disabled = state.lockedEccToH && b.dataset.ecc !== 'H';
-      });
-      $('qr-ecc-note').textContent = state.lockedEccToH ? 'Locked to H by logo overlay' : '';
-    }
+      const state = {
+        ...DEFAULTS,
+        ...loadPrefs(),
+        logo: null,      // { name, dataUri, presetId? }; dataUri is what's embedded in the SVG
+        userEcc: null,   // the user's own ECC choice (restored when the logo goes)
+        sample: null,    // active quick-fill chip
+        last: null,      // last successful encode result
+      };
+      state.userEcc = state.ecc;
 
-    function setCornerStyle(style) {
-      state.cornerStyle = style;
-      document.querySelectorAll('#qr-corner [data-corner]').forEach(b => {
-        b.classList.toggle('on', b.dataset.corner === style);
-      });
-      scheduleRender();
-    }
+      // ── Elements ────────────────────────────────────────────────
+      const els = {
+        input: $('qr-input'), editor: $('qr-editor'), clear: $('qr-clear'),
+        chars: $('qr-char-count'), capacity: $('qr-capacity'),
+        preview: $('qr-preview'), empty: $('qr-empty'), stage: $('qr-stage'),
+        error: $('qr-error'), warn: $('qr-warn'), actions: $('qr-actions'), meta: $('qr-meta'),
+        dlSvg: $('qr-download-svg'), dlPng: $('qr-download-png'), copyPng: $('qr-copy-png'), pngSize: $('qr-png-size'),
+        fg: $('qr-fg'), bg: $('qr-bg'), fgBtn: $('qr-fg-btn'), bgBtn: $('qr-bg-btn'), bgField: $('qr-bg-field'),
+        transparent: $('qr-transparent'), quiet: $('qr-quiet'),
+        eccNote: $('qr-ecc-note'), reset: $('qr-reset'),
+        logoZone: $('qr-logo-zone'), logoInput: $('qr-logo-input'), logoLoaded: $('qr-logo-loaded'),
+        logoPreview: $('qr-logo-preview'), logoName: $('qr-logo-name'), logoDisclosure: $('qr-logo-disclosure'),
+        presets: $('qr-logo-presets'),
+      };
+      const show = (el, on) => el.classList.toggle('hidden', !on);
 
-    function loadSample(key) {
-      const v = SAMPLES[key];
-      if (!v) return;
-      document.querySelectorAll('.chip[data-sample]').forEach(el => {
-        el.classList.toggle('on', el.dataset.sample === key);
-      });
-      $('qr-input').value = v;
-      scheduleRender();
-    }
-
-    function clearLogo(ev) {
-      if (ev) ev.stopPropagation();
-      state.logo = null;
-      state.lockedEccToH = false;
-      $('qr-logo-empty').classList.remove('hidden');
-      $('qr-logo-loaded').classList.add('hidden');
-      $('qr-logo-loaded').classList.remove('flex');
-      $('qr-logo-warn').classList.add('hidden');
-      // The "None" tile (data-preset="") is the active one when no logo is set.
-      document.querySelectorAll('#qr-logo-presets [data-preset]').forEach(b => {
-        b.classList.toggle('on', b.dataset.preset === '');
-      });
-      syncEccPills();
-      scheduleRender();
-    }
-
-    function setLogo(logo) {
-      state.logo = logo;
-      state.lockedEccToH = true;
-      state.ecc = 'H';
-      // Highlight only the matching preset tile. For a custom upload no
-      // preset is highlighted (the loaded-tile in the drop-zone is the
-      // visual cue instead).
-      document.querySelectorAll('#qr-logo-presets [data-preset]').forEach(b => {
-        const wanted = logo.presetId || null;
-        b.classList.toggle('on', wanted !== null && b.dataset.preset === wanted);
-      });
-      // The custom-upload zone reverts to its empty state when a preset is picked,
-      // so users can swap freely between presets and uploads.
-      if (logo.presetId) {
-        $('qr-logo-empty').classList.remove('hidden');
-        $('qr-logo-loaded').classList.add('hidden');
-        $('qr-logo-loaded').classList.remove('flex');
-      } else {
-        $('qr-logo-empty').classList.add('hidden');
-        $('qr-logo-loaded').classList.remove('hidden');
-        $('qr-logo-loaded').classList.add('flex');
-        $('qr-logo-preview').src = logo.dataUri;
-        $('qr-logo-name').textContent = logo.name;
+      // ── Pure helpers ────────────────────────────────────────────
+      function luminance(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+        return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
       }
-      syncEccPills();
-      scheduleRender();
-    }
-
-    function pickPreset(id) {
-      const preset = LOGO_PRESETS.find(p => p.id === id);
-      if (!preset) return;
-      setLogo({
-        name: preset.name,
-        dataUri: svgToDataUri(preset.svg),
-        presetId: preset.id,
-      });
-    }
-
-    function handleLogoFile(file) {
-      if (!file || !file.type.startsWith('image/')) {
-        setStatus('Pick an image file for the logo', 'error');
-        return;
+      function contrast(a, b) {
+        const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+        return (x + 0.05) / (y + 0.05);
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        // FileReader gives us a data URI directly — perfect for embedding in
-        // the output SVG without a second base64 round-trip.
-        const url = reader.result;
-        const img = new Image();
-        img.onload = () => {
-          setLogo({ name: file.name, dataUri: url });
+
+      // ── Render: controls ────────────────────────────────────────
+      function setColorBtn(btn, hex) {
+        btn.style.setProperty('--color-btn-c', hex);
+        btn.querySelector('.color-btn-hex').textContent = hex.replace('#', '').toUpperCase();
+        btn.querySelector('input').value = hex;
+      }
+
+      function pressGroup(selector, attr, value) {
+        for (const b of document.querySelectorAll(selector)) {
+          const on = b.dataset[attr] === value;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', String(on));
+        }
+      }
+
+      function syncControls() {
+        pressGroup('#qr-ecc [data-ecc]', 'ecc', state.ecc);
+        for (const b of document.querySelectorAll('#qr-ecc [data-ecc]')) b.disabled = !!state.logo && b.dataset.ecc !== 'H';
+        show(els.eccNote, !!state.logo);
+        pressGroup('#qr-corner [data-corner]', 'corner', state.cornerStyle);
+        pressGroup('.chip[data-sample]', 'sample', state.sample);
+        setColorBtn(els.fgBtn, state.fg);
+        setColorBtn(els.bgBtn, state.bg);
+        els.transparent.checked = state.transparent;
+        els.quiet.checked = state.quietZone;
+        show(els.bgField, !state.transparent);
+        els.pngSize.value = state.pngSize;
+        for (const b of els.presets.querySelectorAll('[data-preset]')) {
+          const id = b.dataset.preset;
+          b.setAttribute('aria-pressed', String(state.logo ? state.logo.presetId === id : id === ''));
+        }
+        const custom = state.logo && !state.logo.presetId;
+        show(els.logoZone, !custom);
+        show(els.logoLoaded, !!custom);
+        if (custom) {
+          els.logoPreview.src = state.logo.dataUri;
+          els.logoName.textContent = state.logo.name;
+        }
+        const userVals = { ...state, ecc: state.logo ? state.userEcc : state.ecc };
+        show(els.reset, Object.keys(DEFAULTS).some((k) => userVals[k] !== DEFAULTS[k]));
+      }
+
+      // ── Render: code ────────────────────────────────────────────
+      let renderTimer = null;
+      function scheduleRender() {
+        clearTimeout(renderTimer);
+        renderTimer = setTimeout(render, 80);
+      }
+
+      function showError(msg) { els.error.textContent = msg; show(els.error, true); }
+
+      function setWarnings(list) {
+        els.warn.replaceChildren(...list.map((s) => { const p = document.createElement('p'); p.textContent = s; return p; }));
+        show(els.warn, list.length > 0);
+      }
+
+      function clearOutput() {
+        state.last = null;
+        els.preview.replaceChildren();
+        show(els.preview, false);
+        show(els.actions, false);
+        show(els.capacity, false);
+      }
+
+      function render() {
+        clearTimeout(renderTimer);
+        const text = els.input.value;
+        show(els.error, false);
+        show(els.clear, text.length > 0);
+        const bytes = new TextEncoder().encode(text).length;
+        els.chars.textContent = `${text.length.toLocaleString()} character${text.length === 1 ? '' : 's'}` + (bytes !== text.length ? ` · ${bytes.toLocaleString()} bytes` : '');
+
+        if (!text) {
+          clearOutput();
+          show(els.empty, true);
+          setWarnings([]);
+          return;
+        }
+        show(els.empty, false);
+
+        let result;
+        try {
+          result = encode(text);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          clearOutput();
+          setWarnings([]);
+          showError(/data too long/i.test(msg)
+            ? `The content (${bytes.toLocaleString()} bytes) is more than a QR code can hold at error correction ${state.ecc}.` +
+              (state.ecc !== 'L' && !state.logo ? ' Lower the level towards L or shorten the input.' : state.logo ? ' Remove the logo so you can lower the level, or shorten the input.' : ' Shorten the input.')
+            : `Encoding failed: ${msg}`);
+          return;
+        }
+
+        const opts = {
+          fg: state.fg,
+          bg: state.bg,
+          transparent: state.transparent,
+          quietZone: state.quietZone,
+          cornerStyle: state.cornerStyle,
+          logoDataUri: state.logo?.dataUri || null,
         };
-        img.onerror = () => setStatus('That file isn’t a usable image', 'error');
-        img.src = url;
-      };
-      reader.readAsDataURL(file);
-    }
+        const svg = buildSvgString(result, opts);
+        // Our own generated markup (colours are validated hex; a user logo sits in <image>, where scripts never run).
+        els.preview.innerHTML = svg;
+        show(els.preview, true);
+        show(els.actions, true);
 
-    function buildPresetGrid() {
-      const grid = $('qr-logo-presets');
-      grid.innerHTML = '';
+        // Capacity: UTF-8 bytes used vs the data capacity of this version + ECC.
+        const ver = result.qr.version;
+        const maxBytes = qrcodegen.QrCode.getNumDataCodewords(ver, result.qr.errorCorrectionLevel);
+        const pct = Math.min(100, Math.round((bytes / maxBytes) * 100));
+        els.capacity.className = `badge ${pct > 90 ? 'badge-warn' : 'badge-done'}`;
+        els.capacity.textContent = `Version ${ver} · ${bytes}/${maxBytes} B`;
+        show(els.capacity, true);
+        els.meta.textContent = `${result.size}×${result.size} modules · ECC ${state.ecc} (~${ECC_MAP[state.ecc].pct}%)`;
+        state.last = { ...result, svg, opts };
 
-      // "None" tile — clears the logo back to no-overlay style. Marked as
-      // selected by default since the page starts with no logo.
-      const none = document.createElement('button');
-      none.type = 'button';
-      none.className = 'qr-preset-tile qr-preset-none on';
-      none.dataset.preset = '';
-      none.title = 'No logo';
-      none.setAttribute('aria-label', 'No logo');
-      none.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1f2937"/><circle cx="32" cy="32" r="18" fill="none" stroke="#9ca3af" stroke-width="3"/><line x1="20" y1="44" x2="44" y2="20" stroke="#9ca3af" stroke-width="3"/></svg>`;
-      none.addEventListener('click', () => clearLogo());
-      grid.appendChild(none);
-
-      for (const preset of LOGO_PRESETS) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'qr-preset-tile';
-        btn.dataset.preset = preset.id;
-        btn.title = preset.name;
-        btn.setAttribute('aria-label', preset.name);
-        btn.innerHTML = preset.svg;
-        btn.addEventListener('click', () => pickPreset(preset.id));
-        grid.appendChild(btn);
-      }
-    }
-
-    function wireLogoZone() {
-      const zone = $('qr-logo-zone');
-      const input = $('qr-logo-input');
-      zone.addEventListener('click', e => {
-        // Don't reopen the picker when interacting with the loaded-tile UI.
-        if (e.target.closest('#qr-logo-loaded')) return;
-        input.click();
-      });
-      zone.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          input.click();
+        const warn = [];
+        if (!state.transparent) {
+          const ratio = contrast(state.fg, state.bg);
+          if (luminance(state.fg) > luminance(state.bg)) warn.push('The foreground is lighter than the background. Many scanners can’t read inverted codes.');
+          else if (ratio < 3) warn.push(`Foreground and background contrast is low (${ratio.toFixed(1)}:1). Scanners do best above about 4:1.`);
+        } else if (luminance(state.fg) > 0.5) {
+          warn.push('A light foreground on a transparent background only scans when placed on a dark surface, which many scanners can’t read.');
         }
-      });
-      zone.addEventListener('dragover', e => {
-        e.preventDefault();
-        zone.classList.add('dragover');
-      });
-      zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-      zone.addEventListener('drop', e => {
-        e.preventDefault();
-        zone.classList.remove('dragover');
-        const file = e.dataTransfer.files?.[0];
-        if (file) handleLogoFile(file);
-      });
-      input.addEventListener('change', e => {
-        const file = e.target.files?.[0];
-        if (file) handleLogoFile(file);
-      });
-    }
+        if (state.logo && result.size < 25) {
+          warn.push(`A logo on a small ${result.size}×${result.size} code leaves little redundancy to spare. Test it on a phone before printing.`);
+        }
+        if (!state.quietZone) warn.push('No quiet zone: leave clear space around the code wherever you place it, or some scanners won’t find it.');
+        setWarnings(warn);
+      }
 
-    function wireColors() {
-      $('qr-fg').addEventListener('input', e => { state.fg = e.target.value; scheduleRender(); });
-      $('qr-bg').addEventListener('input', e => { state.bg = e.target.value; scheduleRender(); });
-      $('qr-transparent').addEventListener('change', e => {
-        state.transparent = e.target.checked;
-        $('qr-bg').disabled = state.transparent;
+      // ── Export ──────────────────────────────────────────────────
+      function flash(btn) {
+        const orig = btn.innerHTML;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.innerHTML = orig; }, 1500);
+      }
+
+      async function working(btn, fn) {
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.textContent = 'Working…';
+        try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = orig; }
+      }
+
+      async function downloadPNG() {
+        if (!state.last || els.dlPng.disabled) return;
+        const size = parseInt(state.pngSize, 10) || 1024;
+        try {
+          await working(els.dlPng, async () => {
+            const blob = await exportPng(size);
+            if (!blob) throw new Error('the browser could not encode the PNG');
+            triggerDownload(blob, `qr-code-${size}.png`);
+          });
+        } catch (err) {
+          showError(`PNG download failed: ${err.message || err}.`);
+        }
+      }
+
+      async function copyPNG() {
+        if (!state.last) return;
+        if (!navigator.clipboard || !window.ClipboardItem) {
+          showError('This browser can’t copy images to the clipboard. Use the PNG download instead.');
+          return;
+        }
+        const size = parseInt(state.pngSize, 10) || 1024;
+        try {
+          // Hand ClipboardItem the promise so Safari keeps the user gesture.
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': exportPng(size) })]);
+          flash(els.copyPng);
+        } catch (err) {
+          showError(`Copy failed (${err.message || err.name}). Use the PNG download instead.`);
+        }
+      }
+
+      function downloadSVG() {
+        if (!state.last) return;
+        triggerDownload(new Blob([state.last.svg], { type: 'image/svg+xml' }), 'qr-code.svg');
+      }
+
+      // ── Logo ────────────────────────────────────────────────────
+      function setLogo(logo) {
+        if (!state.logo) state.userEcc = state.ecc;
+        state.logo = logo;
+        state.ecc = 'H';
+        syncControls();
+        render();
+      }
+
+      function clearLogo() {
+        if (!state.logo) return;
+        state.logo = null;
+        state.ecc = state.userEcc;
+        els.logoInput.value = '';
+        syncControls();
+        render();
+      }
+
+      function pickPreset(id) {
+        const preset = LOGO_PRESETS.find((p) => p.id === id);
+        if (preset) setLogo({ name: preset.name, dataUri: svgToDataUri(preset.svg), presetId: preset.id });
+      }
+
+      function handleLogoFile(file) {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          showError(`${file.name} isn’t an image. Use PNG, JPEG, WebP or SVG for the logo.`);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          // FileReader gives a data URI directly, ready to embed in the output SVG.
+          const url = reader.result;
+          const img = new Image();
+          img.onload = () => { els.logoDisclosure.open = true; setLogo({ name: file.name, dataUri: url }); };
+          img.onerror = () => showError(`Couldn’t decode ${file.name}. Try a PNG or JPEG.`);
+          img.src = url;
+        };
+        reader.onerror = () => showError(`Couldn’t read ${file.name}.`);
+        reader.readAsDataURL(file);
+      }
+
+      function buildPresetGrid() {
+        els.presets.replaceChildren();
+        const none = document.createElement('button');
+        none.type = 'button';
+        none.className = 'qr-preset-tile qr-preset-none';
+        none.dataset.preset = '';
+        none.title = 'No logo';
+        none.setAttribute('aria-label', 'No logo');
+        none.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="16" fill="none" stroke="currentColor" stroke-width="3"/><line x1="21" y1="43" x2="43" y2="21" stroke="currentColor" stroke-width="3"/></svg>';
+        none.addEventListener('click', clearLogo);
+        els.presets.appendChild(none);
+        for (const preset of LOGO_PRESETS) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'qr-preset-tile';
+          btn.dataset.preset = preset.id;
+          btn.title = preset.name;
+          btn.setAttribute('aria-label', `${preset.name} logo`);
+          btn.innerHTML = preset.svg; // static, vendored markup
+          btn.querySelector('svg').setAttribute('aria-hidden', 'true');
+          btn.addEventListener('click', () => pickPreset(preset.id));
+          els.presets.appendChild(btn);
+        }
+      }
+
+      // ── Events ──────────────────────────────────────────────────
+      function changed() { syncControls(); savePrefs(); scheduleRender(); }
+
+      for (const b of document.querySelectorAll('#qr-ecc [data-ecc]')) {
+        b.addEventListener('click', () => {
+          if (state.logo) return;
+          state.ecc = b.dataset.ecc;
+          state.userEcc = state.ecc;
+          changed();
+        });
+      }
+      for (const b of document.querySelectorAll('#qr-corner [data-corner]')) {
+        b.addEventListener('click', () => { state.cornerStyle = b.dataset.corner; changed(); });
+      }
+      for (const c of document.querySelectorAll('.chip[data-sample]')) {
+        c.addEventListener('click', () => {
+          const v = SAMPLES[c.dataset.sample];
+          if (!v) return;
+          els.input.value = v;
+          state.sample = c.dataset.sample;
+          syncControls();
+          render();
+        });
+      }
+      els.input.addEventListener('input', () => {
+        if (state.sample) { state.sample = null; syncControls(); }
         scheduleRender();
       });
-      $('qr-quiet').addEventListener('change', e => {
-        state.quietZone = e.target.checked;
-        scheduleRender();
+      els.clear.addEventListener('click', () => { els.input.value = ''; state.sample = null; syncControls(); render(); els.input.focus(); });
+      els.fg.addEventListener('input', () => { state.fg = els.fg.value; changed(); });
+      els.bg.addEventListener('input', () => { state.bg = els.bg.value; changed(); });
+      els.transparent.addEventListener('change', () => { state.transparent = els.transparent.checked; changed(); });
+      els.quiet.addEventListener('change', () => { state.quietZone = els.quiet.checked; changed(); });
+      els.pngSize.addEventListener('change', () => { state.pngSize = els.pngSize.value; savePrefs(); syncControls(); });
+      els.reset.addEventListener('click', () => {
+        Object.assign(state, DEFAULTS);
+        state.userEcc = DEFAULTS.ecc;
+        if (state.logo) state.ecc = 'H';
+        changed();
       });
-    }
+      els.dlSvg.addEventListener('click', downloadSVG);
+      els.dlPng.addEventListener('click', downloadPNG);
+      els.copyPng.addEventListener('click', copyPNG);
+      $('qr-logo-remove').addEventListener('click', clearLogo);
 
-    // ── Init ────────────────────────────────────────────────────
-    buildPresetGrid();
-    wireLogoZone();
-    wireColors();
-    syncEccPills();
-    setCornerStyle(state.cornerStyle);
-    $('qr-input').addEventListener('input', scheduleRender);
-    // Seed with the sample URL so the page is immediately useful.
-    loadSample('url');
+      els.logoZone.addEventListener('click', () => els.logoInput.click());
+      els.logoZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); els.logoInput.click(); }
+      });
+      els.logoInput.addEventListener('change', () => handleLogoFile(els.logoInput.files && els.logoInput.files[0]));
+
+      // Drop anywhere: an image becomes the center logo, a text file fills the content.
+      let dragDepth = 0;
+      const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+      const dropOff = () => { dragDepth = 0; els.logoZone.classList.remove('qr-drop'); els.editor.classList.remove('qr-drop'); };
+      window.addEventListener('dragenter', (e) => {
+        if (!hasFiles(e)) return;
+        dragDepth++;
+        els.logoZone.classList.add('qr-drop');
+        els.editor.classList.add('qr-drop');
+      });
+      window.addEventListener('dragleave', () => { if (--dragDepth <= 0) dropOff(); });
+      window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+      window.addEventListener('drop', async (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        dropOff();
+        const file = e.dataTransfer.files[0];
+        if (!file) return;
+        if (file.type.startsWith('image/')) { handleLogoFile(file); return; }
+        if (file.size > 64 * 1024) { showError(`${file.name} is too large to fit in a QR code (the maximum is under 3 kB).`); return; }
+        try {
+          els.input.value = (await file.text()).replace(/\r\n/g, '\n').replace(/\n$/, '');
+          state.sample = null;
+          syncControls();
+          render();
+        } catch { showError(`Couldn’t read ${file.name}.`); }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); downloadSVG(); }
+      });
+
+      // ── Init ────────────────────────────────────────────────────
+      buildPresetGrid();
+      // Seed with the sample URL so the page is immediately useful.
+      els.input.value = SAMPLES.url;
+      state.sample = 'url';
+      syncControls();
+      render();
+    })();
   </script>
 
   <include src="_partials/footer-script.html"></include>

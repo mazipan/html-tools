@@ -2139,7 +2139,7 @@
         },
         {
           "q": "Why is there no sound when a phase ends?",
-          "a": "Browsers block audio until you interact with the page, so press Start at least once to let the timer initialise its audio. Also check that the 🔔 Sound toggle is on and your device isn't muted."
+          "a": "Browsers block audio until you interact with the page, so press Start at least once to let the timer initialise its audio. Also check that the Sound chime switch is on and your device isn't muted."
         },
         {
           "q": "Are my settings saved? Does anything leave my browser?",

@@ -419,7 +419,13 @@ function update() {
   document
     .querySelectorAll('#inv-form .is-invalid')
     .forEach((el) => el.classList.remove('is-invalid'));
-  c.invalid.forEach((id) => $(id)?.classList.add('is-invalid'));
+  document
+    .querySelectorAll('#inv-form [aria-invalid]')
+    .forEach((el) => el.removeAttribute('aria-invalid'));
+  c.invalid.forEach((id) => {
+    $(id)?.classList.add('is-invalid');
+    $(id)?.setAttribute('aria-invalid', 'true');
+  });
   const fmt = makeMoneyFormatter(c.currency);
   c.lines.forEach((l) => {
     const el = wrapRow(l.id)?.querySelector('[data-amount]');
@@ -736,12 +742,14 @@ function showError(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
 }
-let statusTimer;
-function setStatus(msg) {
-  $('status').textContent = msg;
-  clearTimeout(statusTimer);
-  statusTimer = setTimeout(() => {
-    $('status').textContent = '';
+const STATUS_IDLE = $('status').innerHTML; // the keyboard-shortcut hint
+function setStatus(msg, id = 'status') {
+  const el = $(id);
+  const idle = id === 'status' ? STATUS_IDLE : '';
+  el.textContent = msg;
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => {
+    el.innerHTML = idle;
   }, 5000);
 }
 function updateNextHint() {
@@ -753,6 +761,7 @@ function updateNextHint() {
 
 // ── Events ─────────────────────────────────────────────────────────────────
 const form = $('inv-form');
+form.addEventListener('submit', (e) => e.preventDefault());
 form.addEventListener('input', (e) => {
   const row = e.target.closest('.inv-item');
   if (row) {
@@ -860,7 +869,7 @@ $('logo-remove').addEventListener('click', (e) => {
   update();
 });
 
-$('download').addEventListener('click', async () => {
+async function downloadPdf() {
   const m = update();
   if (!m) return;
   if (m.calc.invalid.size) {
@@ -871,8 +880,11 @@ $('download').addEventListener('click', async () => {
     return;
   }
   const btn = $('download');
+  if (btn.disabled) return;
+  const label = btn.innerHTML;
   btn.disabled = true;
-  setStatus('Building PDF…');
+  btn.textContent = 'Working…';
+  $('error').classList.add('hidden');
   try {
     const bytes = await buildPdf(m);
     const blob = new Blob([bytes], { type: 'application/pdf' });
@@ -890,13 +902,25 @@ $('download').addEventListener('click', async () => {
     saveStore({ nextNumber: next });
     updateNextHint();
     $('new-invoice').classList.remove('hidden');
-    setStatus(`Downloaded ${name}`);
+    btn.textContent = '✓ Downloaded';
+    setStatus(`Saved ${name}`);
+    setTimeout(() => {
+      btn.innerHTML = label;
+      btn.disabled = false;
+    }, 1500);
   } catch (e) {
     console.error(e);
     showError(`Could not build the PDF: ${e.message || e}`);
-    setStatus('');
-  } finally {
+    btn.innerHTML = label;
     btn.disabled = false;
+  }
+}
+$('download').addEventListener('click', downloadPdf);
+// Ctrl/⌘+Enter downloads from anywhere on the page.
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    downloadPdf();
   }
 });
 
@@ -917,7 +941,7 @@ $('clear-saved').addEventListener('click', () => {
   localStorage.removeItem(STORE_KEY);
   $('clear-saved').classList.add('hidden');
   updateNextHint();
-  setStatus('Saved details forgotten. The form keeps its current values until you reload.');
+  setStatus('Saved details forgotten — the form keeps its values until you reload.', 'form-status');
 });
 
 $('load-sample').addEventListener('click', () => {

@@ -15,61 +15,24 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Result card — two-column "label / value" rows. */
-    .ua-card {
-      border: 1px solid #1f2937;
-      background: #0b1220;
-      border-radius: 0.5rem;
-      overflow: hidden;
-    }
+    /* user-agent-parser — result rows (tokens only, no light overrides needed) */
+    .ua-card { padding: 0; overflow: hidden; }
     .ua-row {
-      display: grid;
-      grid-template-columns: 9rem 1fr;
-      gap: 1rem;
-      padding: 0.7rem 1rem;
-      border-bottom: 1px solid #1f2937;
-      align-items: baseline;
+      display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 1rem; align-items: center;
+      padding: 0.6rem 0.5rem 0.6rem 1rem; border-bottom: 1px solid var(--border);
     }
     .ua-row:last-child { border-bottom: none; }
-    .ua-row .ua-label {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #6b7280;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-    .ua-row .ua-value {
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.9rem;
-      color: #e5e7eb;
-      word-break: break-word;
-    }
-    .ua-row .ua-icon { margin-right: 0.45rem; }
-    .ua-row .ua-sub  { color: #9ca3af; font-size: 0.75rem; }
-    .ua-row.ua-raw .ua-value {
-      font-size: 0.7rem;
-      color: #9ca3af;
-      max-height: 5.5em;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-    }
-    .ua-row .pill-tag {
-      display: inline-block;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.65rem;
-      padding: 0.05rem 0.4rem;
-      border-radius: 4px;
-      background: #1f2937;
-      color: #9ca3af;
-      margin-left: 0.4rem;
-      vertical-align: 0.05em;
-    }
-
+    .ua-label { font-size: 0.7rem; font-weight: 600; color: var(--text-subtle); text-transform: uppercase; letter-spacing: 0.08em; }
+    .ua-value { font-family: var(--font-mono); font-size: 0.9rem; color: var(--text-strong); word-break: break-word; min-width: 0; }
+    .ua-icon { margin-right: 0.45rem; }
+    .ua-tag { margin-left: 0.5rem; vertical-align: 0.1em; }
+    .ua-row.ua-raw .ua-value { font-size: 0.72rem; color: var(--text-muted); word-break: break-all; }
+    .editor.ua-drop { border-color: var(--accent); }
+    .ua-row .btn-icon { opacity: 0.6; }
+    .ua-row:hover .btn-icon, .ua-row .btn-icon:focus-visible { opacity: 1; }
     @media (max-width: 540px) {
-      .ua-row { grid-template-columns: 1fr; gap: 0.2rem; padding: 0.6rem 0.85rem; }
+      .ua-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.5rem; padding: 0.6rem 0.5rem 0.6rem 0.85rem; }
+      .ua-label { grid-column: 1 / -1; }
     }
   </style>
   <include src="_partials/head-theme.html"></include>
@@ -99,90 +62,118 @@
       <p class="mt-1.5 text-sm text-gray-500">Paste a user-agent string to see the browser, engine, OS, device type, and CPU architecture.</p>
     </header>
 
-    <!-- Sample chips -->
-    <div class="flex flex-wrap items-center gap-1.5 mb-3">
-      <span class="text-xs text-gray-500 mr-1">Samples:</span>
-      <button class="chip" data-sample="chrome-win"    onclick="loadSample('chrome-win')">🌐 Chrome / Windows</button>
-      <button class="chip" data-sample="safari-mac"    onclick="loadSample('safari-mac')">🧭 Safari / macOS</button>
-      <button class="chip" data-sample="firefox-linux" onclick="loadSample('firefox-linux')">🦊 Firefox / Linux</button>
-      <button class="chip" data-sample="safari-ios"    onclick="loadSample('safari-ios')">📱 Safari / iOS</button>
-      <button class="chip" data-sample="chrome-android" onclick="loadSample('chrome-android')">🤖 Chrome / Android</button>
-      <button class="chip" data-sample="edge-win"      onclick="loadSample('edge-win')">🔷 Edge / Windows</button>
-      <button class="chip" data-sample="samsung"       onclick="loadSample('samsung')">🟣 Samsung Internet</button>
-      <button class="chip" data-sample="googlebot"     onclick="loadSample('googlebot')">🤖 Googlebot</button>
-      <button class="chip" data-sample="ie11"          onclick="loadSample('ie11')">🪦 IE 11</button>
+    <!-- Input -->
+    <section id="ua-editor" class="editor mb-4" style="--editor-h: 6.5rem">
+      <div class="editor-bar">
+        <label for="ua-input" class="pane-title">User-agent string</label>
+        <div class="pane-actions">
+          <button id="btn-own" type="button" class="btn btn-secondary btn-sm" title="Replace with your browser's own user agent"><svg class="icon" aria-hidden="true"><use href="#lu-refresh-cw"/></svg> My UA</button>
+          <button id="btn-paste" type="button" class="btn btn-secondary btn-sm" title="Paste from the clipboard"><svg class="icon" aria-hidden="true"><use href="#lu-clipboard-paste"/></svg> Paste</button>
+          <button id="btn-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear input" title="Clear input"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+        </div>
+      </div>
+      <div class="editor-body">
+        <textarea id="ua-input" class="textarea textarea-code is-wrap" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste a user-agent string or a whole access-log line here…"></textarea>
+      </div>
+      <div class="editor-foot">
+        <span id="ua-meta" class="editor-foot-group" aria-live="polite">Empty</span>
+        <span id="ua-badge" class="badge hidden"></span>
+      </div>
+    </section>
+
+    <!-- Samples -->
+    <div class="toolbar mb-6">
+      <div class="field-group">
+        <span id="samples-label" class="field-label">Samples</span>
+        <div class="flex flex-wrap gap-1.5" role="group" aria-labelledby="samples-label">
+          <button type="button" class="chip" data-sample="chrome-win" aria-pressed="false">🌐 Chrome / Windows</button>
+          <button type="button" class="chip" data-sample="safari-mac" aria-pressed="false">🧭 Safari / macOS</button>
+          <button type="button" class="chip" data-sample="firefox-linux" aria-pressed="false">🦊 Firefox / Linux</button>
+          <button type="button" class="chip" data-sample="safari-ios" aria-pressed="false">📱 Safari / iOS</button>
+          <button type="button" class="chip" data-sample="chrome-android" aria-pressed="false">🤖 Chrome / Android</button>
+          <button type="button" class="chip" data-sample="edge-win" aria-pressed="false">🔷 Edge / Windows</button>
+          <button type="button" class="chip" data-sample="samsung" aria-pressed="false">🟣 Samsung Internet</button>
+          <button type="button" class="chip" data-sample="googlebot" aria-pressed="false">🤖 Googlebot</button>
+          <button type="button" class="chip" data-sample="ie11" aria-pressed="false">🪦 IE 11</button>
+        </div>
+      </div>
     </div>
 
-    <!-- Action row -->
-    <div class="flex flex-wrap items-center gap-2 mb-3">
-      <button class="btn btn-secondary" onclick="fillOwnUA()" title="Replace with your browser's own UA"><svg class="icon" aria-hidden="true"><use href="#lu-refresh-cw"/></svg> My UA</button>
-      <button class="btn btn-secondary" onclick="pasteUA()" title="Paste from clipboard"><svg class="icon" aria-hidden="true"><use href="#lu-clipboard-paste"/></svg> Paste</button>
-      <button class="btn btn-secondary" onclick="clearUA()" title="Clear"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
-    </div>
+    <!-- Results -->
+    <section aria-labelledby="breakdown-heading" class="mb-6">
+      <div class="pane-head">
+        <h2 id="breakdown-heading" class="pane-title">Breakdown</h2>
+        <div id="out-actions" class="pane-actions hidden">
+          <button id="btn-copy" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy JSON</button>
+        </div>
+      </div>
 
-    <label for="ua-input" class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">User-agent string</label>
-    <textarea id="ua-input" class="textarea input-mono w-full" rows="3"
-              placeholder="Paste a user-agent string here…"
-              spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <div id="ua-error" class="error-bar mb-4 hidden" role="alert"></div>
+      <div id="ua-warn" class="warn-bar mb-4 hidden" role="status"></div>
 
-    <!-- Error / placeholder -->
-    <div id="ua-error" class="error-bar mt-4 hidden"></div>
-    <div id="ua-empty" class="text-sm text-gray-500 mt-6 hidden">Paste a user-agent string above or pick a sample to see the breakdown.</div>
+      <div id="ua-empty" class="empty-state hidden">
+        <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-monitor-smartphone"/></svg>
+        <p class="empty-state-title">Nothing to parse yet</p>
+        <p class="empty-state-hint">Paste a user-agent string or an access-log line above, or pick a sample. It's parsed as you type and never leaves your browser.</p>
+        <div class="empty-state-actions">
+          <button id="btn-own-2" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-refresh-cw"/></svg> Use my user agent</button>
+        </div>
+      </div>
 
-    <!-- Result card -->
-    <section id="ua-result" class="mt-6 hidden">
-      <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Breakdown</h2>
-      <div class="ua-card" id="ua-card"></div>
+      <div id="ua-result" class="hidden">
+        <div class="card ua-card" id="ua-card" aria-live="polite"></div>
 
-      <details class="disclosure mt-4">
-        <summary><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg> Raw token list</summary>
-        <div class="disclosure-content"><div class="disclosure-body">
-          <p class="text-xs text-gray-500 mb-3">Every <code>Token/Version</code> pair the parser extracted from the string, in source order.</p>
-          <table class="cheat-table">
-            <thead>
-              <tr><th>Token</th><th>Version</th></tr>
-            </thead>
-            <tbody id="ua-tokens"></tbody>
-          </table>
-          <p id="ua-tokens-empty" class="text-xs text-gray-500 mt-2 hidden">No <code>Token/Version</code> pairs found.</p>
-        </div></div>
-      </details>
-
-      <details class="disclosure mt-2">
-        <summary><svg class="icon" aria-hidden="true"><use href="#lu-book-open"/></svg> Detection notes</summary>
-        <div class="disclosure-content"><div class="disclosure-body">
-          <div class="grid gap-4 md:grid-cols-2">
-            <div>
-              <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Browser priority</h3>
+        <details class="disclosure mt-4">
+          <summary><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg> Raw token list</summary>
+          <div class="disclosure-content"><div class="disclosure-body">
+            <p class="text-xs text-gray-500 mb-3">Every <code>Token/Version</code> pair the parser extracted from the string, in source order.</p>
+            <div class="overflow-x-auto">
               <table class="cheat-table">
-                <tbody>
-                  <tr><td>Edg / EdgA / EdgiOS</td><td>Edge (checked before Chrome)</td></tr>
-                  <tr><td>SamsungBrowser</td><td>Samsung Internet</td></tr>
-                  <tr><td>OPR / Opera</td><td>Opera</td></tr>
-                  <tr><td>FxiOS / Firefox</td><td>Firefox</td></tr>
-                  <tr><td>CriOS / Chrome</td><td>Chrome</td></tr>
-                  <tr><td>Version + Safari</td><td>Safari (after the above)</td></tr>
-                  <tr><td>MSIE / Trident rv:</td><td>Internet Explorer</td></tr>
-                  <tr><td>bot / crawl / spider</td><td>generic bot fallback</td></tr>
-                </tbody>
+                <thead>
+                  <tr><th scope="col">Token</th><th scope="col">Version</th></tr>
+                </thead>
+                <tbody id="ua-tokens"></tbody>
               </table>
             </div>
-            <div>
-              <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Windows NT → marketing</h3>
-              <table class="cheat-table">
-                <tbody>
-                  <tr><td>NT 10.0</td><td>Windows 10/11</td></tr>
-                  <tr><td>NT 6.3</td><td>Windows 8.1</td></tr>
-                  <tr><td>NT 6.2</td><td>Windows 8</td></tr>
-                  <tr><td>NT 6.1</td><td>Windows 7</td></tr>
-                  <tr><td>NT 6.0</td><td>Windows Vista</td></tr>
-                  <tr><td>NT 5.1 / 5.2</td><td>Windows XP</td></tr>
-                </tbody>
-              </table>
+            <p id="ua-tokens-empty" class="text-xs text-gray-500 mt-2 hidden">No <code>Token/Version</code> pairs found.</p>
+          </div></div>
+        </details>
+        <details class="disclosure mt-2">
+          <summary><svg class="icon" aria-hidden="true"><use href="#lu-book-open"/></svg> Detection notes</summary>
+          <div class="disclosure-content"><div class="disclosure-body">
+            <div class="grid gap-4 md:grid-cols-2">
+              <div>
+                <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Browser priority</h3>
+                <table class="cheat-table">
+                  <tbody>
+                    <tr><td>Edg / EdgA / EdgiOS</td><td>Edge (checked before Chrome)</td></tr>
+                    <tr><td>SamsungBrowser</td><td>Samsung Internet</td></tr>
+                    <tr><td>OPR / Opera</td><td>Opera</td></tr>
+                    <tr><td>FxiOS / Firefox</td><td>Firefox</td></tr>
+                    <tr><td>CriOS / Chrome</td><td>Chrome</td></tr>
+                    <tr><td>Version + Safari</td><td>Safari (after the above)</td></tr>
+                    <tr><td>MSIE / Trident rv:</td><td>Internet Explorer</td></tr>
+                    <tr><td>bot / crawl / spider</td><td>generic bot fallback</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Windows NT → marketing</h3>
+                <table class="cheat-table">
+                  <tbody>
+                    <tr><td>NT 10.0</td><td>Windows 10/11</td></tr>
+                    <tr><td>NT 6.3</td><td>Windows 8.1</td></tr>
+                    <tr><td>NT 6.2</td><td>Windows 8</td></tr>
+                    <tr><td>NT 6.1</td><td>Windows 7</td></tr>
+                    <tr><td>NT 6.0</td><td>Windows Vista</td></tr>
+                    <tr><td>NT 5.1 / 5.2</td><td>Windows XP</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        </div></div>
-      </details>
+          </div></div>
+        </details>
+      </div>
     </section>
 
     <section class="mt-12 grid gap-6 md:grid-cols-2">
@@ -194,9 +185,9 @@
         <h2 class="text-xl font-bold text-white mb-4">How to use</h2>
         <ol class="text-gray-400 leading-relaxed space-y-2 list-decimal list-inside">
           <li>The textarea starts with <strong class="text-gray-300">your own browser's UA</strong> — edit or replace it to test others.</li>
-          <li>Pick a sample chip for a representative UA from a different platform.</li>
-          <li>Read the breakdown card; expand <strong class="text-gray-300">Raw token list</strong> to see every parsed <code>Token/Version</code> pair.</li>
-          <li>Paste a server log line directly — anything around the UA gets ignored.</li>
+          <li>Pick a sample chip for a representative UA from a different platform, or press <strong class="text-gray-300">Paste</strong>.</li>
+          <li>Read the breakdown card, copy a single field or the whole breakdown as JSON, and expand <strong class="text-gray-300">Raw token list</strong> to see every parsed <code>Token/Version</code> pair.</li>
+          <li>Paste a server log line directly — the quoted user agent is picked out and the rest is ignored.</li>
         </ol>
       </div>
       <div>
@@ -222,383 +213,476 @@
   </main>
 
   <script>
-    // ─────────────────────────────────────────────────────────────
-    //   Samples
-    // ─────────────────────────────────────────────────────────────
-    const SAMPLES = {
-      'chrome-win':    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.82 Safari/537.36',
-      'safari-mac':    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
-      'firefox-linux': 'Mozilla/5.0 (X11; Linux x86_64; rv:125.0) Gecko/20100101 Firefox/125.0',
-      'safari-ios':    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
-      'chrome-android':'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.82 Mobile Safari/537.36',
-      'edge-win':      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Edg/124.0.2478.51',
-      'samsung':       'Mozilla/5.0 (Linux; Android 13; SAMSUNG SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0.0.0 Mobile Safari/537.36',
-      'googlebot':     'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/124.0.6367.78 Safari/537.36',
-      'ie11':          'Mozilla/5.0 (Windows NT 10.0; WOW64; Trident/7.0; rv:11.0) like Gecko'
-    };
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
 
-    // ─────────────────────────────────────────────────────────────
-    //   Parser
-    // ─────────────────────────────────────────────────────────────
-    // Order matters: Edge UAs contain "Chrome", Chrome UAs contain "Safari", etc.
-    // We check the most specific tokens first.
-    const BROWSERS = [
-      { name: 'Edge',                icon: '🔷', re: /\bEdgiOS\/([\d.]+)/, suffix: ' (iOS)' },
-      { name: 'Edge',                icon: '🔷', re: /\bEdgA\/([\d.]+)/,   suffix: ' (Android)' },
-      { name: 'Edge',                icon: '🔷', re: /\bEdg(?:e)?\/([\d.]+)/ },
-      { name: 'Samsung Internet',    icon: '🟣', re: /\bSamsungBrowser\/([\d.]+)/ },
-      { name: 'Opera',               icon: '🔴', re: /\bOPR\/([\d.]+)/ },
-      { name: 'Opera',               icon: '🔴', re: /\bOpera(?:\/| )([\d.]+)/ },
-      { name: 'UC Browser',          icon: '🌐', re: /\bUCBrowser\/([\d.]+)/ },
-      { name: 'Yandex Browser',      icon: '🟡', re: /\bYaBrowser\/([\d.]+)/ },
-      { name: 'Brave',               icon: '🦁', re: /\bBrave\/([\d.]+)/ },
-      { name: 'Vivaldi',             icon: '🌸', re: /\bVivaldi\/([\d.]+)/ },
-      { name: 'Firefox',             icon: '🦊', re: /\bFxiOS\/([\d.]+)/,   suffix: ' (iOS)' },
-      { name: 'Firefox',             icon: '🦊', re: /\bFirefox\/([\d.]+)/ },
-      { name: 'Chrome',              icon: '🌐', re: /\bCriOS\/([\d.]+)/,   suffix: ' (iOS)' },
-      { name: 'Chrome',              icon: '🌐', re: /\bChromium\/([\d.]+)/, displayName: 'Chromium' },
-      { name: 'Chrome',              icon: '🌐', re: /\bChrome\/([\d.]+)/ },
-      { name: 'Safari',              icon: '🧭', re: /Version\/([\d.]+).+Safari\// },
-      { name: 'Safari',              icon: '🧭', re: /\bSafari\/([\d.]+)/ },
-      { name: 'Internet Explorer',   icon: '🪦', re: /\bMSIE ([\d.]+)/ },
-      { name: 'Internet Explorer',   icon: '🪦', re: /\bTrident\/[\d.]+.*rv:([\d.]+)/ }
-    ];
+      // ── 1. Constants (samples, detection tables) + the pure parser ───────
+      const SAMPLES = {
+        'chrome-win':    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.82 Safari/537.36',
+        'safari-mac':    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
+        'firefox-linux': 'Mozilla/5.0 (X11; Linux x86_64; rv:125.0) Gecko/20100101 Firefox/125.0',
+        'safari-ios':    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
+        'chrome-android':'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.82 Mobile Safari/537.36',
+        'edge-win':      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Edg/124.0.2478.51',
+        'samsung':       'Mozilla/5.0 (Linux; Android 13; SAMSUNG SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0.0.0 Mobile Safari/537.36',
+        'googlebot':     'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/124.0.6367.78 Safari/537.36',
+        'ie11':          'Mozilla/5.0 (Windows NT 10.0; WOW64; Trident/7.0; rv:11.0) like Gecko'
+      };
 
-    // Bots are detected *separately* from the browser — many bots (Googlebot,
-    // Bingbot, Twitterbot, …) carry a Chrome/Safari sub-string too; we don't
-    // want to lose the underlying engine info.
-    const BOTS = [
-      { name: 'Googlebot',          re: /Googlebot\/([\d.]+)?/ },
-      { name: 'Bingbot',            re: /bingbot\/([\d.]+)?/i },
-      { name: 'DuckDuckBot',        re: /DuckDuckBot\/([\d.]+)?/ },
-      { name: 'YandexBot',          re: /YandexBot\/([\d.]+)?/ },
-      { name: 'Baiduspider',        re: /Baiduspider(?:\/([\d.]+))?/ },
-      { name: 'Slurp (Yahoo)',      re: /Slurp(?:\/([\d.]+))?/ },
-      { name: 'Applebot',           re: /Applebot\/([\d.]+)?/ },
-      { name: 'AhrefsBot',          re: /AhrefsBot\/([\d.]+)?/ },
-      { name: 'SemrushBot',         re: /SemrushBot(?:\/([\d.]+))?/i },
-      { name: 'facebookexternalhit', re: /facebookexternalhit\/([\d.]+)?/i },
-      { name: 'Twitterbot',         re: /Twitterbot\/([\d.]+)?/ },
-      { name: 'LinkedInBot',        re: /LinkedInBot\/([\d.]+)?/ },
-      { name: 'WhatsApp',           re: /WhatsApp\/([\d.]+)?/ },
-      { name: 'TelegramBot',        re: /TelegramBot/ },
-      { name: 'Discordbot',         re: /Discordbot\/([\d.]+)?/i },
-      { name: 'Slackbot',           re: /Slackbot(?:-LinkExpanding)?\/([\d.]+)?/ },
-      { name: 'PetalBot',           re: /PetalBot\/([\d.]+)?/ }
-    ];
+      // ─────────────────────────────────────────────────────────────
+      //   Parser
+      // ─────────────────────────────────────────────────────────────
+      // Order matters: Edge UAs contain "Chrome", Chrome UAs contain "Safari", etc.
+      // We check the most specific tokens first.
+      const BROWSERS = [
+        { name: 'Edge',                icon: '🔷', re: /\bEdgiOS\/([\d.]+)/, suffix: ' (iOS)' },
+        { name: 'Edge',                icon: '🔷', re: /\bEdgA\/([\d.]+)/,   suffix: ' (Android)' },
+        { name: 'Edge',                icon: '🔷', re: /\bEdg(?:e)?\/([\d.]+)/ },
+        { name: 'Samsung Internet',    icon: '🟣', re: /\bSamsungBrowser\/([\d.]+)/ },
+        { name: 'Opera',               icon: '🔴', re: /\bOPR\/([\d.]+)/ },
+        { name: 'Opera',               icon: '🔴', re: /\bOpera(?:\/| )([\d.]+)/ },
+        { name: 'UC Browser',          icon: '🌐', re: /\bUCBrowser\/([\d.]+)/ },
+        { name: 'Yandex Browser',      icon: '🟡', re: /\bYaBrowser\/([\d.]+)/ },
+        { name: 'Brave',               icon: '🦁', re: /\bBrave\/([\d.]+)/ },
+        { name: 'Vivaldi',             icon: '🌸', re: /\bVivaldi\/([\d.]+)/ },
+        { name: 'Firefox',             icon: '🦊', re: /\bFxiOS\/([\d.]+)/,   suffix: ' (iOS)' },
+        { name: 'Firefox',             icon: '🦊', re: /\bFirefox\/([\d.]+)/ },
+        { name: 'Chrome',              icon: '🌐', re: /\bCriOS\/([\d.]+)/,   suffix: ' (iOS)' },
+        { name: 'Chrome',              icon: '🌐', re: /\bChromium\/([\d.]+)/, displayName: 'Chromium' },
+        { name: 'Chrome',              icon: '🌐', re: /\bChrome\/([\d.]+)/ },
+        { name: 'Safari',              icon: '🧭', re: /Version\/([\d.]+).+Safari\// },
+        { name: 'Safari',              icon: '🧭', re: /\bSafari\/([\d.]+)/ },
+        { name: 'Internet Explorer',   icon: '🪦', re: /\bMSIE ([\d.]+)/ },
+        { name: 'Internet Explorer',   icon: '🪦', re: /\bTrident\/[\d.]+.*rv:([\d.]+)/ }
+      ];
 
-    function detectBot(ua) {
-      for (const b of BOTS) {
-        const m = ua.match(b.re);
-        if (m) return { name: b.name, version: m[1] || null };
+      // Bots are detected *separately* from the browser — many bots (Googlebot,
+      // Bingbot, Twitterbot, …) carry a Chrome/Safari sub-string too; we don't
+      // want to lose the underlying engine info.
+      const BOTS = [
+        { name: 'Googlebot',          re: /Googlebot\/([\d.]+)?/ },
+        { name: 'Bingbot',            re: /bingbot\/([\d.]+)?/i },
+        { name: 'DuckDuckBot',        re: /DuckDuckBot\/([\d.]+)?/ },
+        { name: 'YandexBot',          re: /YandexBot\/([\d.]+)?/ },
+        { name: 'Baiduspider',        re: /Baiduspider(?:\/([\d.]+))?/ },
+        { name: 'Slurp (Yahoo)',      re: /Slurp(?:\/([\d.]+))?/ },
+        { name: 'Applebot',           re: /Applebot\/([\d.]+)?/ },
+        { name: 'AhrefsBot',          re: /AhrefsBot\/([\d.]+)?/ },
+        { name: 'SemrushBot',         re: /SemrushBot(?:\/([\d.]+))?/i },
+        { name: 'facebookexternalhit', re: /facebookexternalhit\/([\d.]+)?/i },
+        { name: 'Twitterbot',         re: /Twitterbot\/([\d.]+)?/ },
+        { name: 'LinkedInBot',        re: /LinkedInBot\/([\d.]+)?/ },
+        { name: 'WhatsApp',           re: /WhatsApp\/([\d.]+)?/ },
+        { name: 'TelegramBot',        re: /TelegramBot/ },
+        { name: 'Discordbot',         re: /Discordbot\/([\d.]+)?/i },
+        { name: 'Slackbot',           re: /Slackbot(?:-LinkExpanding)?\/([\d.]+)?/ },
+        { name: 'PetalBot',           re: /PetalBot\/([\d.]+)?/ }
+      ];
+
+      function detectBot(ua) {
+        for (const b of BOTS) {
+          const m = ua.match(b.re);
+          if (m) return { name: b.name, version: m[1] || null };
+        }
+        if (/bot|crawl|spider|HeadlessChrome/i.test(ua)) {
+          return { name: 'Bot (generic)', version: null };
+        }
+        return null;
       }
-      if (/bot|crawl|spider|HeadlessChrome/i.test(ua)) {
-        return { name: 'Bot (generic)', version: null };
-      }
-      return null;
-    }
 
-    function detectBrowser(ua) {
-      for (const b of BROWSERS) {
-        const m = ua.match(b.re);
-        if (m) {
-          const name = (b.displayName || b.name) + (b.suffix || '');
-          return { name, version: m[1] || 'Unknown', icon: b.icon };
+      function detectBrowser(ua) {
+        for (const b of BROWSERS) {
+          const m = ua.match(b.re);
+          if (m) {
+            const name = (b.displayName || b.name) + (b.suffix || '');
+            return { name, version: m[1] || 'Unknown', icon: b.icon };
+          }
+        }
+        return { name: 'Unknown', version: 'Unknown', icon: '❓' };
+      }
+
+      function detectEngine(ua, browser) {
+        // Trident first — IE is unambiguous.
+        if (/Trident\//.test(ua) || /MSIE /.test(ua)) {
+          const m = ua.match(/Trident\/([\d.]+)/);
+          return { name: 'Trident', version: m ? m[1] : null };
+        }
+        // Old EdgeHTML
+        if (/Edge\//.test(ua) && !/Edg\//.test(ua)) {
+          const m = ua.match(/Edge\/([\d.]+)/);
+          return { name: 'EdgeHTML', version: m ? m[1] : null };
+        }
+        // Gecko (Firefox) — must not be just the "Gecko" compatibility token used by Chrome / Safari.
+        if (/Firefox\/|FxiOS\//.test(ua)) {
+          const m = ua.match(/rv:([\d.]+)/);
+          return { name: 'Gecko', version: m ? m[1] : null };
+        }
+        // Blink — Chrome and its descendants (Edge, Opera, Samsung, Vivaldi, Brave, …).
+        // On iOS *all* browsers are WebKit underneath, even when their UA says Chrome / Firefox / Edge.
+        const isIOS = /iPhone|iPad|iPod|CriOS|FxiOS|EdgiOS/.test(ua);
+        if (!isIOS && /Chrome\/|Chromium\//.test(ua)) {
+          const m = ua.match(/Chrome\/([\d.]+)/) || ua.match(/Chromium\/([\d.]+)/);
+          return { name: 'Blink', version: m ? m[1] : null };
+        }
+        // WebKit (Safari and everything on iOS).
+        if (/AppleWebKit\//.test(ua)) {
+          const m = ua.match(/AppleWebKit\/([\d.]+)/);
+          return { name: 'WebKit', version: m ? m[1] : null };
+        }
+        // Presto (old Opera <15)
+        if (/Presto\//.test(ua)) {
+          const m = ua.match(/Presto\/([\d.]+)/);
+          return { name: 'Presto', version: m ? m[1] : null };
+        }
+        return { name: 'Unknown', version: null };
+      }
+
+      // Marketing-name lookup for Windows NT versions. NT 10.0 covers both
+      // Windows 10 and 11 — Microsoft never bumped the UA value.
+      const WIN_NAMES = {
+        '10.0': 'Windows 10/11',
+        '6.3':  'Windows 8.1',
+        '6.2':  'Windows 8',
+        '6.1':  'Windows 7',
+        '6.0':  'Windows Vista',
+        '5.2':  'Windows XP',
+        '5.1':  'Windows XP',
+        '5.0':  'Windows 2000'
+      };
+      // macOS code names (post-Cheetah). 10.15 is the last "Mac OS X 10_" version
+      // — 11+ are pure majors, though plenty of UAs still claim 10_15_7.
+      const MAC_NAMES = {
+        '10.7':  'Lion', '10.8':  'Mountain Lion', '10.9':  'Mavericks',
+        '10.10': 'Yosemite', '10.11': 'El Capitan', '10.12': 'Sierra',
+        '10.13': 'High Sierra', '10.14': 'Mojave', '10.15': 'Catalina',
+        '11':    'Big Sur', '12':    'Monterey', '13':    'Ventura',
+        '14':    'Sonoma', '15':    'Sequoia'
+      };
+
+      function detectOS(ua) {
+        let m;
+        // iPadOS / iOS — must come before macOS because iPad UAs since iPadOS 13
+        // can claim "Macintosh; Intel Mac OS X" with a Mobile/ token.
+        if ((m = ua.match(/iPhone OS (\d+)[._](\d+)(?:[._](\d+))?/))) {
+          const ver = `${m[1]}.${m[2]}${m[3] ? '.' + m[3] : ''}`;
+          return { name: 'iOS', version: ver, marketing: `iOS ${ver}`, icon: '📱' };
+        }
+        if (/iPad/.test(ua) && (m = ua.match(/OS (\d+)[._](\d+)(?:[._](\d+))?/))) {
+          const ver = `${m[1]}.${m[2]}${m[3] ? '.' + m[3] : ''}`;
+          return { name: 'iPadOS', version: ver, marketing: `iPadOS ${ver}`, icon: '📱' };
+        }
+        // Android
+        if ((m = ua.match(/Android (\d+(?:\.\d+)?(?:\.\d+)?)/))) {
+          return { name: 'Android', version: m[1], marketing: `Android ${m[1]}`, icon: '🤖' };
+        }
+        // ChromeOS
+        if (/CrOS/.test(ua)) {
+          const cm = ua.match(/CrOS [^ ]+ ([\d.]+)/);
+          return { name: 'ChromeOS', version: cm ? cm[1] : null, marketing: 'ChromeOS' + (cm ? ` ${cm[1]}` : ''), icon: '🟢' };
+        }
+        // Windows
+        if ((m = ua.match(/Windows NT ([\d.]+)/))) {
+          const nt = m[1];
+          const name = WIN_NAMES[nt] || `Windows NT ${nt}`;
+          return { name: 'Windows', version: nt, marketing: `${name} (NT ${nt})`, icon: '🪟' };
+        }
+        // macOS — "Mac OS X 10_15_7" or "Macintosh; Intel Mac OS X 14_4"
+        if ((m = ua.match(/Mac OS X (\d+)[._](\d+)(?:[._](\d+))?/))) {
+          const major = m[1], minor = m[2], patch = m[3];
+          const verShort = major === '10' ? `10.${minor}` : major;
+          const verFull = patch ? `${major}.${minor}.${patch}` : `${major}.${minor}`;
+          const codename = MAC_NAMES[verShort];
+          const marketing = `macOS ${verFull}` + (codename ? ` (${codename})` : '');
+          return { name: 'macOS', version: verFull, marketing, icon: '🍏' };
+        }
+        // Linux (after Android, since Android UAs include "Linux")
+        if (/Linux/.test(ua)) {
+          return { name: 'Linux', version: null, marketing: 'Linux', icon: '🐧' };
+        }
+        // FreeBSD / OpenBSD / NetBSD
+        if (/FreeBSD/.test(ua)) return { name: 'FreeBSD', version: null, marketing: 'FreeBSD', icon: '👹' };
+        return { name: 'Unknown', version: null, marketing: 'Unknown', icon: '❓' };
+      }
+
+      function detectDevice(ua, os, isBot) {
+        if (isBot) return { type: 'Bot', icon: '🤖' };
+        // Tablet detection — iPad always counts. Android Tablet is Android-without-Mobile token.
+        if (/iPad|Tablet|PlayBook|Kindle|Silk/.test(ua)) return { type: 'Tablet', icon: '📱' };
+        if (/Android/.test(ua) && !/Mobile/.test(ua)) return { type: 'Tablet', icon: '📱' };
+        // Mobile
+        if (/Mobi|iPhone|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/.test(ua)) {
+          return { type: 'Mobile', icon: '📱' };
+        }
+        // Smart TVs etc. — best-effort
+        if (/SmartTV|TV;|AppleTV|GoogleTV/.test(ua)) return { type: 'TV', icon: '📺' };
+        return { type: 'Desktop', icon: '🖥️' };
+      }
+
+      function detectCPU(ua) {
+        if (/x86_64|Win64; x64|x64;|WOW64|amd64|AMD64/.test(ua)) return 'x86-64';
+        if (/arm64|aarch64|Mac OS X.+Apple Silicon/i.test(ua)) return 'ARM 64-bit';
+        if (/armv7|armv8|ARM[;)\s]/.test(ua)) return 'ARM';
+        if (/i[3-6]86|x86;|x86\)/.test(ua)) return 'x86 (32-bit)';
+        if (/PPC|PowerPC/i.test(ua)) return 'PowerPC';
+        if (/Intel Mac OS X/.test(ua)) return 'Intel (x86)';
+        return 'Unknown';
+      }
+
+      // Pulls every `Token/Version` pair from a UA string, in source order.
+      // Skips the "Mozilla/5.0" prefix — it's a lie every modern browser tells.
+      function extractTokens(ua) {
+        const pairs = [];
+        const re = /([A-Za-z][A-Za-z0-9._-]*)\/([0-9A-Za-z._-]+)/g;
+        let m;
+        while ((m = re.exec(ua)) !== null) {
+          pairs.push({ token: m[1], version: m[2] });
+        }
+        return pairs;
+      }
+
+      function parseUA(ua) {
+        ua = (ua || '').trim();
+        if (!ua) return null;
+        const bot = detectBot(ua);
+        const browser = bot ? { name: bot.name, version: bot.version || 'Unknown', icon: '🤖' } : detectBrowser(ua);
+        const engine  = detectEngine(ua, browser);
+        const os      = detectOS(ua);
+        const device  = detectDevice(ua, os, !!bot);
+        const cpu     = detectCPU(ua);
+        const tokens  = extractTokens(ua);
+        return { raw: ua, browser, engine, os, device, cpu, tokens, isBot: !!bot };
+      }
+
+      // ── 4. Pure logic: input extraction + export ───────────────────────────
+
+      // Pick the user agent out of whatever was pasted: a bare UA, a quoted UA,
+      // a "User-Agent: …" header line, or a combined-log-format line.
+      function extractUA(text) {
+        const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const notes = [];
+        if (!lines.length) return { ua: '', notes };
+        let line = lines[0];
+        if (lines.length > 1) notes.push(`Only the first of ${lines.length} lines is parsed.`);
+        const header = line.match(/^user-agent\s*:\s*/i);
+        if (header) line = line.slice(header[0].length);
+        const quoted = [...line.matchAll(/"([^"]*)"/g)].map((m) => m[1].trim());
+        if (quoted.length === 1 && line === `"${quoted[0]}"`) {
+          line = quoted[0];
+        } else if (quoted.length) {
+          const cand = quoted.filter((q) =>
+            /^[A-Za-z][\w.+-]*\/\S/.test(q) &&
+            !/^(GET|POST|PUT|DELETE|HEAD|PATCH|OPTIONS|CONNECT|TRACE) /.test(q) &&
+            !/^https?:\/\//i.test(q));
+          if (cand.length) {
+            line = cand[cand.length - 1];
+            notes.push('Picked the user agent out of a log line; the rest of the line was ignored.');
+          }
+        }
+        return { ua: line, notes };
+      }
+
+      function toJSON(p) {
+        return {
+          browser: { name: p.browser.name, version: p.browser.version === 'Unknown' ? null : p.browser.version },
+          engine: { name: p.engine.name, version: p.engine.version },
+          os: { name: p.os.name, version: p.os.version, label: p.os.marketing },
+          device: p.device.type,
+          cpu: p.cpu,
+          bot: p.isBot,
+          ua: p.raw,
+        };
+      }
+
+      // ── 2. State ───────────────────────────────────────────────────────────
+      const state = { parsed: null, sample: null };
+
+      // ── 3. Elements ────────────────────────────────────────────────────────
+      const els = {
+        input: $('ua-input'), editor: $('ua-editor'), meta: $('ua-meta'), badge: $('ua-badge'),
+        own: $('btn-own'), own2: $('btn-own-2'), paste: $('btn-paste'), clear: $('btn-clear'),
+        chips: document.querySelectorAll('.chip[data-sample]'),
+        error: $('ua-error'), warn: $('ua-warn'), empty: $('ua-empty'), result: $('ua-result'),
+        card: $('ua-card'), tokens: $('ua-tokens'), tokensEmpty: $('ua-tokens-empty'),
+        actions: $('out-actions'), copy: $('btn-copy'),
+      };
+
+      // ── 5. Render ──────────────────────────────────────────────────────────
+      const show = (el, on) => el.classList.toggle('hidden', !on);
+
+      function flash(btn, label = '✓ Copied!') {
+        const orig = btn.innerHTML;
+        if (btn.classList.contains('btn-icon')) btn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#lu-check"/></svg>';
+        else btn.textContent = label;
+        setTimeout(() => { btn.innerHTML = orig; }, 1500);
+      }
+
+      async function copyText(text, btn) {
+        try {
+          await navigator.clipboard.writeText(text);
+          flash(btn);
+        } catch {
+          showError('Copy failed. Your browser blocked clipboard access.');
         }
       }
-      return { name: 'Unknown', version: 'Unknown', icon: '❓' };
-    }
 
-    function detectEngine(ua, browser) {
-      // Trident first — IE is unambiguous.
-      if (/Trident\//.test(ua) || /MSIE /.test(ua)) {
-        const m = ua.match(/Trident\/([\d.]+)/);
-        return { name: 'Trident', version: m ? m[1] : null };
+      function renderRow(label, value, opts = {}) {
+        const row = document.createElement('div');
+        row.className = 'ua-row' + (opts.raw ? ' ua-raw' : '');
+        const l = document.createElement('div');
+        l.className = 'ua-label';
+        l.textContent = label;
+        const v = document.createElement('div');
+        v.className = 'ua-value';
+        if (opts.icon) {
+          const i = document.createElement('span');
+          i.className = 'ua-icon';
+          i.setAttribute('aria-hidden', 'true');
+          i.textContent = opts.icon;
+          v.appendChild(i);
+        }
+        v.appendChild(document.createTextNode(value));
+        if (opts.tag) {
+          const t = document.createElement('span');
+          t.className = 'badge badge-warn ua-tag';
+          t.textContent = opts.tag;
+          v.appendChild(t);
+        }
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-icon btn-icon-sm ghost';
+        b.setAttribute('aria-label', `Copy ${label.toLowerCase()}`);
+        b.title = `Copy ${label.toLowerCase()}`;
+        b.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg>';
+        b.addEventListener('click', () => copyText(value, b));
+        row.append(l, v, b);
+        return row;
       }
-      // Old EdgeHTML
-      if (/Edge\//.test(ua) && !/Edg\//.test(ua)) {
-        const m = ua.match(/Edge\/([\d.]+)/);
-        return { name: 'EdgeHTML', version: m ? m[1] : null };
-      }
-      // Gecko (Firefox) — must not be just the "Gecko" compatibility token used by Chrome / Safari.
-      if (/Firefox\/|FxiOS\//.test(ua)) {
-        const m = ua.match(/rv:([\d.]+)/);
-        return { name: 'Gecko', version: m ? m[1] : null };
-      }
-      // Blink — Chrome and its descendants (Edge, Opera, Samsung, Vivaldi, Brave, …).
-      // On iOS *all* browsers are WebKit underneath, even when their UA says Chrome / Firefox / Edge.
-      const isIOS = /iPhone|iPad|iPod|CriOS|FxiOS|EdgiOS/.test(ua);
-      if (!isIOS && /Chrome\/|Chromium\//.test(ua)) {
-        const m = ua.match(/Chrome\/([\d.]+)/) || ua.match(/Chromium\/([\d.]+)/);
-        return { name: 'Blink', version: m ? m[1] : null };
-      }
-      // WebKit (Safari and everything on iOS).
-      if (/AppleWebKit\//.test(ua)) {
-        const m = ua.match(/AppleWebKit\/([\d.]+)/);
-        return { name: 'WebKit', version: m ? m[1] : null };
-      }
-      // Presto (old Opera <15)
-      if (/Presto\//.test(ua)) {
-        const m = ua.match(/Presto\/([\d.]+)/);
-        return { name: 'Presto', version: m ? m[1] : null };
-      }
-      return { name: 'Unknown', version: null };
-    }
 
-    // Marketing-name lookup for Windows NT versions. NT 10.0 covers both
-    // Windows 10 and 11 — Microsoft never bumped the UA value.
-    const WIN_NAMES = {
-      '10.0': 'Windows 10/11',
-      '6.3':  'Windows 8.1',
-      '6.2':  'Windows 8',
-      '6.1':  'Windows 7',
-      '6.0':  'Windows Vista',
-      '5.2':  'Windows XP',
-      '5.1':  'Windows XP',
-      '5.0':  'Windows 2000'
-    };
-    // macOS code names (post-Cheetah). 10.15 is the last "Mac OS X 10_" version
-    // — 11+ are pure majors, though plenty of UAs still claim 10_15_7.
-    const MAC_NAMES = {
-      '10.7':  'Lion', '10.8':  'Mountain Lion', '10.9':  'Mavericks',
-      '10.10': 'Yosemite', '10.11': 'El Capitan', '10.12': 'Sierra',
-      '10.13': 'High Sierra', '10.14': 'Mojave', '10.15': 'Catalina',
-      '11':    'Big Sur', '12':    'Monterey', '13':    'Ventura',
-      '14':    'Sonoma', '15':    'Sequoia'
-    };
-
-    function detectOS(ua) {
-      let m;
-      // iPadOS / iOS — must come before macOS because iPad UAs since iPadOS 13
-      // can claim "Macintosh; Intel Mac OS X" with a Mobile/ token.
-      if ((m = ua.match(/iPhone OS (\d+)[._](\d+)(?:[._](\d+))?/))) {
-        const ver = `${m[1]}.${m[2]}${m[3] ? '.' + m[3] : ''}`;
-        return { name: 'iOS', version: ver, marketing: `iOS ${ver}`, icon: '📱' };
+      function showError(msg) {
+        els.error.textContent = msg;
+        show(els.error, true);
       }
-      if (/iPad/.test(ua) && (m = ua.match(/OS (\d+)[._](\d+)(?:[._](\d+))?/))) {
-        const ver = `${m[1]}.${m[2]}${m[3] ? '.' + m[3] : ''}`;
-        return { name: 'iPadOS', version: ver, marketing: `iPadOS ${ver}`, icon: '📱' };
+
+      function renderFoot(parsed) {
+        const v = els.input.value;
+        show(els.clear, v.length > 0);
+        if (!parsed) {
+          els.meta.textContent = v.trim() ? `${v.length} characters` : 'Empty';
+          show(els.badge, false);
+          return;
+        }
+        els.meta.textContent = `${parsed.raw.length} characters · ${parsed.tokens.length} token${parsed.tokens.length === 1 ? '' : 's'}`;
+        const unknown = parsed.browser.name === 'Unknown' && parsed.os.name === 'Unknown';
+        els.badge.className = 'badge ' + (parsed.isBot ? 'badge-warn' : unknown ? 'badge-error' : 'badge-done');
+        els.badge.textContent = parsed.isBot ? 'Bot' : unknown ? 'Unrecognised' : 'Parsed';
+        show(els.badge, true);
       }
-      // Android
-      if ((m = ua.match(/Android (\d+(?:\.\d+)?(?:\.\d+)?)/))) {
-        return { name: 'Android', version: m[1], marketing: `Android ${m[1]}`, icon: '🤖' };
-      }
-      // ChromeOS
-      if (/CrOS/.test(ua)) {
-        const cm = ua.match(/CrOS [^ ]+ ([\d.]+)/);
-        return { name: 'ChromeOS', version: cm ? cm[1] : null, marketing: 'ChromeOS' + (cm ? ` ${cm[1]}` : ''), icon: '🟢' };
-      }
-      // Windows
-      if ((m = ua.match(/Windows NT ([\d.]+)/))) {
-        const nt = m[1];
-        const name = WIN_NAMES[nt] || `Windows NT ${nt}`;
-        return { name: 'Windows', version: nt, marketing: `${name} (NT ${nt})`, icon: '🪟' };
-      }
-      // macOS — "Mac OS X 10_15_7" or "Macintosh; Intel Mac OS X 14_4"
-      if ((m = ua.match(/Mac OS X (\d+)[._](\d+)(?:[._](\d+))?/))) {
-        const major = m[1], minor = m[2], patch = m[3];
-        const verShort = major === '10' ? `10.${minor}` : major;
-        const verFull = patch ? `${major}.${minor}.${patch}` : `${major}.${minor}`;
-        const codename = MAC_NAMES[verShort];
-        const marketing = `macOS ${verFull}` + (codename ? ` (${codename})` : '');
-        return { name: 'macOS', version: verFull, marketing, icon: '🍏' };
-      }
-      // Linux (after Android, since Android UAs include "Linux")
-      if (/Linux/.test(ua)) {
-        return { name: 'Linux', version: null, marketing: 'Linux', icon: '🐧' };
-      }
-      // FreeBSD / OpenBSD / NetBSD
-      if (/FreeBSD/.test(ua)) return { name: 'FreeBSD', version: null, marketing: 'FreeBSD', icon: '👹' };
-      return { name: 'Unknown', version: null, marketing: 'Unknown', icon: '❓' };
-    }
 
-    function detectDevice(ua, os, isBot) {
-      if (isBot) return { type: 'Bot', icon: '🤖' };
-      // Tablet detection — iPad always counts. Android Tablet is Android-without-Mobile token.
-      if (/iPad|Tablet|PlayBook|Kindle|Silk/.test(ua)) return { type: 'Tablet', icon: '📱' };
-      if (/Android/.test(ua) && !/Mobile/.test(ua)) return { type: 'Tablet', icon: '📱' };
-      // Mobile
-      if (/Mobi|iPhone|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/.test(ua)) {
-        return { type: 'Mobile', icon: '📱' };
-      }
-      // Smart TVs etc. — best-effort
-      if (/SmartTV|TV;|AppleTV|GoogleTV/.test(ua)) return { type: 'TV', icon: '📺' };
-      return { type: 'Desktop', icon: '🖥️' };
-    }
+      function render(parsed, notes) {
+        show(els.error, false);
+        renderFoot(parsed);
+        for (const c of els.chips) {
+          const on = c.dataset.sample === state.sample;
+          c.classList.toggle('on', on);
+          c.setAttribute('aria-pressed', String(on));
+        }
 
-    function detectCPU(ua) {
-      if (/x86_64|Win64; x64|x64;|WOW64|amd64|AMD64/.test(ua)) return 'x86-64';
-      if (/arm64|aarch64|Mac OS X.+Apple Silicon/i.test(ua)) return 'ARM 64-bit';
-      if (/armv7|armv8|ARM[;)\s]/.test(ua)) return 'ARM';
-      if (/i[3-6]86|x86;|x86\)/.test(ua)) return 'x86 (32-bit)';
-      if (/PPC|PowerPC/i.test(ua)) return 'PowerPC';
-      if (/Intel Mac OS X/.test(ua)) return 'Intel (x86)';
-      return 'Unknown';
-    }
+        const warn = [...(notes || [])];
+        if (parsed && parsed.browser.name === 'Unknown' && parsed.os.name === 'Unknown') {
+          warn.push('Neither a browser nor an operating system was recognised. Check that this is a user-agent string.');
+        }
+        els.warn.replaceChildren(...warn.map((s) => { const p = document.createElement('p'); p.textContent = s; return p; }));
+        show(els.warn, warn.length > 0);
 
-    // Pulls every `Token/Version` pair from a UA string, in source order.
-    // Skips the "Mozilla/5.0" prefix — it's a lie every modern browser tells.
-    function extractTokens(ua) {
-      const pairs = [];
-      const re = /([A-Za-z][A-Za-z0-9._-]*)\/([0-9A-Za-z._-]+)/g;
-      let m;
-      while ((m = re.exec(ua)) !== null) {
-        pairs.push({ token: m[1], version: m[2] });
-      }
-      return pairs;
-    }
+        show(els.empty, !parsed);
+        show(els.result, !!parsed);
+        show(els.actions, !!parsed);
+        if (!parsed) return;
 
-    function parseUA(ua) {
-      ua = (ua || '').trim();
-      if (!ua) return null;
-      const bot = detectBot(ua);
-      const browser = bot ? { name: bot.name, version: bot.version || 'Unknown', icon: '🤖' } : detectBrowser(ua);
-      const engine  = detectEngine(ua, browser);
-      const os      = detectOS(ua);
-      const device  = detectDevice(ua, os, !!bot);
-      const cpu     = detectCPU(ua);
-      const tokens  = extractTokens(ua);
-      return { raw: ua, browser, engine, os, device, cpu, tokens, isBot: !!bot };
-    }
+        els.card.replaceChildren();
+        const browserLabel = `${parsed.browser.name}${parsed.browser.version && parsed.browser.version !== 'Unknown' ? ' ' + parsed.browser.version : ''}`;
+        els.card.appendChild(renderRow('Browser', browserLabel, { icon: parsed.browser.icon, tag: parsed.isBot ? 'bot' : null }));
+        const engineLabel = parsed.engine.version ? `${parsed.engine.name} ${parsed.engine.version}` : parsed.engine.name;
+        els.card.appendChild(renderRow('Engine', engineLabel));
+        els.card.appendChild(renderRow('OS', parsed.os.marketing, { icon: parsed.os.icon }));
+        els.card.appendChild(renderRow('Device type', parsed.device.type, { icon: parsed.device.icon }));
+        els.card.appendChild(renderRow('CPU', parsed.cpu));
+        els.card.appendChild(renderRow('Raw string', parsed.raw, { raw: true }));
 
-    // ─────────────────────────────────────────────────────────────
-    //   Render
-    // ─────────────────────────────────────────────────────────────
-    const $ = id => document.getElementById(id);
-
-    function renderRow(label, value, opts = {}) {
-      const row = document.createElement('div');
-      row.className = 'ua-row' + (opts.raw ? ' ua-raw' : '');
-      const l = document.createElement('div');
-      l.className = 'ua-label';
-      l.textContent = label;
-      const v = document.createElement('div');
-      v.className = 'ua-value';
-      if (opts.icon) {
-        const i = document.createElement('span');
-        i.className = 'ua-icon';
-        i.textContent = opts.icon;
-        v.appendChild(i);
-      }
-      v.appendChild(document.createTextNode(value));
-      if (opts.tag) {
-        const t = document.createElement('span');
-        t.className = 'pill-tag';
-        t.textContent = opts.tag;
-        v.appendChild(t);
-      }
-      row.appendChild(l);
-      row.appendChild(v);
-      return row;
-    }
-
-    function render(parsed) {
-      const errEl  = $('ua-error');
-      const empty  = $('ua-empty');
-      const result = $('ua-result');
-      errEl.classList.add('hidden');
-
-      if (!parsed) {
-        result.classList.add('hidden');
-        empty.classList.remove('hidden');
-        return;
-      }
-      empty.classList.add('hidden');
-
-      const card = $('ua-card');
-      card.innerHTML = '';
-
-      const browserLabel = `${parsed.browser.name}${parsed.browser.version && parsed.browser.version !== 'Unknown' ? ' ' + parsed.browser.version : ''}`;
-      card.appendChild(renderRow('Browser', browserLabel, {
-        icon: parsed.browser.icon,
-        tag: parsed.isBot ? 'bot' : null
-      }));
-
-      const engineLabel = parsed.engine.version ? `${parsed.engine.name} ${parsed.engine.version}` : parsed.engine.name;
-      card.appendChild(renderRow('Engine', engineLabel));
-
-      card.appendChild(renderRow('OS', parsed.os.marketing, { icon: parsed.os.icon }));
-      card.appendChild(renderRow('Device type', parsed.device.type, { icon: parsed.device.icon }));
-      card.appendChild(renderRow('CPU', parsed.cpu));
-      card.appendChild(renderRow('Raw string', parsed.raw, { raw: true }));
-
-      // Token table
-      const tbody = $('ua-tokens');
-      const emptyMsg = $('ua-tokens-empty');
-      tbody.innerHTML = '';
-      if (parsed.tokens.length === 0) {
-        emptyMsg.classList.remove('hidden');
-      } else {
-        emptyMsg.classList.add('hidden');
+        els.tokens.replaceChildren();
+        show(els.tokensEmpty, parsed.tokens.length === 0);
         for (const { token, version } of parsed.tokens) {
           const tr = document.createElement('tr');
           const td1 = document.createElement('td');
           td1.textContent = token;
           const td2 = document.createElement('td');
           td2.textContent = version;
-          tr.appendChild(td1);
-          tr.appendChild(td2);
-          tbody.appendChild(tr);
+          tr.append(td1, td2);
+          els.tokens.appendChild(tr);
         }
       }
 
-      result.classList.remove('hidden');
-    }
+      function run() {
+        const { ua, notes } = extractUA(els.input.value);
+        state.parsed = parseUA(ua);
+        render(state.parsed, notes);
+      }
 
-    function run() {
-      const ua = $('ua-input').value;
-      render(parseUA(ua));
-    }
+      // ── 6. Events ──────────────────────────────────────────────────────────
+      function setInput(text, sample = null) {
+        els.input.value = text;
+        state.sample = sample;
+        run();
+      }
 
-    // ─────────────────────────────────────────────────────────────
-    //   Wiring
-    // ─────────────────────────────────────────────────────────────
-    function loadSample(key) {
-      const ua = SAMPLES[key];
-      if (!ua) return;
-      document.querySelectorAll('.chip[data-sample]').forEach(el => {
-        el.classList.toggle('on', el.dataset.sample === key);
+      for (const c of els.chips) {
+        c.addEventListener('click', () => { if (SAMPLES[c.dataset.sample]) setInput(SAMPLES[c.dataset.sample], c.dataset.sample); });
+      }
+      const useOwn = () => { setInput(navigator.userAgent || ''); els.input.focus(); };
+      els.own.addEventListener('click', useOwn);
+      els.own2.addEventListener('click', useOwn);
+      els.clear.addEventListener('click', () => { setInput(''); els.input.focus(); });
+      els.paste.addEventListener('click', async () => {
+        try {
+          const txt = await navigator.clipboard.readText();
+          if (txt && txt.trim()) setInput(txt.trim());
+        } catch {
+          showError('Clipboard read was blocked. Paste manually with Ctrl/⌘+V.');
+        }
       });
-      $('ua-input').value = ua;
+      els.copy.addEventListener('click', () => {
+        if (state.parsed) copyText(JSON.stringify(toJSON(state.parsed), null, 2), els.copy);
+      });
+
+      let debounceTimer;
+      els.input.addEventListener('input', () => {
+        state.sample = null;
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(run, 100);
+      });
+
+      // Drop a text/log file anywhere: its first line becomes the input.
+      let dragDepth = 0;
+      const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+      window.addEventListener('dragenter', (e) => { if (hasFiles(e)) { dragDepth++; els.editor.classList.add('ua-drop'); } });
+      window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; els.editor.classList.remove('ua-drop'); } });
+      window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+      window.addEventListener('drop', async (e) => {
+        dragDepth = 0;
+        els.editor.classList.remove('ua-drop');
+        const file = e.dataTransfer && e.dataTransfer.files[0];
+        if (!file) return;
+        e.preventDefault();
+        if (file.size > 5 * 1024 * 1024) { showError(`${file.name} is larger than 5 MB.`); return; }
+        try { setInput((await file.slice(0, 64 * 1024).text()).trim()); }
+        catch { showError(`Couldn't read ${file.name}.`); }
+      });
+
+      // ── 7. Init: pre-fill with the visitor's own UA so the page is useful immediately.
+      els.input.value = navigator.userAgent || '';
       run();
-    }
-
-    function fillOwnUA() {
-      $('ua-input').value = navigator.userAgent || '';
-      document.querySelectorAll('.chip[data-sample]').forEach(el => el.classList.remove('on'));
-      run();
-    }
-
-    async function pasteUA() {
-      try {
-        const txt = await navigator.clipboard.readText();
-        if (txt) {
-          $('ua-input').value = txt.trim();
-          document.querySelectorAll('.chip[data-sample]').forEach(el => el.classList.remove('on'));
-          run();
-        }
-      } catch {
-        $('ua-error').textContent = '✕ Clipboard read failed — paste manually with Ctrl/Cmd+V.';
-        $('ua-error').classList.remove('hidden');
-      }
-    }
-
-    function clearUA() {
-      $('ua-input').value = '';
-      document.querySelectorAll('.chip[data-sample]').forEach(el => el.classList.remove('on'));
-      run();
-    }
-
-    let debounceTimer;
-    $('ua-input').addEventListener('input', () => {
-      document.querySelectorAll('.chip[data-sample]').forEach(el => el.classList.remove('on'));
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(run, 100);
-    });
-
-    // Init — pre-fill with the visitor's own UA so the page is useful immediately.
-    $('ua-input').value = navigator.userAgent || '';
-    run();
+    })();
   </script>
 
   <include src="_partials/footer-script.html"></include>
