@@ -12,7 +12,14 @@ const $ = (id) => document.getElementById(id);
 // ── 1. Constants & defaults ────────────────────────────────────────────────
 const SLUG = 'pdf-signature';
 const PREFS_KEY = `${SLUG}:prefs`;
-const DEFAULTS = { method: 'draw', color: '#000000', opacity: 1, penWidth: 3, font: 'cursive', lockAspect: true };
+const DEFAULTS = {
+  method: 'draw',
+  color: '#000000',
+  opacity: 1,
+  penWidth: 3,
+  font: 'cursive',
+  lockAspect: true,
+};
 const METHODS = ['draw', 'type', 'upload'];
 const SIG_SCALE = 4; // signature images are rendered at 4× the pad's CSS size
 const MIN_W = 10; // pt
@@ -117,7 +124,7 @@ const sigCtx = els.sigCanvas.getContext('2d');
 
 // ── 4. Pure logic ──────────────────────────────────────────────────────────
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const norm = (deg) => (((deg % 360) + 360) % 360);
+const norm = (deg) => ((deg % 360) + 360) % 360;
 
 function stemOf(name) {
   return name.replace(/\.pdf$/i, '') || 'document';
@@ -243,17 +250,57 @@ async function buildSamplePdf() {
     const page = doc.addPage([595, 842]);
     const { width, height } = page.getSize();
     page.drawRectangle({ x: 0, y: height - 90, width, height: 90, color: rgb(0.39, 0.4, 0.95) });
-    page.drawText(i === 0 ? 'Sample agreement' : `Schedule ${i}`, { x: 48, y: height - 58, size: 26, font: bold, color: rgb(1, 1, 1) });
+    page.drawText(i === 0 ? 'Sample agreement' : `Schedule ${i}`, {
+      x: 48,
+      y: height - 58,
+      size: 26,
+      font: bold,
+      color: rgb(1, 1, 1),
+    });
     for (let l = 0; l < 22; l++)
-      page.drawRectangle({ x: 48, y: height - 150 - l * 20, width: (width - 96) * (l % 6 === 5 ? 0.6 : 1), height: 6, color: grey });
+      page.drawRectangle({
+        x: 48,
+        y: height - 150 - l * 20,
+        width: (width - 96) * (l % 6 === 5 ? 0.6 : 1),
+        height: 6,
+        color: grey,
+      });
     if (i === 2) {
       page.drawText('Signed', { x: 48, y: 196, size: 12, font: bold, color: ink });
-      page.drawLine({ start: { x: 48, y: 150 }, end: { x: 300, y: 150 }, thickness: 1, color: ink });
-      page.drawText('Signature', { x: 48, y: 134, size: 9, font: regular, color: rgb(0.45, 0.47, 0.52) });
-      page.drawLine({ start: { x: 360, y: 150 }, end: { x: 547, y: 150 }, thickness: 1, color: ink });
-      page.drawText('Date', { x: 360, y: 134, size: 9, font: regular, color: rgb(0.45, 0.47, 0.52) });
+      page.drawLine({
+        start: { x: 48, y: 150 },
+        end: { x: 300, y: 150 },
+        thickness: 1,
+        color: ink,
+      });
+      page.drawText('Signature', {
+        x: 48,
+        y: 134,
+        size: 9,
+        font: regular,
+        color: rgb(0.45, 0.47, 0.52),
+      });
+      page.drawLine({
+        start: { x: 360, y: 150 },
+        end: { x: 547, y: 150 },
+        thickness: 1,
+        color: ink,
+      });
+      page.drawText('Date', {
+        x: 360,
+        y: 134,
+        size: 9,
+        font: regular,
+        color: rgb(0.45, 0.47, 0.52),
+      });
     }
-    page.drawText(`Page ${i + 1} of 3`, { x: 48, y: 40, size: 10, font: regular, color: rgb(0.45, 0.47, 0.52) });
+    page.drawText(`Page ${i + 1} of 3`, {
+      x: 48,
+      y: 40,
+      size: 10,
+      font: regular,
+      color: rgb(0.45, 0.47, 0.52),
+    });
   }
   return new File([await doc.save()], 'sample-agreement.pdf', { type: 'application/pdf' });
 }
@@ -282,7 +329,8 @@ function renderOptions() {
     tab.setAttribute('aria-selected', String(on));
     tab.tabIndex = on ? 0 : -1;
   }
-  for (const [k, panel] of Object.entries(els.panels)) panel.classList.toggle('hidden', k !== prefs.method);
+  for (const [k, panel] of Object.entries(els.panels))
+    panel.classList.toggle('hidden', k !== prefs.method);
   // Ink colour means nothing for an uploaded image.
   els.colorField.classList.toggle('hidden', prefs.method === 'upload');
   els.color.value = prefs.color;
@@ -352,7 +400,8 @@ function updateSignature() {
   state.sig = buildSignature();
   if (state.sig) {
     els.overlayImg.src = state.sig.canvas.toDataURL('image/png');
-    if (state.ov && prefs.lockAspect && (!prev || Math.abs(prev.aspect - state.sig.aspect) > 0.001)) fitBoxToAspect();
+    if (state.ov && prefs.lockAspect && (!prev || Math.abs(prev.aspect - state.sig.aspect) > 0.001))
+      fitBoxToAspect();
   }
   els.overlayImg.classList.toggle('hidden', !state.sig);
   els.overlayHint.classList.toggle('hidden', !!state.sig);
@@ -395,7 +444,12 @@ function renderBox(skipInputs = false) {
   if (!state.ov) return;
   const s = scaleFactor();
   const { x, y, w, h } = state.ov;
-  Object.assign(els.overlay.style, { left: `${x * s}px`, top: `${y * s}px`, width: `${w * s}px`, height: `${h * s}px` });
+  Object.assign(els.overlay.style, {
+    left: `${x * s}px`,
+    top: `${y * s}px`,
+    width: `${w * s}px`,
+    height: `${h * s}px`,
+  });
   if (!skipInputs) {
     els.ovX.value = String(Math.round(x));
     els.ovY.value = String(Math.round(state.vp.height - y - h));
@@ -449,7 +503,9 @@ async function renderPage() {
 async function loadFile(file) {
   if (!file) return;
   if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
-    showError(`"${file.name}" isn't a PDF. Drop a .pdf file here — signature images go in the Upload tab.`);
+    showError(
+      `"${file.name}" isn't a PDF. Drop a .pdf file here — signature images go in the Upload tab.`,
+    );
     return;
   }
   const token = ++state.loadToken;
@@ -464,7 +520,15 @@ async function loadFile(file) {
       return;
     }
     state.pdfJsDoc?.destroy();
-    Object.assign(state, { pdfBytes: bytes, pdfJsDoc, file, page: 1, pages: pdfJsDoc.numPages, vp: null, ov: null });
+    Object.assign(state, {
+      pdfBytes: bytes,
+      pdfJsDoc,
+      file,
+      page: 1,
+      pages: pdfJsDoc.numPages,
+      vp: null,
+      ov: null,
+    });
     els.fileName.textContent = file.name;
     els.fileName.title = file.name;
     setLoaded(true);
@@ -488,7 +552,15 @@ function clearAll() {
   state.loadToken++;
   state.renderToken++;
   state.pdfJsDoc?.destroy();
-  Object.assign(state, { pdfBytes: null, pdfJsDoc: null, file: null, page: 1, pages: 0, vp: null, ov: null });
+  Object.assign(state, {
+    pdfBytes: null,
+    pdfJsDoc: null,
+    file: null,
+    page: 1,
+    pages: 0,
+    vp: null,
+    ov: null,
+  });
   setLoaded(false);
   showError('');
   setStatus('');
@@ -517,7 +589,8 @@ async function download() {
   showError('');
   const orig = els.downloadBtn.innerHTML;
   els.downloadBtn.disabled = true;
-  els.downloadBtn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span>Working…</span>';
+  els.downloadBtn.innerHTML =
+    '<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span>Working…</span>';
   setStatus('Signing…');
   try {
     const png = await new Promise((resolve) => state.sig.canvas.toBlob(resolve, 'image/png'));
@@ -529,7 +602,13 @@ async function download() {
     // pdf.js, then turn the image by the page's /Rotate so it reads upright.
     const { x, y, w, h } = state.ov;
     const [px, py] = state.vp.convertToPdfPoint(x, y + h);
-    page.drawImage(image, { x: px, y: py, width: w, height: h, rotate: degrees(norm(state.vp.rotation)) });
+    page.drawImage(image, {
+      x: px,
+      y: py,
+      width: w,
+      height: h,
+      rotate: degrees(norm(state.vp.rotation)),
+    });
     const bytes = await doc.save();
     const blob = new Blob([bytes], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
@@ -757,7 +836,8 @@ els.ovX.addEventListener('input', () => fromInputs('x'));
 els.ovY.addEventListener('input', () => fromInputs('y'));
 els.ovW.addEventListener('input', () => fromInputs('w'));
 els.ovH.addEventListener('input', () => fromInputs('h'));
-for (const input of [els.ovX, els.ovY, els.ovW, els.ovH]) input.addEventListener('change', () => renderBox());
+for (const input of [els.ovX, els.ovY, els.ovW, els.ovH])
+  input.addEventListener('change', () => renderBox());
 
 // Overlay: drag to move, handles to resize (display px → points).
 els.overlay.addEventListener('pointerdown', (e) => {
@@ -765,7 +845,12 @@ els.overlay.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   els.overlay.focus({ preventScroll: true });
   els.overlay.setPointerCapture(e.pointerId);
-  drag = { dir: e.target.dataset.dir || 'move', sx: e.clientX, sy: e.clientY, start: { ...state.ov } };
+  drag = {
+    dir: e.target.dataset.dir || 'move',
+    sx: e.clientX,
+    sy: e.clientY,
+    start: { ...state.ov },
+  };
 });
 els.overlay.addEventListener('pointermove', (e) => {
   if (!drag) return;
@@ -811,7 +896,12 @@ els.overlay.addEventListener('pointercancel', endDrag);
 
 els.overlay.addEventListener('keydown', (e) => {
   const step = e.shiftKey ? 10 : 1;
-  const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+  const d = {
+    ArrowLeft: [-step, 0],
+    ArrowRight: [step, 0],
+    ArrowUp: [0, -step],
+    ArrowDown: [0, step],
+  }[e.key];
   if (!d || !state.ov) return;
   e.preventDefault();
   const o = state.ov;
@@ -847,7 +937,13 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-  if (mod && !e.shiftKey && e.key.toLowerCase() === 'z' && prefs.method === 'draw' && state.strokes.length) {
+  if (
+    mod &&
+    !e.shiftKey &&
+    e.key.toLowerCase() === 'z' &&
+    prefs.method === 'draw' &&
+    state.strokes.length
+  ) {
     e.preventDefault();
     undoStroke();
   } else if (e.key === 'PageDown') {
