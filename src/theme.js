@@ -18,6 +18,8 @@
     root.dataset.theme = p.theme || 'dark';
     if (p.accent) root.dataset.accent = p.accent;
     else delete root.dataset.accent;
+    if (p.finish && p.finish !== 'flat') root.dataset.finish = p.finish;
+    else delete root.dataset.finish;
   }
 
   // Apply before first paint to avoid flash
@@ -35,6 +37,7 @@
     var p = loadPrefs();
     var theme = p.theme || 'dark';
     var accent = p.accent || 'indigo';
+    var finish = p.finish || 'flat';
     var mini = !!p.minimized;
     panel.classList.toggle('is-minimized', mini);
     if (mini) {
@@ -61,6 +64,17 @@
       '<button data-action="theme" data-val="dark"' +
       (theme === 'dark' ? ' class="on"' : '') +
       '>Dark</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="tweaks-row">' +
+      '<span class="tweaks-label">Finish</span>' +
+      '<div class="tweaks-seg">' +
+      '<button data-action="finish" data-val="flat"' +
+      (finish === 'flat' ? ' class="on"' : '') +
+      '>Flat</button>' +
+      '<button data-action="finish" data-val="bevel"' +
+      (finish === 'bevel' ? ' class="on"' : '') +
+      '>Bevel</button>' +
       '</div>' +
       '</div>' +
       '<div class="tweaks-row">' +
