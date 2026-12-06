@@ -73,6 +73,8 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | 🖼️ [Image Format Converter](src/image-converter.html) | Convert images between PNG, JPEG, WebP, and AVIF with a quality slider and before/after diff. |
 | 🔏 [Image Watermark](src/image-watermark.html) | Stamp a text or image watermark onto photos — position, opacity, rotation, tiling. |
 | 👁️ [Color Blindness Simulator](src/color-blindness.html) | See how an image looks with protanopia, deuteranopia, tritanopia and more. |
+| 🕵️ [EXIF Viewer & Remover](src/exif-viewer.html) | See camera, date & GPS metadata in photos — then strip it without re-encoding. |
+| 🔄 [Image Rotate & Flip](src/image-rotate.html) | Rotate 90°/180°/270°, flip, or straighten by any angle — batch up to 50 images. |
 
 ### PDF
 
@@ -105,6 +107,8 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | ⭐ [Favicon Generator](src/favicon-generator.html) | Drop an image or pick an emoji to generate a full favicon set — PNG, ICO, maskable, manifest. |
 | 🪪 [UUID Generator](src/uuid-generator.html) | Generate UUID v4 (random) or v7 (time-ordered) in bulk — copy individually or as a list. |
 | 🎡 [Wheel of Names](src/wheel-of-names.html) | Add names, spin the wheel, and let chance decide — remove winners for elimination-style draws. |
+| 📊 [Barcode Generator](src/barcode-generator.html) | Code 128, Code 39, EAN, UPC and ITF-14 barcodes with auto check digits. |
+| 🧾 [Invoice Generator](src/invoice-generator.html) | Fill in a form and download a clean A4 PDF invoice in any currency. |
 
 ### Security
 

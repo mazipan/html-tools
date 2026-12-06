@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <include src="_partials/meta-base.html"></include>
+  <title>Invoice Generator — HTML Tools</title>
+  <meta name="description" content="Fill in a simple form and download a clean A4 PDF invoice — line items, discount, tax and any currency. Runs in your browser, no tracking.">
+  <link rel="canonical" href="https://tools.mazipan.space/invoice-generator">
+  <meta property="og:title" content="Invoice Generator — HTML Tools">
+  <meta property="og:description" content="Fill in a simple form and download a clean A4 PDF invoice — line items, discount, tax and any currency. Runs in your browser, no tracking.">
+  <meta property="og:url" content="https://tools.mazipan.space/invoice-generator">
+  <meta name="twitter:title" content="Invoice Generator — HTML Tools">
+  <meta name="twitter:description" content="Fill in a simple form and download a clean A4 PDF invoice — line items, discount, tax and any currency. Runs in your browser, no tracking.">
+  <include src="_partials/meta-social.html"></include>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-invoice-generator.png">
+  <include src="_partials/head-fonts.html"></include>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .inv-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+    @media (min-width: 1024px) {
+      .inv-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+      .inv-stage { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+    }
+    .inv-section { margin-bottom: 1.5rem; }
+    .inv-section > h2 {
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+      color: #9ca3af; margin-bottom: 0.6rem;
+    }
+    .inv-grid2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    @media (min-width: 640px) { .inv-grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+    .inv-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.78rem; color: #9ca3af; }
+    .inv-stack > * + * { margin-top: 0.5rem; }
+    .inv-fieldset { border: 1px solid #1f2937; border-radius: 0.75rem; padding: 0.9rem; }
+    .inv-fieldset legend { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #9ca3af; padding: 0 0.35rem; }
+    .inv-textarea-sm { min-height: 4.25rem; }
+    .is-invalid, .is-invalid:focus { border-color: #ef4444 !important; }
+
+    /* Line items */
+    .inv-items-head, .inv-item {
+      display: grid;
+      grid-template-columns: 1.75rem minmax(0, 1fr) 4.5rem 6.5rem 6.5rem 2rem;
+      gap: 0.4rem; align-items: center;
+    }
+    .inv-items-head { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; padding: 0 0 0.3rem; }
+    .inv-items-head .num, .inv-item .amount { text-align: right; }
+    .inv-item { padding: 0.35rem 0; border-top: 1px solid #1f2937; }
+    .inv-item.dragging { opacity: 0.55; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 0.4rem; }
+    .inv-item .amount { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.78rem; color: #d1d5db; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .inv-item input { min-width: 0; width: 100%; }
+    .inv-item .num-field { text-align: right; }
+    .inv-handle { cursor: grab; touch-action: none; color: #6b7280; }
+    .inv-handle:active { cursor: grabbing; }
+    @media (max-width: 639px) {
+      .inv-items-head { display: none; }
+      .inv-item { grid-template-columns: 1.75rem minmax(0, 1fr) minmax(0, 1fr) 2rem; grid-template-areas: "h d d x" "h q p p" ". a a a"; }
+      .inv-item .inv-handle { grid-area: h; align-self: start; }
+      .inv-item .desc { grid-area: d; }
+      .inv-item .qty { grid-area: q; }
+      .inv-item .price { grid-area: p; }
+      .inv-item .amount { grid-area: a; }
+      .inv-item .remove { grid-area: x; align-self: start; }
+    }
+    .inv-total-line { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.85rem; color: #d1d5db; padding: 0.15rem 0; }
+    .inv-total-line.grand { font-weight: 700; color: #fff; border-top: 1px solid #374151; margin-top: 0.3rem; padding-top: 0.45rem; }
+    .inv-logo-thumb { max-height: 2.5rem; max-width: 8rem; object-fit: contain; background: #fff; border-radius: 0.3rem; padding: 0.15rem; }
+
+    /* Paper preview — 1pt == 100cqw / 595.28 so it mirrors the A4 PDF layout */
+    .inv-paper-wrap { container-type: inline-size; }
+    .inv-paper {
+      --pt: calc(100cqw / 595.28);
+      background: #fff; color: #111827;
+      font-family: Helvetica, Arial, sans-serif;
+      aspect-ratio: 595.28 / 841.89;
+      min-height: 0;
+      padding: calc(var(--pt) * 50);
+      border-radius: 0.35rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      font-size: calc(var(--pt) * 10);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .inv-paper .p-row { display: flex; justify-content: space-between; gap: calc(var(--pt) * 20); }
+    .inv-paper .p-title { font-weight: 700; font-size: calc(var(--pt) * 26); letter-spacing: 0.02em; text-align: right; }
+    .inv-paper .p-brand { font-weight: 700; font-size: calc(var(--pt) * 18); }
+    .inv-paper .p-logo { max-width: calc(var(--pt) * 160); max-height: calc(var(--pt) * 60); object-fit: contain; display: block; }
+    .inv-paper .p-meta { display: grid; grid-template-columns: auto auto; column-gap: calc(var(--pt) * 12); justify-content: end; margin-top: calc(var(--pt) * 8); font-size: calc(var(--pt) * 9.5); }
+    .inv-paper .p-meta dt { color: #6b7280; text-align: right; }
+    .inv-paper .p-meta dd { text-align: right; font-weight: 700; }
+    .inv-paper .p-label { color: #6b7280; font-weight: 700; font-size: calc(var(--pt) * 8); letter-spacing: 0.08em; margin-bottom: calc(var(--pt) * 4); }
+    .inv-paper .p-party { flex: 1 1 0; min-width: 0; white-space: pre-line; }
+    .inv-paper .p-party b { font-size: calc(var(--pt) * 11); }
+    .inv-paper table { width: 100%; border-collapse: collapse; margin-top: calc(var(--pt) * 28); font-size: calc(var(--pt) * 10); }
+    .inv-paper th { background: #f3f4f6; font-weight: 700; font-size: calc(var(--pt) * 9); text-align: left; padding: calc(var(--pt) * 6) calc(var(--pt) * 6); }
+    .inv-paper td { padding: calc(var(--pt) * 5) calc(var(--pt) * 6); border-bottom: 1px solid #e5e7eb; vertical-align: top; white-space: pre-line; }
+    .inv-paper .r { text-align: right; white-space: nowrap; }
+    .inv-paper .p-totals { margin-left: auto; width: calc(var(--pt) * 220); margin-top: calc(var(--pt) * 14); }
+    .inv-paper .p-totals div { display: flex; justify-content: space-between; padding: calc(var(--pt) * 2) 0; }
+    .inv-paper .p-totals .grand { font-weight: 700; font-size: calc(var(--pt) * 12); border-top: 1px solid #111827; margin-top: calc(var(--pt) * 4); padding-top: calc(var(--pt) * 6); }
+    .inv-paper .p-notes { margin-top: calc(var(--pt) * 28); white-space: pre-line; color: #374151; }
+    .inv-paper .muted { color: #9ca3af; }
+
+    html[data-theme="light"] .inv-section > h2,
+    html[data-theme="light"] .inv-fieldset legend { color: #4b5563; }
+    html[data-theme="light"] .inv-field { color: #4b5563; }
+    html[data-theme="light"] .inv-fieldset { border-color: #e5e7eb; }
+    html[data-theme="light"] .inv-item { border-top-color: #e5e7eb; }
+    html[data-theme="light"] .inv-item .amount,
+    html[data-theme="light"] .inv-total-line { color: #374151; }
+    html[data-theme="light"] .inv-total-line.grand { color: #111827; border-top-color: #d1d5db; }
+    html[data-theme="light"] .inv-paper { box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12); border: 1px solid #e5e7eb; }
+  </style>
+  <include src="_partials/head-theme.html"></include>
+  <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Invoice Generator","url":"https://tools.mazipan.space/invoice-generator","description":"Create professional PDF invoices in seconds — line items, discount, tax, logo and 40+ currencies with exact totals. Your details and next invoice number are remembered locally. Runs in your browser, no tracking.","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"HTML Tools","url":"https://tools.mazipan.space/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"HTML Tools","item":"https://tools.mazipan.space/"},{"@type":"ListItem","position":2,"name":"Invoice Generator","item":"https://tools.mazipan.space/invoice-generator"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the invoice generator really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. No account, no watermark, no limits — the PDF is built entirely in your browser with the open-source pdf-lib library."}},{"@type":"Question","name":"Where are my details stored?","acceptedAnswer":{"@type":"Answer","text":"Only in this browser's localStorage: your sender details, logo, currency, tax settings, notes and the next invoice number. Client details and line items aren't saved. Use 'Forget saved details' to clear it."}},{"@type":"Question","name":"Are the totals calculated accurately?","acceptedAnswer":{"@type":"Answer","text":"Yes. Amounts are handled as whole minor units (cents, fils, yen) with exact integer math, so there's no floating-point drift. Discount and tax are rounded half away from zero to the currency's precision, e.g. 0 decimals for JPY and 3 for KWD."}},{"@type":"Question","name":"Why did some characters turn into '?' in the PDF?","acceptedAnswer":{"@type":"Answer","text":"The PDF uses the built-in Helvetica font, which only covers Western European characters. Accented letters it lacks are simplified (ő becomes o), anything else — such as ł or CJK characters — becomes ?, and the page warns you and shows exactly what will be printed before you download."}},{"@type":"Question","name":"Does it number invoices automatically?","acceptedAnswer":{"@type":"Answer","text":"Yes. After each download the next number (INV-0007 becomes INV-0008, padding kept) is saved and pre-filled next time. 'Start next invoice' clears the client and line items for a new one."}}]}</script>
+  <!-- END:json-ld -->
+</head>
+<body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
+  <include src="_partials/icons-lucide.html"></include>
+
+  <header class="border-b border-gray-800 px-6 py-4">
+    <nav aria-label="Breadcrumb" class="max-w-[1200px] mx-auto flex items-center gap-3">
+      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">
+        HTML Tools
+      </a>
+      <span class="text-gray-700">/</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-receipt-text"/></svg> Invoice Generator</span>
+    </nav>
+  </header>
+
+  <main class="max-w-[1200px] mx-auto w-full flex-1 py-8 px-6">
+
+    <header class="mb-7">
+      <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-receipt-text"/></svg></span>Invoice Generator</h1>
+      <p class="mt-1.5 text-sm text-gray-500">Fill in the form, check the live preview, and download a clean A4 PDF invoice. Nothing leaves your browser.</p>
+    </header>
+
+    <div class="inv-layout">
+      <!-- ── Form ───────────────────────────────────────────── -->
+      <form id="inv-form" autocomplete="on" onsubmit="return false">
+        <div class="flex flex-wrap gap-2 mb-5">
+          <button type="button" class="btn btn-secondary btn-sm" id="load-sample"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+          <button type="button" class="btn btn-secondary btn-sm hidden" id="clear-saved"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Forget saved details</button>
+        </div>
+
+        <div class="inv-section inv-grid2">
+          <fieldset class="inv-fieldset inv-stack">
+            <legend>From (you)</legend>
+            <label class="inv-field">Name<input class="input" id="from-name" autocomplete="name" data-persist></label>
+            <label class="inv-field">Company<input class="input" id="from-company" autocomplete="organization" data-persist></label>
+            <label class="inv-field">Address<textarea class="textarea inv-textarea-sm" id="from-address" rows="3" autocomplete="street-address" data-persist></textarea></label>
+            <label class="inv-field">Email<input class="input" id="from-email" type="email" autocomplete="email" data-persist></label>
+            <div class="inv-field">
+              <span>Logo (optional)</span>
+              <div id="logo-zone" class="drop-zone compact" tabindex="0" role="button" aria-label="Drop a logo image, or click to choose one">
+                <div id="logo-empty" class="text-center text-xs text-gray-400 py-1.5">Drop or click — PNG, JPEG, WebP, SVG</div>
+                <div id="logo-loaded" class="hidden items-center justify-between gap-2 px-1 py-1">
+                  <img id="logo-thumb" class="inv-logo-thumb" alt="Logo preview">
+                  <button type="button" class="btn-icon ghost" id="logo-remove" title="Remove logo" aria-label="Remove logo"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+                </div>
+                <input type="file" id="logo-input" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" class="hidden">
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="inv-fieldset inv-stack">
+            <legend>Bill to</legend>
+            <label class="inv-field">Name<input class="input" id="to-name" autocomplete="off"></label>
+            <label class="inv-field">Company<input class="input" id="to-company" autocomplete="off"></label>
+            <label class="inv-field">Address<textarea class="textarea inv-textarea-sm" id="to-address" rows="3" autocomplete="off"></textarea></label>
+            <label class="inv-field">Email<input class="input" id="to-email" type="email" autocomplete="off"></label>
+          </fieldset>
+        </div>
+
+        <div class="inv-section">
+          <h2>Invoice details</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <label class="inv-field">Invoice #<input class="input input-mono" id="inv-number"></label>
+            <label class="inv-field">Issue date<input class="input" type="date" id="inv-issue"></label>
+            <label class="inv-field">Due date<input class="input" type="date" id="inv-due"></label>
+            <label class="inv-field">Currency<select class="select" id="inv-currency" data-persist></select></label>
+          </div>
+          <p class="text-xs text-gray-500 mt-2" id="next-hint"></p>
+        </div>
+
+        <div class="inv-section">
+          <h2>Line items</h2>
+          <div class="inv-items-head" aria-hidden="true">
+            <span></span><span>Description</span><span class="num">Qty</span><span class="num">Unit price</span><span class="num">Amount</span><span></span>
+          </div>
+          <div id="items"></div>
+          <button type="button" class="btn btn-secondary btn-sm mt-2" id="add-item"><svg class="icon" aria-hidden="true"><use href="#lu-plus"/></svg> Add item</button>
+          <p class="text-xs text-gray-500 mt-2">Drag the handle (or focus it and press ↑/↓) to reorder. Quantities allow up to 3 decimals; use a negative price for credits.</p>
+        </div>
+
+        <div class="inv-section">
+          <h2>Discount &amp; tax</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <label class="inv-field">Discount type
+              <select class="select" id="disc-type"><option value="pct">Percent (%)</option><option value="flat">Flat amount</option></select>
+            </label>
+            <label class="inv-field">Discount<input class="input input-mono" id="disc-value" inputmode="decimal" placeholder="0"></label>
+            <label class="inv-field">Tax label<input class="input" id="tax-label" value="Tax" data-persist></label>
+            <label class="inv-field">Tax rate (%)<input class="input input-mono" id="tax-rate" inputmode="decimal" placeholder="0" data-persist></label>
+          </div>
+          <div class="mt-3 max-w-xs ml-auto" id="form-totals" aria-live="polite"></div>
+        </div>
+
+        <div class="inv-section">
+          <h2><label for="notes">Notes / payment terms</label></h2>
+          <textarea class="textarea" id="notes" rows="4" placeholder="e.g. Bank transfer to … within 30 days. Thank you for your business!" data-persist></textarea>
+        </div>
+      </form>
+
+      <!-- ── Preview + actions ──────────────────────────────── -->
+      <div class="inv-stage space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="btn btn-primary" id="download"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PDF</button>
+          <button type="button" class="btn btn-secondary hidden" id="new-invoice"><svg class="icon" aria-hidden="true"><use href="#lu-plus"/></svg> Start next invoice</button>
+          <span id="status" class="text-sm text-gray-500" role="status"></span>
+        </div>
+        <div id="warn" class="warn-bar hidden" role="status"></div>
+        <div id="error" class="error-bar hidden" role="alert"></div>
+        <div class="inv-paper-wrap">
+          <div class="inv-paper" id="paper" aria-label="Invoice preview"></div>
+        </div>
+        <p class="text-xs text-gray-500">Preview of page 1 layout — long invoices continue onto extra A4 pages in the PDF. Your details, currency, tax settings, notes and the next invoice number are remembered in this browser only.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <script type="module" src="invoice-generator.js"></script>
+
+  <include src="_partials/footer-script.html"></include>
+
+  <!-- BEGIN:faq generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
+    <h2 class="text-xl font-bold text-white mb-6">FAQ</h2>
+    <div class="space-y-2">
+      <details class="disclosure">
+        <summary>Is the invoice generator really free?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Yes. No account, no watermark, no limits — the PDF is built entirely in your browser with the open-source pdf-lib library.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Where are my details stored?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Only in this browser's localStorage: your sender details, logo, currency, tax settings, notes and the next invoice number. Client details and line items aren't saved. Use 'Forget saved details' to clear it.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Are the totals calculated accurately?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Yes. Amounts are handled as whole minor units (cents, fils, yen) with exact integer math, so there's no floating-point drift. Discount and tax are rounded half away from zero to the currency's precision, e.g. 0 decimals for JPY and 3 for KWD.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Why did some characters turn into '?' in the PDF?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">The PDF uses the built-in Helvetica font, which only covers Western European characters. Accented letters it lacks are simplified (ő becomes o), anything else — such as ł or CJK characters — becomes ?, and the page warns you and shows exactly what will be printed before you download.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Does it number invoices automatically?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Yes. After each download the next number (INV-0007 becomes INV-0008, padding kept) is saved and pre-filled next time. 'Start next invoice' clears the client and line items for a new one.</div></div>
+      </details>
+    </div>
+  </section>
+  <!-- END:faq -->
+
+  <!-- BEGIN:more-tools generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
+    <h2 class="text-xl font-bold text-white mb-6">More tools</h2>
+    <div class="space-y-4">
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">JSON</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/json-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-braces"/></svg> JSON Formatter</a>
+          <a href="/json-to-ts" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-type"/></svg> JSON to TypeScript</a>
+          <a href="/json-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-git-compare"/></svg> JSON Diff</a>
+          <a href="/json-sort" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-arrow-down-a-z"/></svg> JSON Sort</a>
+          <a href="/csv-to-json" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-sheet"/></svg> JSON ↔ CSV</a>
+          <a href="/json-to-yaml" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-code"/></svg> JSON ↔ YAML</a>
+          <a href="/json-to-schema" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shield-check"/></svg> JSON to Validator Schema</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Code</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/regex-tester" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-regex"/></svg> Regex Tester</a>
+          <a href="/svg-to-jsx" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-atom"/></svg> SVG to JSX</a>
+          <a href="/svg-rasterizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-image-down"/></svg> SVG to Raster</a>
+          <a href="/cron-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-clock"/></svg> Cron Decoder</a>
+          <a href="/snippet-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-code-xml"/></svg> Code Snippet to Image</a>
+          <a href="/text-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-diff"/></svg> Text Diff</a>
+          <a href="/markdown-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-pen-line"/></svg> Markdown Preview</a>
+          <a href="/semver-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-tag"/></svg> SemVer Checker</a>
+          <a href="/jwt-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-key-round"/></svg> JWT Decoder</a>
+          <a href="/base64" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-binary"/></svg> Base64 Encoder / Decoder</a>
+          <a href="/url-tools" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-link"/></svg> URL Encoder / Query String Builder</a>
+          <a href="/sql-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-database"/></svg> SQL Formatter</a>
+          <a href="/css-specificity" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crosshair"/></svg> CSS Specificity Calculator</a>
+          <a href="/svg-optimizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-feather"/></svg> SVG Optimizer</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Text</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/word-counter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-whole-word"/></svg> Word Counter &amp; Text Analyzer</a>
+          <a href="/case-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-case-sensitive"/></svg> Case Converter</a>
+          <a href="/text-lines" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-list-filter"/></svg> Text Line Tools</a>
+          <a href="/html-to-md" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-down"/></svg> HTML to Markdown</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Design</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/gradients" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-palette"/></svg> Gradients</a>
+          <a href="/blob" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shapes"/></svg> Blob Generator</a>
+          <a href="/waves" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-waves"/></svg> Wave Generator</a>
+          <a href="/box-shadow" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-square-stack"/></svg> CSS Box Shadow Generator</a>
+          <a href="/unit-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ruler"/></svg> CSS Unit Converter</a>
+          <a href="/aspect-ratio" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ratio"/></svg> Aspect Ratio Calculator</a>
+          <a href="/color-picker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pipette"/></svg> Color Picker</a>
+          <a href="/contrast-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-contrast"/></svg> Color Contrast Checker</a>
+          <a href="/palette-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-swatch-book"/></svg> Color Palette Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Image</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/image-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shrink"/></svg> Image Compressor</a>
+          <a href="/image-resizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-scaling"/></svg> Image Resizer</a>
+          <a href="/image-cropper" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crop"/></svg> Image Cropper</a>
+          <a href="/image-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-repeat"/></svg> Image Format Converter</a>
+          <a href="/image-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-stamp"/></svg> Image Watermark</a>
+          <a href="/color-blindness" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-eye"/></svg> Color Blindness Simulator</a>
+          <a href="/exif-viewer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-scan-eye"/></svg> EXIF Viewer &amp; Remover</a>
+          <a href="/image-rotate" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-rotate-cw-square"/></svg> Image Rotate &amp; Flip</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">PDF</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/pdf-merger" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-combine"/></svg> PDF Merger</a>
+          <a href="/image-to-pdf" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-image"/></svg> Image to PDF</a>
+          <a href="/pdf-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-archive"/></svg> PDF Compressor</a>
+          <a href="/pdf-splitter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-split"/></svg> PDF Splitter</a>
+          <a href="/pdf-page-manager" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layers"/></svg> PDF Page Manager</a>
+          <a href="/pdf-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-droplet"/></svg> PDF Watermark</a>
+          <a href="/pdf-signature" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-signature"/></svg> PDF Signature</a>
+          <a href="/pdf-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-images"/></svg> PDF to Image</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Web / SEO</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/meta-tag-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-app-window"/></svg> Meta Tag Preview</a>
+          <a href="/user-agent-parser" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-monitor-smartphone"/></svg> User Agent Parser</a>
+          <a href="/og-image-builder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layout-template"/></svg> OG Image Builder</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Generators</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/qr-code-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-qr-code"/></svg> QR Code Generator</a>
+          <a href="/lorem-ipsum" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pilcrow"/></svg> Lorem Ipsum Generator</a>
+          <a href="/avatar-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-circle-user-round"/></svg> Avatar Generator</a>
+          <a href="/favicon-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-star"/></svg> Favicon Generator</a>
+          <a href="/uuid-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-fingerprint"/></svg> UUID Generator</a>
+          <a href="/wheel-of-names" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ferris-wheel"/></svg> Wheel of Names</a>
+          <a href="/barcode-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-barcode"/></svg> Barcode Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Security</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/hash" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-hash"/></svg> Hash Generator</a>
+          <a href="/password-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-rectangle-ellipsis"/></svg> Password Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Audio</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/mp3-tag-editor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-music"/></svg> MP3 Tag Editor</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Time</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/pomodoro-timer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-timer"/></svg> Pomodoro Timer</a>
+          <a href="/timestamp" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-calendar-clock"/></svg> Unix Timestamp Converter</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- END:more-tools -->
+
+  <footer class="max-w-[1200px] mx-auto w-full py-8 px-6 border-t border-gray-800 text-center text-sm text-gray-600">
+    <div>&copy; <span id="year"></span> <a href="https://mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Irfan Maulana</a> &amp; Claude</div>
+    <div><span id="deploy-time"></span></div>
+    <div><span id="commit-sha"></span><a href="https://github.com/mazipan/html-tools" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Source</a></div>
+    <div><a href="design-system.html" rel="nofollow" class="text-blue-400 transition-colors">Design system</a></div>
+      <div><a href="https://baca-quran.id" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Baca Quran</a> · <a href="https://games.mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Games</a></div>
+  </footer>
+
+</body>
+</html>

@@ -167,3 +167,13 @@ The same applies to any other action hash — never guess or copy a hash from me
 **How to do it right**: write labels that include an icon with `innerHTML`, and save/restore `btn.innerHTML` — see "Changing a label from JS" in `.ai/UI_CONVENTIONS.md`.
 
 ---
+
+## Destructuring `image-utils.js` globals throws "Identifier already declared"
+
+**Symptom**: an inline classic `<script>` that does `const { formatBytes } = window;` (or `const formatBytes = …`) dies with `SyntaxError: Identifier 'formatBytes' has already been declared`, and the whole tool is dead.
+
+**Why**: `image-utils.js` is a classic script, so its top-level `function`/`const` declarations share the page's global lexical scope with every other classic script.
+
+**How to do it right**: call the helpers as bare globals (`formatBytes(n)`, `buildStoreZip(files)`) — don't re-declare them.
+
+---
