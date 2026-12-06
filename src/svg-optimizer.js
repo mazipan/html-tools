@@ -3,28 +3,11 @@
 // chunk and the page shell renders before the optimizer arrives.
 
 const $ = (id) => document.getElementById(id);
-const inputEl = $('input');
-const outputEl = $('output');
-const fileInput = $('file-input');
-const errorBar = $('error-bar');
-const loaderEl = $('loader');
-const statsEl = $('stats');
-const previewsEl = $('previews');
-const diffSection = $('diff-section');
-const diffEl = $('diff');
-const diffNote = $('diff-note');
-const btnSample = $('btn-sample');
-const btnOpen = $('btn-open');
-const btnClear = $('btn-clear');
-const btnCopy = $('btn-copy');
-const btnDownload = $('btn-download');
-const optMultipass = $('opt-multipass');
-const optPretty = $('opt-pretty');
-const optDiff = $('opt-diff');
-const precisionWrap = $('precision-wrap');
-const precisionPills = $('precision-pills');
 
-const STORE_KEY = 'svg-optimizer:opts';
+// ── 1. Constants & defaults ─────────────────────────────────────────
+const PREFS_KEY = 'svg-optimizer:prefs';
+const OLD_PREFS_KEY = 'svg-optimizer:opts'; // read once as a fallback
+const MAX_FILE = 20 * 1024 * 1024;
 
 // Plugins in SVGO's preset-default order (plus a few opt-in extras), each
 // tagged with the UI pass that enables it. Order matters: SVGO runs them
@@ -84,37 +67,8 @@ const PASS_DEFAULTS = {
   dimensions: false,
 };
 
-const state = {
-  passes: { ...PASS_DEFAULTS },
-  precision: 3,
-  multipass: true,
-  pretty: false,
-  diff: false,
-};
-
-try {
-  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-  if (saved.passes) {
-    for (const k of Object.keys(PASS_DEFAULTS)) {
-      if (typeof saved.passes[k] === 'boolean') state.passes[k] = saved.passes[k];
-    }
-  }
-  if (Number.isInteger(saved.precision) && saved.precision >= 0 && saved.precision <= 5)
-    state.precision = saved.precision;
-  for (const k of ['multipass', 'pretty', 'diff']) {
-    if (typeof saved[k] === 'boolean') state[k] = saved[k];
-  }
-} catch {
-  /* ignore corrupt storage */
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(state));
-  } catch {
-    /* storage unavailable */
-  }
-}
+const DEFAULTS = { precision: 3, multipass: true, pretty: false };
+const VIEWS = ['code', 'preview', 'diff'];
 
 const SAMPLE = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
@@ -131,7 +85,7 @@ const SAMPLE = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
    id="svg8"
    inkscape:version="1.3 (0e150ed6c4, 2023-07-21)"
    sodipodi:docname="badge.svg"
-   onload="alert('scripts in SVG never run here')">
+   onload="steal()">
   <title id="title1">Badge</title>
   <metadata id="metadata5">
     <rdf:RDF>
@@ -141,7 +95,7 @@ const SAMPLE = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
   <sodipodi:namedview id="base" pagecolor="#ffffff" inkscape:zoom="2.8" />
   <defs id="defs2">
     <linearGradient id="grad1" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" style="stop-color:#6366f1;stop-opacity:1" id="stop1" />
+      <stop offset="0" style="stop-color:#8b5cf6;stop-opacity:1" id="stop1" />
       <stop offset="1" style="stop-color:#ec4899;stop-opacity:1" id="stop2" />
     </linearGradient>
     <linearGradient id="unused-gradient">
@@ -156,82 +110,11 @@ const SAMPLE = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
     <circle id="hidden-circle" cx="60" cy="60" r="40" style="display:none" fill="#ff0000" />
     <path id="path12" d="M 38.123456,62.987654 L 52.000001,76.500000 L 82.345678,44.111111" fill="none" stroke="#FFFFFF" stroke-width="10.000000" stroke-linecap="round" stroke-linejoin="round" />
   </g>
-  <script>alert('scripts in SVG never run here')</script>
+  <script>document.title = 'scripts in SVG never run here'</script>
 </svg>
 `;
 
-let optimize = null; // set once svgo/browser has loaded
-let fileName = 'image.svg';
-let urls = { orig: null, opt: null };
-
-// ---------------------------------------------------------------------------
-// Helpers
-
-const enc = new TextEncoder();
-const byteLen = (s) => enc.encode(s).length;
-
-function formatBytes(n) {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10240 ? 2 : 1)} KB`;
-  return `${(n / 1024 / 1024).toFixed(2)} MB`;
-}
-
-async function gzipLen(s) {
-  if (typeof CompressionStream === 'undefined') return null;
-  const stream = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'));
-  const buf = await new Response(stream).arrayBuffer();
-  return buf.byteLength;
-}
-
-function showError(msg) {
-  errorBar.textContent = msg;
-  errorBar.classList.toggle('hidden', !msg);
-}
-
-function buildConfig() {
-  const plugins = [];
-  for (const [name, pass] of PLUGINS) {
-    if (!state.passes[pass]) continue;
-    if (name === 'cleanupIds') plugins.push({ name, params: { remove: true, minify: true } });
-    else plugins.push(name);
-  }
-  const cfg = {
-    multipass: state.multipass,
-    plugins,
-    js2svg: state.pretty ? { pretty: true, indent: 2 } : { pretty: false },
-  };
-  if (state.passes.numbers) cfg.floatPrecision = state.precision;
-  return cfg;
-}
-
-// Preview only: an SVG without the SVG namespace won't render in <img>.
-function previewable(svg) {
-  if (/<svg\b[^>]*\sxmlns\s*=/.test(svg)) return svg;
-  return svg.replace(/<svg\b/, '<svg xmlns="http://www.w3.org/2000/svg"');
-}
-
-function setPreview(key, svg) {
-  const img = $(key === 'orig' ? 'prev-orig' : 'prev-opt');
-  const msg = $(key === 'orig' ? 'prev-orig-msg' : 'prev-opt-msg');
-  if (urls[key]) URL.revokeObjectURL(urls[key]);
-  urls[key] = null;
-  msg.classList.add('hidden');
-  if (!svg) {
-    img.removeAttribute('src');
-    return;
-  }
-  // <img> renders SVG in "secure static" mode: no scripts, no external loads.
-  urls[key] = URL.createObjectURL(new Blob([previewable(svg)], { type: 'image/svg+xml' }));
-  img.onerror = () => {
-    img.removeAttribute('src');
-    msg.classList.remove('hidden');
-  };
-  img.src = urls[key];
-}
-
-// ---------------------------------------------------------------------------
 // Line diff (LCS) — both sides pretty-printed by SVGO first so lines align.
-
 const MAX_DIFF_CELLS = 4_000_000;
 
 function lineDiff(a, b) {
@@ -277,8 +160,227 @@ function lineDiff(a, b) {
   return ops;
 }
 
+// ── 2. State ────────────────────────────────────────────────────────
+const state = {
+  passes: { ...PASS_DEFAULTS },
+  ...DEFAULTS,
+  view: 'code',
+  fileStem: '',
+  result: null, // { src, out, inBytes, outBytes, gzip }
+};
+loadPrefs();
+
+let optimize = null; // set once svgo/browser has loaded
+const urls = { orig: null, opt: null };
+
+// ── 3. Elements ─────────────────────────────────────────────────────
+const els = {
+  input: $('input'),
+  file: $('file-input'),
+  inEditor: $('in-editor'),
+  inMeta: $('in-meta'),
+  inBadge: $('in-badge'),
+  clear: $('btn-clear'),
+  precisionWrap: $('precision-wrap'),
+  precisionPills: $('precision-pills'),
+  multipass: $('opt-multipass'),
+  pretty: $('opt-pretty'),
+  reset: $('btn-reset'),
+  passesCount: $('passes-count'),
+  outActions: $('out-actions'),
+  loader: $('loader'),
+  empty: $('empty'),
+  error: $('error'),
+  errorWhere: $('error-where'),
+  errorMsg: $('error-msg'),
+  errorSnippet: $('error-snippet'),
+  goto: $('btn-goto'),
+  warn: $('warn'),
+  output: $('output'),
+  previews: $('previews'),
+  diff: $('diff'),
+  outMeta: $('out-meta'),
+  copy: $('btn-copy'),
+  download: $('btn-download'),
+};
+
+// ── 4. Pure logic ───────────────────────────────────────────────────
+function loadPrefs() {
+  for (const key of [PREFS_KEY, OLD_PREFS_KEY]) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const saved = JSON.parse(raw) || {};
+      if (saved.passes) {
+        for (const k of Object.keys(PASS_DEFAULTS))
+          if (typeof saved.passes[k] === 'boolean') state.passes[k] = saved.passes[k];
+      }
+      if (Number.isInteger(saved.precision) && saved.precision >= 0 && saved.precision <= 5)
+        state.precision = saved.precision;
+      for (const k of ['multipass', 'pretty'])
+        if (typeof saved[k] === 'boolean') state[k] = saved[k];
+      if (VIEWS.includes(saved.view)) state.view = saved.view;
+      else if (saved.diff === true) state.view = 'diff';
+      return;
+    } catch {}
+  }
+}
+function savePrefs() {
+  const { passes, precision, multipass, pretty, view } = state;
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ passes, precision, multipass, pretty, view }));
+  } catch {}
+}
+const isDefault = () =>
+  Object.keys(PASS_DEFAULTS).every((k) => state.passes[k] === PASS_DEFAULTS[k]) &&
+  Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k]);
+
+function buildConfig() {
+  const plugins = [];
+  for (const [name, pass] of PLUGINS) {
+    if (!state.passes[pass]) continue;
+    if (name === 'cleanupIds') plugins.push({ name, params: { remove: true, minify: true } });
+    else plugins.push(name);
+  }
+  const cfg = {
+    multipass: state.multipass,
+    plugins,
+    js2svg: state.pretty ? { pretty: true, indent: 2 } : { pretty: false },
+  };
+  if (state.passes.numbers) cfg.floatPrecision = state.precision;
+  return cfg;
+}
+
+const enc = new TextEncoder();
+const byteLen = (s) => enc.encode(s).length;
+const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
+function formatBytes(n) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10240 ? 2 : 1)} kB`;
+  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+}
+async function gzipLen(s) {
+  if (typeof CompressionStream === 'undefined') return null;
+  const stream = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'));
+  return (await new Response(stream).arrayBuffer()).byteLength;
+}
+
+// Preview only: an SVG without the SVG namespace won't render in <img>.
+function previewable(svg) {
+  if (/<svg\b[^>]*\sxmlns\s*=/.test(svg)) return svg;
+  return svg.replace(/<svg\b/, '<svg xmlns="http://www.w3.org/2000/svg"');
+}
+
+function lineColToPos(text, line, col) {
+  const lines = text.split('\n');
+  let pos = 0;
+  for (let i = 0; i < line - 1 && i < lines.length; i++) pos += lines[i].length + 1;
+  return Math.min(text.length, pos + Math.max(0, col - 1));
+}
+function snippet(text, line, col) {
+  const lines = text.split('\n');
+  const from = Math.max(1, line - 2);
+  const width = String(line + 1).length;
+  const out = [];
+  for (let n = from; n <= Math.min(lines.length, line + 1); n++) {
+    const src = lines[n - 1].replace(/\t/g, ' ');
+    out.push(
+      `${n === line ? '>' : ' '} ${String(n).padStart(width)} │ ${src.length > 160 ? `${src.slice(0, 157)}…` : src}`,
+    );
+    if (n === line)
+      out.push(`  ${' '.repeat(width)} │ ${' '.repeat(Math.min(Math.max(0, col - 1), 160))}^`);
+  }
+  return out.join('\n');
+}
+
+// Output highlighter: tags, attribute names and values, comments (escaped text in, markup out).
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function highlightSvg(svg) {
+  const html = svg.replace(
+    /(<!--[\s\S]*?-->)|(<\/?)([\w:.-]+)((?:\s+[\w:.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*)(\s*\/?>)|([^<]+)|(<)/g,
+    (m, comment, open, name, attrs, close, text, lt) => {
+      if (comment) return `<span class="so-comment">${esc(comment)}</span>`;
+      if (text !== undefined) return esc(text);
+      if (lt) return '&lt;';
+      const a = attrs.replace(
+        /(\s+)([\w:.-]+)(?:(\s*=\s*)("[^"]*"|'[^']*'))?/g,
+        (_, sp, an, eq, val) =>
+          `${sp}<span class="json-key">${esc(an)}</span>${eq ? `<span class="json-punct">${esc(eq)}</span><span class="json-string">${esc(val)}</span>` : ''}`,
+      );
+      return `<span class="json-punct">${esc(open)}</span><span class="so-tag">${esc(name)}</span>${a}<span class="json-punct">${esc(close)}</span>`;
+    },
+  );
+  const lines = html.split('\n');
+  if (lines.length === 1) return html;
+  const pad = String(lines.length).length;
+  return lines
+    .map((l, i) => `<span class="line-num">${String(i + 1).padStart(pad)}</span>${l}`)
+    .join('\n');
+}
+
+// ── 5. Render ───────────────────────────────────────────────────────
+const show = (el, on) => el.classList.toggle('hidden', !on);
+
+function renderOptions() {
+  for (const cb of document.querySelectorAll('[data-pass]'))
+    cb.checked = state.passes[cb.dataset.pass];
+  for (const btn of els.precisionPills.querySelectorAll('button')) {
+    const on = Number(btn.dataset.val) === state.precision;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+  document
+    .querySelectorAll('[data-view]')
+    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+  show(els.precisionWrap, state.passes.numbers);
+  els.multipass.checked = state.multipass;
+  els.pretty.checked = state.pretty;
+  const on = Object.values(state.passes).filter(Boolean).length;
+  els.passesCount.textContent = `— ${on} of ${Object.keys(PASS_DEFAULTS).length} on`;
+  show(els.reset, !isDefault());
+}
+
+function setBadge(kind, text) {
+  show(els.inBadge, !!kind);
+  if (!kind) return;
+  els.inBadge.className = `badge badge-${kind}`;
+  els.inBadge.textContent = text;
+}
+
+function updateInputMeta() {
+  const v = els.input.value;
+  const caret = els.input.selectionStart ?? 0;
+  const before = v.slice(0, caret);
+  const ln = before.split('\n').length;
+  const col = caret - before.lastIndexOf('\n');
+  const parts = [`Ln ${ln}, Col ${col}`];
+  if (v) parts.push(plural(v.split('\n').length, 'line'), formatBytes(byteLen(v)));
+  els.inMeta.textContent = parts.join(' · ');
+}
+
+function setPreview(key, svg) {
+  const img = $(key === 'orig' ? 'prev-orig' : 'prev-opt');
+  const msg = $(key === 'orig' ? 'prev-orig-msg' : 'prev-opt-msg');
+  if (urls[key]) URL.revokeObjectURL(urls[key]);
+  urls[key] = null;
+  show(msg, false);
+  show(img, !!svg);
+  if (!svg) {
+    img.removeAttribute('src');
+    return;
+  }
+  // <img> renders SVG in "secure static" mode: no scripts, no external loads.
+  urls[key] = URL.createObjectURL(new Blob([previewable(svg)], { type: 'image/svg+xml' }));
+  img.onerror = () => {
+    img.removeAttribute('src');
+    show(img, false);
+    show(msg, true);
+  };
+  img.src = urls[key];
+}
+
 function renderDiff(origSrc, optSrc) {
-  diffEl.replaceChildren();
+  els.diff.replaceChildren();
   let left;
   let right;
   try {
@@ -313,246 +415,345 @@ function renderDiff(origSrc, optSrc) {
         return;
       }
       if (skipped) {
-        add('gap', `  ⋯ ${skipped} unchanged line${skipped === 1 ? '' : 's'}`);
+        add('gap', `  ⋯ ${plural(skipped, 'unchanged line')}`);
         skipped = 0;
       }
       add(op === '-' ? 'del' : op === '+' ? 'add' : '', `${op} ${text}`);
     });
-    if (skipped) add('gap', `  ⋯ ${skipped} unchanged line${skipped === 1 ? '' : 's'}`);
+    if (skipped) add('gap', `  ⋯ ${plural(skipped, 'unchanged line')}`);
     if (!changed.some(Boolean)) add('gap', 'No differences after formatting.');
   }
-  diffEl.appendChild(frag);
+  els.diff.appendChild(frag);
 }
 
-// ---------------------------------------------------------------------------
-// Main run
+function showError(where, msg, src, loc) {
+  els.errorWhere.textContent = where;
+  els.errorMsg.textContent = msg;
+  if (loc) {
+    els.errorSnippet.textContent = snippet(src, loc.line, loc.col);
+    els.goto.onclick = () => revealInInput(lineColToPos(src, loc.line, loc.col));
+  }
+  show(els.errorSnippet, !!loc);
+  show(els.goto, !!loc);
+  show(els.error, true);
+  show(els.empty, false);
+}
 
 let runId = 0;
-
-function resetOutput() {
-  outputEl.value = '';
-  statsEl.classList.add('hidden');
-  previewsEl.classList.add('hidden');
-  diffSection.classList.add('hidden');
-  setPreview('orig', null);
-  setPreview('opt', null);
-}
-
-function updateButtons() {
-  btnClear.classList.toggle('hidden', !inputEl.value);
-  const hasOut = !!outputEl.value;
-  btnCopy.classList.toggle('hidden', !hasOut);
-  btnDownload.classList.toggle('hidden', !hasOut);
-}
-
-async function run() {
+function run() {
   const id = ++runId;
-  const src = inputEl.value;
-  showError('');
-  if (!optimize) {
-    updateButtons();
-    return;
-  }
+  const src = els.input.value;
+  show(els.clear, src.length > 0);
+  updateInputMeta();
+  show(els.error, false);
+  show(els.warn, false);
+  if (!optimize) return; // the loader is showing; run() is called again once SVGO arrives
   if (!src.trim()) {
-    resetOutput();
-    updateButtons();
+    state.result = null;
+    setBadge(null);
+    renderOutput();
     return;
   }
   let out;
   try {
     out = optimize(src, buildConfig()).data;
   } catch (err) {
-    resetOutput();
-    const msg = String(err?.message || err).split('\n')[0];
-    showError(`Not a valid SVG: ${msg}`);
-    setPreview('orig', null);
-    updateButtons();
+    state.result = null;
+    setBadge('error', 'Invalid SVG');
+    renderOutput();
+    const reason = String(err?.reason || err?.message || err)
+      .split('\n')[0]
+      .replace(/^<\w+>:\d+:\d+:\s*/, '');
+    const loc = err?.line ? { line: err.line, col: err.column || 1 } : null;
+    showError(
+      loc ? `Not a valid SVG — line ${loc.line}, column ${loc.col}` : 'Not a valid SVG',
+      reason.charAt(0).toUpperCase() + reason.slice(1) + (/[.!?]$/.test(reason) ? '' : '.'),
+      src,
+      loc,
+    );
     return;
   }
-  outputEl.value = out;
-
-  const a = byteLen(src);
-  const b = byteLen(out);
-  const saved = a - b;
-  const pct = a ? (saved / a) * 100 : 0;
-  $('st-orig').textContent = formatBytes(a);
-  $('st-opt').textContent = formatBytes(b);
-  $('st-saved').textContent = saved >= 0 ? formatBytes(saved) : `+${formatBytes(-saved)}`;
-  const pctEl = $('st-pct');
-  pctEl.textContent = `${saved >= 0 ? '−' : '+'}${Math.abs(pct).toFixed(1)}%`;
-  pctEl.className = saved > 0 ? 'delta-good' : saved < 0 ? 'delta-bad' : 'delta-neutral';
-  statsEl.classList.remove('hidden');
-
-  setPreview('orig', src);
-  setPreview('opt', out);
-  previewsEl.classList.remove('hidden');
-  diffSection.classList.remove('hidden');
-  if (state.diff) renderDiff(src, out);
-  updateButtons();
-
-  const [ga, gb] = await Promise.all([gzipLen(src), gzipLen(out)]);
-  if (id !== runId) return;
-  if (ga != null && gb != null) {
-    $('st-gzip').textContent = `${formatBytes(ga)} → ${formatBytes(gb)}`;
-    $('st-gzip-wrap').classList.remove('hidden');
+  if (!/<svg[\s>/]/i.test(src)) {
+    state.result = null;
+    setBadge('error', 'No <svg>');
+    renderOutput();
+    showError(
+      'No <svg> element found',
+      'The input parsed as XML, but there is no <svg> root to optimize.',
+      src,
+      null,
+    );
+    return;
   }
+  state.result = { src, out, inBytes: byteLen(src), outBytes: byteLen(out), gzip: null };
+  setBadge('done', 'Valid SVG');
+  renderOutput();
+  Promise.all([gzipLen(src), gzipLen(out)]).then(([ga, gb]) => {
+    if (id !== runId || !state.result || ga == null || gb == null) return;
+    state.result.gzip = [ga, gb];
+    renderStats();
+  });
 }
 
+function renderWarnings() {
+  const r = state.result;
+  const notes = [];
+  if (r.outBytes > r.inBytes)
+    notes.push(
+      'The optimized file is larger than the original — keep the original, or turn off Prettify output.',
+    );
+  if (state.passes.title && /<title[\s>]/i.test(r.src))
+    notes.push(
+      'Removed <title> — the graphic loses its accessible name. Keep it for meaningful images.',
+    );
+  if (!state.passes.scripts && /<script[\s>]|\son\w+\s*=/i.test(r.src))
+    notes.push(
+      'Scripts and event handlers are kept — turn on Remove scripts & event handlers before using this SVG inline.',
+    );
+  if (state.passes.numbers && state.precision <= 1)
+    notes.push(
+      `Precision ${state.precision} rounds coordinates hard — compare the previews for shifted or wobbly shapes.`,
+    );
+  els.warn.replaceChildren(
+    ...notes.map((t) => Object.assign(document.createElement('p'), { textContent: t })),
+  );
+  show(els.warn, notes.length > 0);
+}
+
+function renderOutput() {
+  const r = state.result;
+  show(els.loader, !optimize);
+  show(els.outActions, !!r);
+  show(els.output, !!r && state.view === 'code');
+  show(els.previews, !!r && state.view === 'preview');
+  show(els.diff, !!r && state.view === 'diff');
+  show(els.empty, !!optimize && !r && els.error.classList.contains('hidden'));
+  if (!r) {
+    els.output.replaceChildren();
+    els.diff.replaceChildren();
+    els.outMeta.replaceChildren();
+    setPreview('orig', null);
+    setPreview('opt', null);
+    return;
+  }
+  renderWarnings();
+  if (state.view === 'code') els.output.innerHTML = highlightSvg(r.out);
+  else els.output.replaceChildren();
+  if (state.view === 'preview') {
+    setPreview('orig', r.src);
+    setPreview('opt', r.out);
+    $('prev-orig-size').textContent = formatBytes(r.inBytes);
+    $('prev-opt-size').textContent = formatBytes(r.outBytes);
+  }
+  if (state.view === 'diff') renderDiff(r.src, r.out);
+  renderStats();
+}
+
+function renderStats() {
+  const r = state.result;
+  const saved = r.inBytes - r.outBytes;
+  const pct = r.inBytes ? (saved / r.inBytes) * 100 : 0;
+  els.outMeta.replaceChildren();
+  const add = (text, cls) => {
+    const s = document.createElement('span');
+    s.textContent = text;
+    if (cls) s.className = cls;
+    els.outMeta.append(s);
+  };
+  add(`${formatBytes(r.inBytes)} → ${formatBytes(r.outBytes)}`);
+  add(
+    `${saved >= 0 ? '−' : '+'}${Math.abs(pct).toFixed(1)}%`,
+    saved > 0 ? 'delta-good' : saved < 0 ? 'delta-bad' : 'delta-neutral',
+  );
+  if (r.gzip) add(`gzip ${formatBytes(r.gzip[0])} → ${formatBytes(r.gzip[1])}`);
+}
+
+function revealInInput(pos) {
+  const ta = els.input;
+  ta.focus();
+  ta.setSelectionRange(pos, Math.min(pos + 1, ta.value.length));
+  const line = ta.value.slice(0, pos).split('\n').length;
+  const lh = Number.parseFloat(getComputedStyle(ta).lineHeight) || 20;
+  ta.scrollTop = Math.max(0, (line - 4) * lh);
+  updateInputMeta();
+}
+
+// ── 6. Events ───────────────────────────────────────────────────────
 let timer = 0;
-function scheduleRun() {
+els.input.addEventListener('input', () => {
   clearTimeout(timer);
-  timer = setTimeout(run, 200);
-}
-
-// ---------------------------------------------------------------------------
-// Options UI
-
-function syncUI() {
-  for (const cb of document.querySelectorAll('[data-pass]'))
-    cb.checked = state.passes[cb.dataset.pass];
-  for (const btn of precisionPills.querySelectorAll('button')) {
-    const on = Number(btn.dataset.val) === state.precision;
-    btn.classList.toggle('on', on);
-    btn.setAttribute('aria-pressed', String(on));
+  timer = setTimeout(run, els.input.value.length > 500000 ? 500 : 200);
+});
+['keyup', 'click', 'select'].forEach((ev) => els.input.addEventListener(ev, updateInputMeta));
+els.input.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    document.execCommand('insertText', false, '  ');
   }
-  precisionWrap.classList.toggle('hidden', !state.passes.numbers);
-  optMultipass.checked = state.multipass;
-  optPretty.checked = state.pretty;
-  optDiff.checked = state.diff;
-  diffEl.classList.toggle('hidden', !state.diff);
-  diffNote.classList.toggle('hidden', !state.diff);
-}
+});
 
+function setInput(text, stem = '') {
+  state.fileStem = stem;
+  els.input.value = text;
+  els.input.scrollTop = 0;
+  els.input.setSelectionRange(0, 0);
+  clearTimeout(timer);
+  run();
+}
+function loadSample() {
+  setInput(SAMPLE, 'badge');
+  els.input.focus();
+}
+$('btn-sample').addEventListener('click', loadSample);
+$('btn-sample-2').addEventListener('click', loadSample);
+$('btn-open').addEventListener('click', () => els.file.click());
+els.clear.addEventListener('click', () => {
+  setInput('');
+  els.input.focus();
+});
+
+async function loadFile(file) {
+  if (!file) return;
+  if (file.size > MAX_FILE) {
+    showError(
+      `“${file.name}” is too large`,
+      `It's ${formatBytes(file.size)} — files over 20 MB are too big to optimize in the browser.`,
+      '',
+      null,
+    );
+    return;
+  }
+  setInput(await file.text(), file.name.replace(/\.[^.]+$/, ''));
+}
+els.file.addEventListener('change', () => {
+  loadFile(els.file.files[0]);
+  els.file.value = '';
+});
+
+// Drop a file anywhere on the page.
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragenter', (e) => {
+  if (!hasFiles(e)) return;
+  dragDepth++;
+  els.inEditor.classList.add('so-drop');
+});
+document.addEventListener('dragleave', (e) => {
+  if (!hasFiles(e)) return;
+  if (--dragDepth <= 0) {
+    dragDepth = 0;
+    els.inEditor.classList.remove('so-drop');
+  }
+});
+document.addEventListener('dragover', (e) => {
+  if (hasFiles(e)) e.preventDefault();
+});
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  els.inEditor.classList.remove('so-drop');
+  loadFile(e.dataTransfer.files[0]);
+});
+
+// Options
 for (const cb of document.querySelectorAll('[data-pass]')) {
   cb.addEventListener('change', () => {
     state.passes[cb.dataset.pass] = cb.checked;
-    saveState();
-    syncUI();
+    savePrefs();
+    renderOptions();
     run();
   });
 }
-precisionPills.addEventListener('click', (e) => {
+els.precisionPills.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-val]');
   if (!btn) return;
   state.precision = Number(btn.dataset.val);
-  saveState();
-  syncUI();
+  savePrefs();
+  renderOptions();
   run();
 });
-optMultipass.addEventListener('change', () => {
-  state.multipass = optMultipass.checked;
-  saveState();
+els.multipass.addEventListener('change', () => {
+  state.multipass = els.multipass.checked;
+  savePrefs();
+  renderOptions();
   run();
 });
-optPretty.addEventListener('change', () => {
-  state.pretty = optPretty.checked;
-  saveState();
+els.pretty.addEventListener('change', () => {
+  state.pretty = els.pretty.checked;
+  savePrefs();
+  renderOptions();
   run();
 });
-optDiff.addEventListener('change', () => {
-  state.diff = optDiff.checked;
-  saveState();
-  syncUI();
-  if (state.diff && outputEl.value) renderDiff(inputEl.value, outputEl.value);
-});
-
-// ---------------------------------------------------------------------------
-// Input: typing, file open / drop
-
-inputEl.addEventListener('input', scheduleRun);
-
-function loadFile(file) {
-  if (!file) return;
-  if (file.size > 20 * 1024 * 1024) {
-    showError('That file is larger than 20 MB — too big to optimize in the browser.');
-    return;
-  }
-  file.text().then((text) => {
-    inputEl.value = text;
-    fileName = file.name || 'image.svg';
-    run();
-  });
-}
-
-btnOpen.addEventListener('click', () => fileInput.click());
-fileInput.addEventListener('change', () => {
-  loadFile(fileInput.files[0]);
-  fileInput.value = '';
-});
-for (const evt of ['dragenter', 'dragover']) {
-  inputEl.addEventListener(evt, (e) => {
-    if (!e.dataTransfer?.types.includes('Files')) return;
-    e.preventDefault();
-    inputEl.classList.add('dragover');
-  });
-}
-for (const evt of ['dragleave', 'drop']) {
-  inputEl.addEventListener(evt, () => inputEl.classList.remove('dragover'));
-}
-inputEl.addEventListener('drop', (e) => {
-  const file = e.dataTransfer?.files?.[0];
-  if (!file) return;
-  e.preventDefault();
-  loadFile(file);
-});
-
-// ---------------------------------------------------------------------------
-// Actions
-
-btnSample.addEventListener('click', () => {
-  inputEl.value = SAMPLE;
-  fileName = 'badge.svg';
+els.reset.addEventListener('click', () => {
+  state.passes = { ...PASS_DEFAULTS };
+  Object.assign(state, DEFAULTS);
+  savePrefs();
+  renderOptions();
   run();
 });
+document.querySelectorAll('[data-view]').forEach((b) =>
+  b.addEventListener('click', () => {
+    if (state.view === b.dataset.view) return;
+    state.view = b.dataset.view;
+    savePrefs();
+    renderOptions();
+    if (state.result) renderOutput();
+  }),
+);
 
-btnClear.addEventListener('click', () => {
-  inputEl.value = '';
-  fileName = 'image.svg';
-  run();
-  inputEl.focus();
-});
-
-btnCopy.addEventListener('click', async () => {
-  const label = btnCopy.querySelector('span');
-  try {
-    await navigator.clipboard.writeText(outputEl.value);
-    label.textContent = 'Copied!';
-  } catch {
-    outputEl.select();
-    label.textContent = 'Press Ctrl+C';
-  }
+// Output actions
+function flash(btn, text = '✓ Copied!') {
+  const orig = btn.innerHTML;
+  btn.textContent = text;
   setTimeout(() => {
-    label.textContent = 'Copy';
+    btn.innerHTML = orig;
   }, 1500);
-});
-
-btnDownload.addEventListener('click', () => {
-  const stem = fileName.replace(/\.svg$/i, '') || 'image';
-  const url = URL.createObjectURL(new Blob([outputEl.value], { type: 'image/svg+xml' }));
+}
+async function copyOutput() {
+  if (!state.result) return;
+  try {
+    await navigator.clipboard.writeText(state.result.out);
+    flash(els.copy);
+  } catch {
+    flash(els.copy, 'Copy failed');
+  }
+}
+els.copy.addEventListener('click', copyOutput);
+els.download.addEventListener('click', () => {
+  if (!state.result) return;
   const a = document.createElement('a');
-  a.href = url;
-  a.download = `${stem}.min.svg`;
-  document.body.appendChild(a);
+  a.href = URL.createObjectURL(new Blob([state.result.out], { type: 'image/svg+xml' }));
+  a.download = `${state.fileStem || 'svg-optimizer'}.min.svg`;
   a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
-// ---------------------------------------------------------------------------
-// Init
+// Ctrl/⌘+Enter: optimize now (skip the debounce) and copy the result.
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    clearTimeout(timer);
+    run();
+    copyOutput();
+  }
+});
 
-syncUI();
-inputEl.value = SAMPLE;
-fileName = 'badge.svg';
-updateButtons();
-
+// ── 7. Init ─────────────────────────────────────────────────────────
+renderOptions();
+updateInputMeta();
 import('svgo/browser')
   .then((mod) => {
     optimize = mod.optimize;
-    loaderEl.classList.add('hidden');
+    show(els.loader, false);
     run();
   })
   .catch((err) => {
-    loaderEl.classList.add('hidden');
-    showError(`Could not load the optimizer: ${err?.message || err}`);
+    show(els.loader, false);
+    showError(
+      'Could not load the optimizer',
+      `${err?.message || err} — check your connection and reload the page.`,
+      '',
+      null,
+    );
   });

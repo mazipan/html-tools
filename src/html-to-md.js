@@ -4,20 +4,10 @@
 import TurndownService from 'turndown';
 
 const $ = (id) => document.getElementById(id);
-const inputEl = $('input');
-const outputEl = $('output');
-const fileInput = $('file-input');
-const warnBar = $('warn-bar');
-const errorBar = $('error-bar');
-const btnSample = $('btn-sample');
-const btnOpen = $('btn-open');
-const btnClear = $('btn-clear');
-const btnCopy = $('btn-copy');
-const btnDownload = $('btn-download');
-const optGfm = $('opt-gfm');
-const optKeep = $('opt-keep-html');
 
-const STORE_KEY = 'html-to-md:opts';
+// ── 1. Constants & defaults ─────────────────────────────────────────
+const PREFS_KEY = 'html-to-md:prefs';
+const OLD_PREFS_KEY = 'html-to-md:opts'; // read once as a fallback
 const DEFAULTS = {
   headingStyle: 'atx',
   bulletListMarker: '-',
@@ -26,21 +16,11 @@ const DEFAULTS = {
   gfm: true,
   keepHtml: false,
 };
-
-let opts = { ...DEFAULTS };
-try {
-  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-  for (const k of Object.keys(DEFAULTS)) {
-    if (typeof saved[k] === typeof DEFAULTS[k]) opts[k] = saved[k];
-  }
-} catch {
-  opts = { ...DEFAULTS };
-}
-let downloadName = 'converted.md';
+const MAX_FILE = 10 * 1024 * 1024;
 
 const SAMPLE = `<article>
   <h1>Release notes</h1>
-  <p>Version <strong>2.4</strong> ships a <em>faster</em> parser, a <del>legacy</del> cleanup,
+  <p onclick="steal()">Version <strong>2.4</strong> ships a <em>faster</em> parser, a <del>legacy</del> cleanup,
      and <a href="https://example.com/docs" title="Docs">updated docs</a>. Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to search.</p>
 
   <h2>Highlights</h2>
@@ -78,7 +58,7 @@ const SAMPLE = `<article>
 
   <hr>
   <p><img src="https://example.com/logo.png" alt="Logo"><br>Line break above.</p>
-  <script>alert('scripts are stripped, never run')</script>
+  <script>document.title = 'scripts are stripped, never run'</script>
 </article>`;
 
 // ---------------------------------------------------------------------------
@@ -236,7 +216,7 @@ function tableToMarkdown(service, table) {
   return [line(head), sep, ...body.map(line)].join('\n');
 }
 
-function buildService() {
+function buildService(opts) {
   const service = new TurndownService({
     headingStyle: opts.headingStyle,
     bulletListMarker: opts.bulletListMarker,
@@ -313,138 +293,325 @@ function buildService() {
   return service;
 }
 
-// ---------------------------------------------------------------------------
-// Conversion
+// Elements turndown (plus our rules) turns into Markdown. Anything else that
+// isn't a layout container is reduced to its text unless "Keep unknown HTML" is on.
+const MARKDOWN_TAGS = new Set([
+  'P',
+  'BR',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'HR',
+  'UL',
+  'OL',
+  'LI',
+  'BLOCKQUOTE',
+  'PRE',
+  'CODE',
+  'A',
+  'EM',
+  'I',
+  'STRONG',
+  'B',
+  'IMG',
+]);
+const GFM_TAGS = new Set([
+  'TABLE',
+  'TR',
+  'TH',
+  'TD',
+  'CAPTION',
+  'COLGROUP',
+  'COL',
+  'DEL',
+  'S',
+  'STRIKE',
+  'INPUT',
+]);
 
-function showWarn(msg) {
-  warnBar.textContent = msg;
-  warnBar.classList.toggle('hidden', !msg);
-}
-function showError(msg) {
-  errorBar.textContent = msg;
-  errorBar.classList.toggle('hidden', !msg);
-}
+// ── 2. State ────────────────────────────────────────────────────────
+const state = { ...DEFAULTS, ...loadPrefs(), fileStem: '', result: null };
 
-function countLines(s) {
-  return s ? s.split('\n').length : 0;
-}
+// ── 3. Elements ─────────────────────────────────────────────────────
+const els = {
+  input: $('input'),
+  file: $('file-input'),
+  inEditor: $('in-editor'),
+  inMeta: $('in-meta'),
+  inBadge: $('in-badge'),
+  clear: $('btn-clear'),
+  gfm: $('opt-gfm'),
+  keep: $('opt-keep-html'),
+  reset: $('btn-reset'),
+  outActions: $('out-actions'),
+  empty: $('empty'),
+  error: $('error'),
+  warn: $('warn'),
+  output: $('output'),
+  outMeta: $('out-meta'),
+  copy: $('btn-copy'),
+  download: $('btn-download'),
+};
 
-function updateStats() {
-  const i = inputEl.value;
-  const o = outputEl.value;
-  $('stat-in-chars').textContent = i.length.toLocaleString();
-  $('stat-in-lines').textContent = countLines(i).toLocaleString();
-  $('stat-out-chars').textContent = o.length.toLocaleString();
-  $('stat-out-lines').textContent = countLines(o).toLocaleString();
-  $('stat-out-words').textContent = (o.trim() ? o.trim().split(/\s+/).length : 0).toLocaleString();
-  const hasIn = i.length > 0;
-  const hasOut = o.length > 0;
-  btnClear.classList.toggle('hidden', !hasIn);
-  btnCopy.classList.toggle('hidden', !hasOut);
-  btnDownload.classList.toggle('hidden', !hasOut);
-}
-
-function convert() {
-  const html = inputEl.value;
-  showError('');
-  if (!html.trim()) {
-    outputEl.value = '';
-    showWarn('');
-    updateStats();
-    return;
+// ── 4. Pure logic ───────────────────────────────────────────────────
+function loadPrefs() {
+  for (const key of [PREFS_KEY, OLD_PREFS_KEY]) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const saved = JSON.parse(raw) || {};
+      const out = {};
+      for (const k of Object.keys(DEFAULTS))
+        if (typeof saved[k] === typeof DEFAULTS[k]) out[k] = saved[k];
+      return out;
+    } catch {}
   }
+  return {};
+}
+function savePrefs() {
+  const out = {};
+  for (const k of Object.keys(DEFAULTS)) out[k] = state[k];
   try {
-    const { body, removed, handlers, badUrls } = parseSafely(html);
-    const md = buildService().turndown(body);
-    outputEl.value = md;
+    localStorage.setItem(PREFS_KEY, JSON.stringify(out));
+  } catch {}
+}
+const isDefault = () => Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k]);
 
-    const notes = [];
-    const tags = Object.entries(removed);
-    if (tags.length) {
-      notes.push(`Stripped ${tags.map(([t, n]) => `${n} <${t}>`).join(', ')}`);
+// Tags in the sanitized body that the current options can't express in Markdown.
+function unsupportedTags(body, opts) {
+  if (opts.keepHtml) return [];
+  const found = new Map();
+  for (const el of body.querySelectorAll('*')) {
+    const t = el.nodeName;
+    if (LAYOUT_TAGS.has(t) || MARKDOWN_TAGS.has(t) || (opts.gfm && GFM_TAGS.has(t))) continue;
+    if (t === 'INPUT' && !opts.gfm) {
+      found.set('input', (found.get('input') || 0) + 1);
+      continue;
     }
-    if (handlers) notes.push(`${handlers} inline event handler${handlers === 1 ? '' : 's'}`);
-    if (badUrls) notes.push(`${badUrls} javascript:/data: URL${badUrls === 1 ? '' : 's'}`);
-    if (notes.length) {
-      let msg = notes.join(', ');
-      if (!tags.length) msg = `Removed ${msg}`;
-      showWarn(`${msg} — active content is never executed or converted.`);
-    } else {
-      showWarn('');
-    }
-    if (!md.trim() && /<[a-z!]/i.test(html)) {
-      showError(
-        'No convertible content found — the HTML may be malformed, or contain only stripped elements.',
-      );
-    }
-  } catch (err) {
-    outputEl.value = '';
-    showWarn('');
-    showError(`Could not convert this HTML: ${err?.message || err}`);
+    found.set(t.toLowerCase(), (found.get(t.toLowerCase()) || 0) + 1);
   }
-  updateStats();
+  return [...found.keys()];
 }
 
-let timer = 0;
-function scheduleConvert() {
-  clearTimeout(timer);
-  timer = setTimeout(convert, 150);
-}
-
-// ---------------------------------------------------------------------------
-// Options UI
-
-function saveOpts() {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(opts));
-  } catch {
-    /* storage unavailable — options just won't persist */
+function convert(html, opts) {
+  const { body, removed, handlers, badUrls } = parseSafely(html);
+  const dropped = unsupportedTags(body, opts);
+  const md = buildService(opts).turndown(body);
+  const notes = [];
+  const tags = Object.entries(removed);
+  if (tags.length)
+    notes.push(
+      `Stripped ${tags.map(([t, n]) => `${n} <${t}>`).join(', ')} — active content is never run or converted.`,
+    );
+  if (handlers)
+    notes.push(
+      `Removed ${handlers} inline event handler${handlers === 1 ? '' : 's'} (on…= attributes).`,
+    );
+  if (badUrls) notes.push(`Removed ${badUrls} javascript:/data: URL${badUrls === 1 ? '' : 's'}.`);
+  if (dropped.length) {
+    const list =
+      dropped
+        .slice(0, 6)
+        .map((t) => `<${t}>`)
+        .join(', ') + (dropped.length > 6 ? ` and ${dropped.length - 6} more` : '');
+    const one = dropped.length === 1;
+    const gfmFixes = !opts.gfm && dropped.some((t) => GFM_TAGS.has(t.toUpperCase()));
+    const hint = gfmFixes
+      ? 'turn on GFM for tables and task lists, or Keep unknown HTML to keep the markup'
+      : `turn on Keep unknown HTML to keep ${one ? 'it' : 'them'}`;
+    notes.push(
+      `${list} ${one ? 'has' : 'have'} no Markdown equivalent and ${one ? 'was' : 'were'} reduced to text — ${hint}.`,
+    );
   }
+  return { md, notes, sanitized: tags.length + handlers + badUrls > 0 };
 }
 
-function syncOptionUI() {
+function formatBytes(n) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} kB`;
+  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+}
+const byteLen = (s) => new TextEncoder().encode(s).length;
+const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
+
+// Light Markdown highlighter for the output view (escaped text in, trusted markup out).
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const wrap = (cls, html) => `<span class="${cls}">${html}</span>`;
+function highlightInline(line) {
+  // Split out `code` spans first so their contents aren't touched.
+  return line
+    .split(/(`+[^`]*?`+)/)
+    .map((part, i) => {
+      if (i % 2) return wrap('json-string', esc(part));
+      return esc(part)
+        .replace(
+          /(!?\[)([^\]]*)(\]\()([^)\s]*)((?:\s+"[^"]*")?\))/g,
+          (_, a, t, b, u, c) =>
+            `${wrap('h2m-muted', a)}${t}${wrap('h2m-muted', b)}${wrap('json-number', u)}${wrap('h2m-muted', c)}`,
+        )
+        .replace(/(\*\*|~~)(?=\S)(.+?)(?<=\S)\1/g, (m) => wrap('json-key', m));
+    })
+    .join('');
+}
+function highlightMarkdown(md) {
+  let fence = '';
+  const lines = md.split('\n');
+  const pad = String(lines.length).length;
+  return lines
+    .map((line, i) => {
+      let html;
+      const f = line.match(/^\s*(`{3,}|~{3,})/);
+      if (fence) {
+        html = wrap(
+          f && f[1][0] === fence[0] && f[1].length >= fence.length ? 'h2m-muted' : 'json-string',
+          esc(line),
+        );
+        if (
+          f &&
+          f[1][0] === fence[0] &&
+          f[1].length >= fence.length &&
+          !line.trim().slice(f[1].length)
+        )
+          fence = '';
+      } else if (f) {
+        fence = f[1];
+        html = wrap('h2m-muted', esc(line));
+      } else if (/^#{1,6}\s/.test(line)) {
+        html = wrap('json-key h2m-head', esc(line));
+      } else if (/^(?:=+|-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+        html = wrap('h2m-muted', esc(line));
+      } else if (/^\s*\|/.test(line)) {
+        html = esc(line).replace(/\|/g, wrap('h2m-muted', '|'));
+      } else {
+        const m = line.match(/^(\s*(?:>\s*)*(?:[-*+]|\d+\.)?\s*(?:\[[ x]\]\s)?)(.*)$/);
+        html = wrap('h2m-muted', esc(m[1])) + highlightInline(m[2]);
+      }
+      return `<span class="h2m-line"><span class="line-num">${String(i + 1).padStart(pad)}</span>${html || ' '}</span>`;
+    })
+    .join('');
+}
+
+// ── 5. Render ───────────────────────────────────────────────────────
+const show = (el, on) => el.classList.toggle('hidden', !on);
+
+function renderOptions() {
   for (const group of document.querySelectorAll('[data-opt]')) {
-    const key = group.dataset.opt;
     for (const btn of group.querySelectorAll('button')) {
-      const on = btn.dataset.val === opts[key];
+      const on = btn.dataset.val === state[group.dataset.opt];
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-pressed', String(on));
     }
   }
-  optGfm.checked = opts.gfm;
-  optKeep.checked = opts.keepHtml;
+  els.gfm.checked = state.gfm;
+  els.keep.checked = state.keepHtml;
+  show(els.reset, !isDefault());
 }
 
-for (const group of document.querySelectorAll('[data-opt]')) {
-  group.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-val]');
-    if (!btn) return;
-    opts[group.dataset.opt] = btn.dataset.val;
-    saveOpts();
-    syncOptionUI();
-    convert();
-  });
+function setBadge(kind, text) {
+  show(els.inBadge, !!kind);
+  if (!kind) return;
+  els.inBadge.className = `badge badge-${kind}`;
+  els.inBadge.textContent = text;
 }
-optGfm.addEventListener('change', () => {
-  opts.gfm = optGfm.checked;
-  saveOpts();
-  convert();
-});
-optKeep.addEventListener('change', () => {
-  opts.keepHtml = optKeep.checked;
-  saveOpts();
-  convert();
-});
 
-// ---------------------------------------------------------------------------
-// Input: typing, rich paste, file open / drop
+function updateInputMeta() {
+  const v = els.input.value;
+  const caret = els.input.selectionStart ?? 0;
+  const before = v.slice(0, caret);
+  const ln = before.split('\n').length;
+  const col = caret - before.lastIndexOf('\n');
+  const parts = [`Ln ${ln}, Col ${col}`];
+  if (v) parts.push(plural(v.split('\n').length, 'line'), formatBytes(byteLen(v)));
+  els.inMeta.textContent = parts.join(' · ');
+}
 
-inputEl.addEventListener('input', scheduleConvert);
+function showError(msg) {
+  els.error.textContent = msg;
+  show(els.error, !!msg);
+  if (msg) show(els.empty, false);
+}
+
+function run() {
+  const html = els.input.value;
+  show(els.clear, html.length > 0);
+  updateInputMeta();
+  showError('');
+  if (!html.trim()) {
+    state.result = null;
+    setBadge(null);
+    renderOutput();
+    return;
+  }
+  try {
+    const r = convert(html, state);
+    state.result = r.md.trim() ? { ...r, inBytes: byteLen(html) } : null;
+    setBadge(r.sanitized ? 'warn' : null, 'Sanitized');
+    renderOutput(r.notes);
+    if (!r.md.trim())
+      showError(
+        'No convertible content found — the HTML may be malformed, or contain only elements that were stripped.',
+      );
+  } catch (err) {
+    state.result = null;
+    setBadge('error', 'Failed');
+    renderOutput();
+    showError(`Could not convert this HTML: ${err?.message || err}`);
+  }
+}
+
+function renderOutput(notes = []) {
+  const r = state.result;
+  show(els.outActions, !!r);
+  show(els.output, !!r);
+  show(els.empty, !r && els.error.classList.contains('hidden'));
+  els.warn.replaceChildren(
+    ...notes.map((t) => Object.assign(document.createElement('p'), { textContent: t })),
+  );
+  show(els.warn, notes.length > 0);
+  if (!r) {
+    els.output.replaceChildren();
+    els.outMeta.replaceChildren();
+    return;
+  }
+  els.output.innerHTML = highlightMarkdown(r.md);
+  const out = byteLen(r.md);
+  const words = r.md.trim().split(/\s+/).length;
+  const delta = r.inBytes ? Math.round(((out - r.inBytes) / r.inBytes) * 100) : 0;
+  els.outMeta.replaceChildren();
+  const add = (text, cls) => {
+    const s = document.createElement('span');
+    s.textContent = text;
+    if (cls) s.className = cls;
+    els.outMeta.append(s);
+  };
+  add(plural(r.md.split('\n').length, 'line'));
+  add(plural(words, 'word'));
+  add(formatBytes(out));
+  if (delta)
+    add(`${delta > 0 ? '+' : '−'}${Math.abs(delta)}%`, delta < 0 ? 'delta-good' : 'delta-neutral');
+}
+
+// ── 6. Events ───────────────────────────────────────────────────────
+let timer = 0;
+els.input.addEventListener('input', () => {
+  clearTimeout(timer);
+  timer = setTimeout(run, els.input.value.length > 500000 ? 400 : 150);
+});
+['keyup', 'click', 'select'].forEach((ev) => els.input.addEventListener(ev, updateInputMeta));
+els.input.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    document.execCommand('insertText', false, '  ');
+  }
+});
 
 // Copying from a web page puts rendered HTML on the clipboard as text/html.
 // Use it — unless the plain text already looks like HTML source (e.g. copied
 // from a code editor, which also offers syntax-highlighted text/html).
-inputEl.addEventListener('paste', (e) => {
+els.input.addEventListener('paste', (e) => {
   const dt = e.clipboardData;
   if (!dt || !dt.types.includes('text/html')) return;
   const plain = dt.getData('text/plain') || '';
@@ -453,95 +620,145 @@ inputEl.addEventListener('paste', (e) => {
   if (!html) return;
   const frag = html.match(/<!--StartFragment-->([\s\S]*?)<!--EndFragment-->/);
   if (frag) html = frag[1];
-  else if (/<body[\s>]/i.test(html)) {
+  else if (/<body[\s>]/i.test(html))
     html = new DOMParser().parseFromString(html, 'text/html').body.innerHTML;
-  }
   e.preventDefault();
-  inputEl.setRangeText(html.trim(), inputEl.selectionStart, inputEl.selectionEnd, 'end');
-  convert();
+  els.input.setRangeText(html.trim(), els.input.selectionStart, els.input.selectionEnd, 'end');
+  clearTimeout(timer);
+  run();
 });
 
-function loadFile(file) {
+function setInput(text, stem = '') {
+  state.fileStem = stem;
+  els.input.value = text;
+  els.input.scrollTop = 0;
+  els.input.setSelectionRange(0, 0);
+  clearTimeout(timer);
+  run();
+}
+function loadSample() {
+  setInput(SAMPLE);
+  els.input.focus();
+}
+$('btn-sample').addEventListener('click', loadSample);
+$('btn-sample-2').addEventListener('click', loadSample);
+$('btn-open').addEventListener('click', () => els.file.click());
+els.clear.addEventListener('click', () => {
+  setInput('');
+  els.input.focus();
+});
+
+async function loadFile(file) {
   if (!file) return;
-  if (file.size > 10 * 1024 * 1024) {
-    showError('That file is larger than 10 MB — paste a smaller excerpt instead.');
+  if (file.size > MAX_FILE) {
+    showError(
+      `“${file.name}” is ${formatBytes(file.size)} — larger than the 10 MB limit. Paste a smaller excerpt instead.`,
+    );
     return;
   }
-  file.text().then((text) => {
-    inputEl.value = text;
-    downloadName = `${file.name.replace(/\.(x?html?)$/i, '') || 'converted'}.md`;
-    convert();
-  });
+  setInput(await file.text(), file.name.replace(/\.[^.]+$/, ''));
 }
-
-btnOpen.addEventListener('click', () => fileInput.click());
-fileInput.addEventListener('change', () => {
-  loadFile(fileInput.files[0]);
-  fileInput.value = '';
+els.file.addEventListener('change', () => {
+  loadFile(els.file.files[0]);
+  els.file.value = '';
 });
 
-for (const evt of ['dragenter', 'dragover']) {
-  inputEl.addEventListener(evt, (e) => {
-    if (!e.dataTransfer?.types.includes('Files')) return;
-    e.preventDefault();
-    inputEl.classList.add('dragover');
-  });
-}
-for (const evt of ['dragleave', 'drop']) {
-  inputEl.addEventListener(evt, () => inputEl.classList.remove('dragover'));
-}
-inputEl.addEventListener('drop', (e) => {
-  const file = e.dataTransfer?.files?.[0];
-  if (!file) return;
-  e.preventDefault();
-  loadFile(file);
+// Drop a file anywhere on the page.
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragenter', (e) => {
+  if (!hasFiles(e)) return;
+  dragDepth++;
+  els.inEditor.classList.add('h2m-drop');
 });
-
-// ---------------------------------------------------------------------------
-// Actions
-
-btnSample.addEventListener('click', () => {
-  inputEl.value = SAMPLE;
-  downloadName = 'converted.md';
-  convert();
-});
-
-btnClear.addEventListener('click', () => {
-  inputEl.value = '';
-  downloadName = 'converted.md';
-  convert();
-  inputEl.focus();
-});
-
-btnCopy.addEventListener('click', async () => {
-  const label = btnCopy.querySelector('span');
-  try {
-    await navigator.clipboard.writeText(outputEl.value);
-    label.textContent = 'Copied!';
-  } catch {
-    outputEl.select();
-    label.textContent = 'Press Ctrl+C';
+document.addEventListener('dragleave', (e) => {
+  if (!hasFiles(e)) return;
+  if (--dragDepth <= 0) {
+    dragDepth = 0;
+    els.inEditor.classList.remove('h2m-drop');
   }
+});
+document.addEventListener('dragover', (e) => {
+  if (hasFiles(e)) e.preventDefault();
+});
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  els.inEditor.classList.remove('h2m-drop');
+  loadFile(e.dataTransfer.files[0]);
+});
+
+// Options
+for (const group of document.querySelectorAll('[data-opt]')) {
+  group.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-val]');
+    if (!btn) return;
+    state[group.dataset.opt] = btn.dataset.val;
+    savePrefs();
+    renderOptions();
+    run();
+  });
+}
+els.gfm.addEventListener('change', () => {
+  state.gfm = els.gfm.checked;
+  savePrefs();
+  renderOptions();
+  run();
+});
+els.keep.addEventListener('change', () => {
+  state.keepHtml = els.keep.checked;
+  savePrefs();
+  renderOptions();
+  run();
+});
+els.reset.addEventListener('click', () => {
+  Object.assign(state, DEFAULTS);
+  savePrefs();
+  renderOptions();
+  run();
+});
+
+// Output actions
+function flash(btn, text = '✓ Copied!') {
+  const orig = btn.innerHTML;
+  btn.textContent = text;
   setTimeout(() => {
-    label.textContent = 'Copy Markdown';
+    btn.innerHTML = orig;
   }, 1500);
-});
-
-btnDownload.addEventListener('click', () => {
-  const text = outputEl.value.endsWith('\n') ? outputEl.value : `${outputEl.value}\n`;
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+}
+async function copyOutput() {
+  if (!state.result) return;
+  try {
+    await navigator.clipboard.writeText(state.result.md);
+    flash(els.copy);
+  } catch {
+    flash(els.copy, 'Copy failed');
+  }
+}
+els.copy.addEventListener('click', copyOutput);
+els.download.addEventListener('click', () => {
+  if (!state.result) return;
+  const md = state.result.md;
   const a = document.createElement('a');
-  a.href = url;
-  a.download = downloadName;
-  document.body.appendChild(a);
+  a.href = URL.createObjectURL(
+    new Blob([md.endsWith('\n') ? md : `${md}\n`], { type: 'text/markdown;charset=utf-8' }),
+  );
+  a.download = `${state.fileStem || 'html-to-md'}.md`;
   a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
-// ---------------------------------------------------------------------------
-// Init
+// Ctrl/⌘+Enter: convert now (skip the debounce) and copy the Markdown.
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    clearTimeout(timer);
+    run();
+    copyOutput();
+  }
+});
 
-syncOptionUI();
-inputEl.value = SAMPLE;
-convert();
+// ── 7. Init ─────────────────────────────────────────────────────────
+renderOptions();
+run();

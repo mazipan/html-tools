@@ -15,116 +15,27 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .so-opts {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 0.6rem 1.25rem;
-      padding: 0.85rem 1rem;
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      background: color-mix(in srgb, #111827 50%, transparent);
-    }
-    .so-opts .switch { font-size: 0.8rem; }
-    .so-opts-foot {
-      grid-column: 1 / -1;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.6rem 1.25rem;
-      padding-top: 0.6rem;
-      border-top: 1px solid #1f2937;
-    }
-    .so-precision { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: #9ca3af; }
-    .so-pills { display: inline-flex; gap: 0.25rem; }
-
-    .so-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 1.25rem;
-    }
-    @media (max-width: 768px) {
-      .so-layout { grid-template-columns: minmax(0, 1fr); }
-    }
-    .so-panel { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-    .so-panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      min-height: 2rem;
-    }
-    .so-label {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #6b7280;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-    .so-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .so-editor {
-      width: 100%;
-      min-height: 300px;
-      resize: vertical;
-      font-size: 0.78rem;
-      line-height: 1.55;
-      word-break: break-all;
-    }
-    .so-editor.dragover { border-color: var(--accent); }
-
-    .so-stats {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0.4rem 1.5rem;
-      padding: 0.75rem 1rem;
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      color: #9ca3af;
-    }
-    .so-stats b { color: #f3f4f6; font-weight: 600; }
-    .so-stat-big { font-size: 1rem; }
-
-    .so-preview {
-      position: relative;
-      height: 240px;
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .so-preview img { width: 100%; height: 100%; object-fit: contain; padding: 1rem; }
-    .so-preview-msg { position: absolute; font-size: 0.75rem; color: #6b7280; }
-
-    .so-diff {
-      max-height: 480px;
-      overflow: auto;
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      background: #0b1120;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.75rem;
-      line-height: 1.55;
-      padding: 0.5rem 0;
-    }
-    .so-diff-line { white-space: pre-wrap; word-break: break-all; padding: 0 0.75rem 0 2rem; text-indent: -1.25rem; color: #9ca3af; }
-    .so-diff-line.del { background: color-mix(in srgb, #ef4444 16%, transparent); color: #fca5a5; }
-    .so-diff-line.add { background: color-mix(in srgb, #22c55e 14%, transparent); color: #86efac; }
-    .so-diff-line.gap { color: #4b5563; font-style: italic; }
-
-    html[data-theme="light"] .so-opts { background: #ffffff; border-color: #e5e7eb; }
-    html[data-theme="light"] .so-opts-foot { border-top-color: #e5e7eb; }
-    html[data-theme="light"] .so-precision { color: #4b5563; }
-    html[data-theme="light"] .so-stats { border-color: #e5e7eb; color: #4b5563; background: #ffffff; }
-    html[data-theme="light"] .so-stats b { color: #111827; }
-    html[data-theme="light"] .so-preview { border-color: #e5e7eb; }
-    html[data-theme="light"] .so-diff { background: #ffffff; border-color: #e5e7eb; }
-    html[data-theme="light"] .so-diff-line { color: #4b5563; }
-    html[data-theme="light"] .so-diff-line.del { color: #b91c1c; }
-    html[data-theme="light"] .so-diff-line.add { color: #15803d; }
-    html[data-theme="light"] .so-diff-line.gap { color: #9ca3af; }
+    /* svg-optimizer — tool-local pieces (tokens only, no light overrides needed) */
+    .so-passes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.6rem 1.25rem; }
+    .so-passes .switch { font-size: 0.8rem; }
+    .so-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; flex: 1; min-height: 0; padding: 0.75rem; }
+    .so-preview { display: flex; flex-direction: column; gap: 0.375rem; min-height: 0; margin: 0; }
+    .so-preview .stage { flex: 1; min-height: 0; padding: 1rem; }
+    .so-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .so-preview figcaption { display: flex; justify-content: space-between; gap: 0.5rem; font: 0.7rem var(--font-mono); color: var(--text-subtle); }
+    .so-preview-msg { font-size: 0.75rem; color: var(--text-subtle); }
+    .so-diff { padding: 0.5rem 0; font-size: 0.75rem; line-height: 1.55; }
+    .so-diff-line { white-space: pre-wrap; word-break: break-all; padding: 0 0.75rem 0 2rem; text-indent: -1.25rem; color: var(--text-muted); }
+    .so-diff-line.del { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+    .so-diff-line.add { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+    .so-diff-line.gap { color: var(--text-subtle); font-style: italic; }
+    .so-snippet { margin: 0.625rem 0 0; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.72rem/1.55 var(--font-mono); white-space: pre; overflow-x: auto; }
+    .editor.so-drop { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 1px; }
+    #out-editor .code-block { padding-left: 0.5rem; }
+    .so-tip-end > .tooltip-text { left: auto; right: -0.5rem; transform: none; }
+    .so-tag { color: var(--accent-h); }
+    .so-comment { color: var(--text-subtle); font-style: italic; }
+    @media (max-width: 480px) { .so-previews { grid-template-columns: minmax(0, 1fr); } }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -154,139 +65,137 @@
       <p class="mt-1.5 text-sm text-gray-500">Paste or drop an SVG and shrink it with SVGO — editor junk, hidden elements and excess path precision removed, with a size report and diff.</p>
     </header>
 
-    <!-- Optimization passes -->
-    <section aria-labelledby="opts-heading" class="mb-4">
-      <h2 id="opts-heading" class="sr-only">Optimization passes</h2>
-      <div class="so-opts">
-        <label class="switch" title="Inkscape / Illustrator / Sketch namespaces, <metadata>, XML declaration, doctype and editor-generated <desc>">
-          <input type="checkbox" data-pass="meta" checked><span>Remove editor metadata</span>
-        </label>
-        <label class="switch"><input type="checkbox" data-pass="comments" checked><span>Remove comments</span></label>
-        <label class="switch" title="Empty <g>, <defs>, <text> and attributes, plus <defs> nobody references">
-          <input type="checkbox" data-pass="empty" checked><span>Remove empty groups &amp; defs</span>
-        </label>
-        <label class="switch" title="display:none, opacity:0, zero-size shapes and other elements that never render">
-          <input type="checkbox" data-pass="hidden" checked><span>Remove hidden elements</span>
-        </label>
-        <label class="switch" title="Unwrap &lt;g&gt; elements that add nothing, moving shared attributes where it is safe">
-          <input type="checkbox" data-pass="collapse" checked><span>Collapse useless groups</span>
-        </label>
-        <label class="switch" title="Rewrite path data and transforms compactly and round numbers to the chosen precision">
-          <input type="checkbox" data-pass="numbers" checked><span>Round &amp; compact path data</span>
-        </label>
-        <label class="switch" title="Drop IDs nothing references and shorten the rest">
-          <input type="checkbox" data-pass="ids" checked><span>Remove unused IDs</span>
-        </label>
-        <label class="switch" title="&lt;rect&gt;, &lt;line&gt;, &lt;polygon&gt;… become &lt;path&gt; when that is shorter">
-          <input type="checkbox" data-pass="shapes" checked><span>Convert basic shapes to paths</span>
-        </label>
-        <label class="switch" title="Minify &lt;style&gt;, shorten colors, drop default values and unknown attributes">
-          <input type="checkbox" data-pass="clean" checked><span>Clean attributes, styles &amp; colors</span>
-        </label>
-        <label class="switch" title="&lt;script&gt; elements, on* event handlers and javascript: links">
-          <input type="checkbox" data-pass="scripts" checked><span>Remove scripts &amp; event handlers</span>
-        </label>
-        <label class="switch" title="&lt;title&gt; gives the graphic an accessible name — keep it for meaningful images">
-          <input type="checkbox" data-pass="title"><span>Remove &lt;title&gt;</span>
-        </label>
-        <label class="switch" title="Drop width / height (keeping viewBox) so the SVG scales to its container">
-          <input type="checkbox" data-pass="dimensions"><span>Remove width / height</span>
-        </label>
-
-        <div class="so-opts-foot">
-          <span class="so-precision" id="precision-wrap">
-            <span id="lbl-precision">Precision</span>
-            <span class="tooltip" tabindex="0"><span class="tooltip-trigger" aria-hidden="true">i</span><span class="tooltip-text" role="tooltip">Decimal places kept in coordinates. 1–2 is usually invisible on icons; use 3+ for large or detailed artwork.</span></span>
-            <span class="so-pills" role="group" aria-labelledby="lbl-precision" id="precision-pills">
-              <button type="button" class="pill pill-sm is-square" data-val="0">0</button>
-              <button type="button" class="pill pill-sm is-square" data-val="1">1</button>
-              <button type="button" class="pill pill-sm is-square" data-val="2">2</button>
-              <button type="button" class="pill pill-sm is-square" data-val="3">3</button>
-              <button type="button" class="pill pill-sm is-square" data-val="4">4</button>
-              <button type="button" class="pill pill-sm is-square" data-val="5">5</button>
-            </span>
-          </span>
-          <label class="switch" title="Run the passes repeatedly until the output stops shrinking">
-            <input type="checkbox" id="opt-multipass" checked><span>Multipass</span>
-          </label>
-          <label class="switch" title="Indent the output instead of minifying it onto one line">
-            <input type="checkbox" id="opt-pretty"><span>Prettify output</span>
-          </label>
+    <div class="toolbar mb-4">
+      <div id="precision-wrap" class="field-group">
+        <span id="lbl-precision" class="field-label">Precision</span>
+        <div class="flex gap-1" role="group" aria-labelledby="lbl-precision" id="precision-pills">
+          <button type="button" class="pill pill-sm is-square" data-val="0">0</button>
+          <button type="button" class="pill pill-sm is-square" data-val="1">1</button>
+          <button type="button" class="pill pill-sm is-square" data-val="2">2</button>
+          <button type="button" class="pill pill-sm is-square" data-val="3">3</button>
+          <button type="button" class="pill pill-sm is-square" data-val="4">4</button>
+          <button type="button" class="pill pill-sm is-square" data-val="5">5</button>
         </div>
+        <span class="tooltip so-tip-end" tabindex="0"><span class="tooltip-trigger" aria-hidden="true">i</span><span class="tooltip-text" role="tooltip">Decimal places kept in coordinates. 1–2 is usually invisible on icons; use 3+ for large or detailed artwork.</span></span>
       </div>
-    </section>
-
-    <p id="loader" class="loader mb-4" role="status" aria-live="polite">
-      <svg class="loader-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <circle cx="8" cy="8" r="3" fill="var(--accent)"/>
-        <circle cx="8" cy="8" r="3" fill="none" stroke="var(--accent)" stroke-width="1.5" class="loader-pulse-ring"/>
-      </svg>
-      <span class="loader-msg">Loading SVGO</span>
-      <span class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-    </p>
-    <div id="error-bar" class="error-bar mb-4 hidden" role="alert"></div>
-
-    <!-- Stats -->
-    <div id="stats" class="so-stats stats mb-4 hidden" aria-live="polite">
-      <span>Original <b id="st-orig">—</b></span>
-      <span>Optimized <b id="st-opt">—</b></span>
-      <span>Saved <b id="st-saved">—</b></span>
-      <span class="so-stat-big"><b id="st-pct" class="delta-good">—</b></span>
-      <span id="st-gzip-wrap" class="hidden">gzip <b id="st-gzip">—</b></span>
+      <label class="switch" title="Run the passes repeatedly until the output stops shrinking"><input type="checkbox" id="opt-multipass" checked><span>Multipass</span></label>
+      <label class="switch" title="Indent the output instead of minifying it onto one line"><input type="checkbox" id="opt-pretty"><span>Prettify output</span></label>
+      <button id="btn-reset" type="button" class="btn btn-secondary btn-sm ml-auto hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
     </div>
 
-    <div class="so-layout">
+    <details id="passes" class="disclosure mb-4">
+      <summary><span class="flex flex-wrap items-center gap-x-2 mr-auto"><svg class="icon" aria-hidden="true"><use href="#lu-sliders-horizontal"/></svg> Optimization passes <span id="passes-count" class="text-gray-500 font-normal whitespace-nowrap"></span></span></summary>
+      <div class="disclosure-content"><div class="disclosure-body">
+        <div class="so-passes">
+          <label class="switch" title="Inkscape / Illustrator / Sketch namespaces, <metadata>, XML declaration, doctype and editor-generated <desc>"><input type="checkbox" data-pass="meta" checked><span>Remove editor metadata</span></label>
+          <label class="switch"><input type="checkbox" data-pass="comments" checked><span>Remove comments</span></label>
+          <label class="switch" title="Empty <g>, <defs>, <text> and attributes, plus <defs> nobody references"><input type="checkbox" data-pass="empty" checked><span>Remove empty groups &amp; defs</span></label>
+          <label class="switch" title="display:none, opacity:0, zero-size shapes and other elements that never render"><input type="checkbox" data-pass="hidden" checked><span>Remove hidden elements</span></label>
+          <label class="switch" title="Unwrap &lt;g&gt; elements that add nothing, moving shared attributes where it is safe"><input type="checkbox" data-pass="collapse" checked><span>Collapse useless groups</span></label>
+          <label class="switch" title="Rewrite path data and transforms compactly and round numbers to the chosen precision"><input type="checkbox" data-pass="numbers" checked><span>Round &amp; compact path data</span></label>
+          <label class="switch" title="Drop IDs nothing references and shorten the rest"><input type="checkbox" data-pass="ids" checked><span>Remove unused IDs</span></label>
+          <label class="switch" title="&lt;rect&gt;, &lt;line&gt;, &lt;polygon&gt;… become &lt;path&gt; when that is shorter"><input type="checkbox" data-pass="shapes" checked><span>Convert basic shapes to paths</span></label>
+          <label class="switch" title="Minify &lt;style&gt;, shorten colors, drop default values and unknown attributes"><input type="checkbox" data-pass="clean" checked><span>Clean attributes, styles &amp; colors</span></label>
+          <label class="switch" title="&lt;script&gt; elements, on* event handlers and javascript: links"><input type="checkbox" data-pass="scripts" checked><span>Remove scripts &amp; event handlers</span></label>
+          <label class="switch" title="&lt;title&gt; gives the graphic an accessible name — keep it for meaningful images"><input type="checkbox" data-pass="title"><span>Remove &lt;title&gt;</span></label>
+          <label class="switch" title="Drop width / height (keeping viewBox) so the SVG scales to its container"><input type="checkbox" data-pass="dimensions"><span>Remove width / height</span></label>
+        </div>
+      </div></div>
+    </details>
+
+    <div class="layout-split" style="--editor-h: 34rem">
+
       <!-- Input -->
-      <section class="so-panel" aria-labelledby="lbl-in">
-        <div class="so-panel-head">
-          <h2 class="so-label" id="lbl-in">Original SVG</h2>
-          <div class="so-actions">
-            <button type="button" id="btn-sample" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
-            <button type="button" id="btn-open" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-folder-open"/></svg> Open .svg</button>
-            <button type="button" id="btn-clear" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+      <section id="in-editor" class="editor">
+        <div class="editor-bar">
+          <label for="input" class="pane-title">Original SVG</label>
+          <div class="pane-actions">
+            <button id="btn-sample" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
+            <button id="btn-open" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-folder-open"/></svg> Open</button>
+            <input id="file-input" type="file" accept=".svg,image/svg+xml" class="sr-only" tabindex="-1">
+            <button id="btn-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear input" title="Clear input"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
           </div>
         </div>
-        <textarea id="input" class="textarea input-mono so-editor" spellcheck="false" autocomplete="off"
-          aria-labelledby="lbl-in" placeholder="Paste SVG markup here, or drop an .svg file onto this box."></textarea>
-        <input type="file" id="file-input" accept=".svg,image/svg+xml" class="hidden">
+        <div class="editor-body">
+          <textarea id="input" class="textarea textarea-code is-wrap" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste SVG markup or drop an .svg file…&#10;&#10;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 24 24&quot;&gt;…&lt;/svg&gt;"></textarea>
+        </div>
+        <div class="editor-foot">
+          <span id="in-meta" class="editor-foot-group" aria-live="polite">Ln 1, Col 1</span>
+          <span id="in-badge" class="badge hidden"></span>
+        </div>
       </section>
 
       <!-- Output -->
-      <section class="so-panel" aria-labelledby="lbl-out">
-        <div class="so-panel-head">
-          <h2 class="so-label" id="lbl-out">Optimized SVG</h2>
-          <div class="so-actions">
-            <button type="button" id="btn-copy" class="btn btn-primary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> <span>Copy</span></button>
-            <button type="button" id="btn-download" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download .svg</button>
+      <section id="out-editor" class="editor">
+        <div class="editor-bar">
+          <div class="editor-bar-start">
+            <h2 class="pane-title">Optimized</h2>
+            <div class="segmented" role="group" aria-label="Output view">
+              <button type="button" class="seg" data-view="code" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#lu-file-code"/></svg> Code</button>
+              <button type="button" class="seg" data-view="preview" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-image"/></svg> Preview</button>
+              <button type="button" class="seg" data-view="diff" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-git-compare"/></svg> Diff</button>
+            </div>
+          </div>
+          <div id="out-actions" class="pane-actions hidden">
+            <button id="btn-copy" type="button" class="btn btn-secondary btn-sm" title="Copy (Ctrl/⌘ Enter)"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+            <button id="btn-download" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> .svg</button>
           </div>
         </div>
-        <textarea id="output" class="textarea input-mono so-editor" spellcheck="false" readonly
-          aria-labelledby="lbl-out" placeholder="Optimized SVG appears here."></textarea>
+
+        <div class="editor-body">
+          <p id="loader" class="loader editor-inset" role="status" aria-live="polite">
+            <svg class="loader-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="3" fill="var(--accent)"/>
+              <circle cx="8" cy="8" r="3" fill="none" stroke="var(--accent)" stroke-width="1.5" class="loader-pulse-ring"/>
+            </svg>
+            <span class="loader-msg">Loading SVGO</span>
+            <span class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          </p>
+
+          <div id="empty" class="empty-state hidden">
+            <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-feather"/></svg>
+            <p class="empty-state-title">Nothing to optimize yet</p>
+            <p class="empty-state-hint">Paste SVG markup on the left, open or drop an .svg file anywhere on the page, or start from a sample. It's optimized as you type; scripts in the SVG never run.</p>
+            <div class="empty-state-actions">
+              <button id="btn-sample-2" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+            </div>
+          </div>
+
+          <div id="error" class="error-bar editor-inset hidden" role="alert">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p id="error-where" class="font-semibold"></p>
+                <p id="error-msg" class="mt-0.5"></p>
+              </div>
+              <button id="btn-goto" type="button" class="btn btn-secondary btn-xs hidden"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input</button>
+            </div>
+            <pre id="error-snippet" class="so-snippet hidden"></pre>
+          </div>
+
+          <div id="warn" class="warn-bar editor-inset hidden" role="status"></div>
+
+          <pre id="output" class="code-block is-wrap hidden" tabindex="0" aria-label="Optimized SVG"></pre>
+
+          <div id="previews" class="so-previews hidden">
+            <figure class="so-preview">
+              <figcaption><span>Original</span><span id="prev-orig-size"></span></figcaption>
+              <div class="stage checker"><img id="prev-orig" alt="Original SVG preview"><span class="so-preview-msg hidden" id="prev-orig-msg">Preview unavailable</span></div>
+            </figure>
+            <figure class="so-preview">
+              <figcaption><span>Optimized</span><span id="prev-opt-size"></span></figcaption>
+              <div class="stage checker"><img id="prev-opt" alt="Optimized SVG preview"><span class="so-preview-msg hidden" id="prev-opt-msg">Preview unavailable</span></div>
+            </figure>
+          </div>
+
+          <div id="diff" class="editor-scroll so-diff hidden" tabindex="0" aria-label="Line diff: removed lines in red, added or rewritten lines in green"></div>
+        </div>
+
+        <div class="editor-foot">
+          <span id="out-meta" class="editor-foot-group stats" aria-live="polite"></span>
+        </div>
       </section>
+
     </div>
-
-    <!-- Previews (rendered via <img> + Blob URL so scripts in the SVG never run) -->
-    <div id="previews" class="so-layout mt-5 hidden">
-      <figure class="so-panel">
-        <figcaption class="so-label">Original preview</figcaption>
-        <div class="so-preview checker"><img id="prev-orig" alt="Original SVG preview"><span class="so-preview-msg hidden" id="prev-orig-msg">Preview unavailable</span></div>
-      </figure>
-      <figure class="so-panel">
-        <figcaption class="so-label">Optimized preview</figcaption>
-        <div class="so-preview checker"><img id="prev-opt" alt="Optimized SVG preview"><span class="so-preview-msg hidden" id="prev-opt-msg">Preview unavailable</span></div>
-      </figure>
-    </div>
-
-    <!-- Diff -->
-    <section id="diff-section" class="mt-5 hidden" aria-labelledby="lbl-diff">
-      <div class="so-panel-head mb-2">
-        <h2 class="so-label" id="lbl-diff">Diff</h2>
-        <label class="switch"><input type="checkbox" id="opt-diff"><span>Show line diff</span></label>
-      </div>
-      <p id="diff-note" class="text-xs text-gray-500 mb-2 hidden">Both sides are pretty-printed so the diff lines up — <span class="delta-bad">red</span> lines were removed, <span class="delta-good">green</span> lines were added or rewritten.</p>
-      <div id="diff" class="so-diff hidden"></div>
-    </section>
-
   </main>
 
   <script type="module" src="svg-optimizer.js"></script>
