@@ -27,13 +27,13 @@ They flip with `data-theme`. Tool-specific CSS must use them instead of hex for 
 
 Which archetype uses which is in `.ai/TOOL_ANATOMY.md`.
 
-**Finish: Flat or Bevel.** The Tweaks panel has a *Finish* switch, stored as `finish` in `htmltools-theme` and applied as `html[data-finish="bevel"]`. Flat is the default. Bevel is one block at the end of `styles.css`:
+**Finish: Bevel.** The whole site uses one "shiny bevel" finish. It is one block at the end of `styles.css` (scoped `html:root` so it beats the light-theme overrides; keep it last):
 - raised controls (buttons, pills, chips, the pressed `.seg`) get a sheen and a top highlight;
 - accent fills (`.btn-primary`, `.pill.on`, `.icon-tile`, a checked `.switch`) are glossy;
 - fields, switch tracks, `.segmented`, drop zones and empty states are pressed in;
 - surfaces (`.editor`, `.panel`, `.toolbar`, `.card`, `.stage`, `.disclosure`) are lit from above.
 
-It is driven by the `--bevel-*` tokens, which have light and dark values. So **tool CSS never sets `box-shadow` or `background-image` on shared controls**: style the shared class and both finishes follow. A new shared component that should look raised or recessed goes into the matching selector list of that block.
+It is driven by the `--bevel-*` tokens, which have light and dark values. So **tool CSS never sets `box-shadow` or `background-image` on shared controls**: style the shared class and the finish follows. A new shared component that should look raised or recessed goes into the matching selector list of that block.
 
 When building a new tool:
 
