@@ -15,36 +15,73 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .diff-added   { background: rgba(63,185,80,.12);  border-left: 3px solid #3fb950; }
-    .diff-removed { background: rgba(248,81,73,.12);  border-left: 3px solid #f85149; }
-    .diff-changed { background: rgba(210,153,34,.12); border-left: 3px solid #d2991e; }
-
-    .badge-added   { background: rgba(63,185,80,.15);  color: #3fb950; }
-    .badge-removed { background: rgba(248,81,73,.15);  color: #f85149; }
-    .badge-changed { background: rgba(210,153,34,.15); color: #d2991e; }
-
-    .val-old { color: #f85149; text-decoration: line-through; opacity: .8; }
-    .val-new { color: #3fb950; }
-    .val-add { color: #3fb950; }
-    .val-rem { color: #f85149; }
-
-    .diff-path { color: #c792ea; font-family: 'SFMono-Regular', Consolas, monospace; font-size: 0.78rem; }
-
-    /* Tree highlight rows */
-    .tree-hl-added   { background: rgba(63,185,80,.15);  border-radius: 3px; }
-    .tree-hl-removed { background: rgba(248,81,73,.15);  border-radius: 3px; }
-    .tree-hl-changed { background: rgba(210,153,34,.15); border-radius: 3px; }
-    .tree-hl-parent  { border-left: 2px solid rgba(255,255,255,.1); margin-left: 1px; }
-
-    mark.sh { background: #92400e; color: #fef3c7; border-radius: 2px; padding: 0 1px; }
-    mark.sh.sh-active { background: #f59e0b; color: #000; border-radius: 2px; padding: 0 1px; }
-    #search-input:-webkit-autofill,
-    #search-input:autofill {
-      -webkit-box-shadow: 0 0 0 1000px #111827 inset;
-      box-shadow: 0 0 0 1000px #111827 inset;
-      -webkit-text-fill-color: #e5e7eb;
-      caret-color: #e5e7eb;
+    /* json-diff — tool-local pieces (tokens only, no light overrides needed) */
+    .jd-added   { --jd-c: var(--success); }
+    .jd-removed { --jd-c: var(--danger); }
+    .jd-changed { --jd-c: var(--warn); }
+    .jd-search {
+      position: absolute; z-index: 3; top: 0.5rem; right: 1rem; width: min(24rem, calc(100% - 1.5rem));
+      display: flex; align-items: center; gap: 0.25rem; padding: 0.3rem 0.3rem 0.3rem 0.625rem;
+      background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
     }
+    .jd-search.hidden { display: none; }
+    .jd-search .input { flex: 1; min-width: 0; padding: 0.3rem 0.6rem; font-size: 0.78rem; }
+    .jd-count { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-subtle); white-space: nowrap; }
+    .jd-count.is-none { color: var(--danger); }
+    mark.jd-hit { background: color-mix(in srgb, var(--warn) 30%, transparent); color: inherit; border-radius: 2px; }
+    mark.jd-hit.is-active { background: var(--warn); color: var(--bg); }
+    .jd-errors { display: flex; flex-direction: column; gap: 0.5rem; }
+    .jd-snippet { margin: 0.625rem 0 0; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.72rem/1.55 var(--font-mono); white-space: pre; overflow-x: auto; }
+    .jd-warn { display: flex; flex-direction: column; gap: 0.25rem; }
+    .jd-same .empty-state-icon { color: var(--success); }
+    .editor.jd-drop { border-color: var(--accent); outline: 3px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+    /* Change list */
+    .jd-list { padding: 0; }
+    .jd-summary { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; padding: 0.5rem 0.75rem; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .jd-summary > .pill { gap: 0.375rem; }
+    .jd-summary > .pill:not(.on) { opacity: 0.7; }
+    .jd-n { font-weight: 700; }
+    .jd-dot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--jd-c); }
+    .jd-rows { display: flex; flex-direction: column; gap: 2px; padding: 0.5rem; }
+    .jd-row {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; width: 100%; padding: 0.375rem 0.625rem;
+      border: 0; border-left: 3px solid var(--jd-c); border-radius: var(--radius-sm); text-align: left; cursor: pointer;
+      background: color-mix(in srgb, var(--jd-c) 9%, transparent); color: var(--text); font: 0.78rem/1.5 var(--font-mono);
+    }
+    .jd-row:hover { background: color-mix(in srgb, var(--jd-c) 16%, transparent); }
+    .jd-row:focus-visible { outline: 2px solid var(--accent-h); outline-offset: 1px; }
+    .jd-sym { width: 1ch; font-weight: 700; color: var(--jd-c); }
+    .jd-path { color: var(--text-strong); min-width: 0; overflow-wrap: anywhere; }
+    .jd-kind { color: var(--text-subtle); font-size: 0.7rem; }
+    .jd-vals { margin-left: auto; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+    .jd-old { color: var(--danger); text-decoration: line-through; opacity: 0.85; }
+    .jd-new { color: var(--success); }
+    .jd-arrow { color: var(--text-subtle); margin: 0 0.375rem; }
+    .jd-more { display: flex; justify-content: center; gap: 0.375rem; padding: 0.25rem 0 0.5rem; }
+    /* Side-by-side trees */
+    .jd-trees { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
+    .jd-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .jd-side + .jd-side { border-left: 1px solid var(--border); }
+    .jd-side-title { padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--border); font: 600 0.65rem/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
+    .jd-side > .editor-scroll { flex: 1; min-height: 0; }
+    @media (max-width: 767px) {
+      .jd-trees { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .jd-side + .jd-side { border-left: 0; border-top: 1px solid var(--border); }
+    }
+    .jd-tree .tree-row { padding: 0 0.375rem 0 2px; }
+    .jd-tree .toggle-btn { width: 16px; height: 16px; font-size: 0.75rem; top: 2px; }
+    .jd-chev { transition: transform 0.12s; }
+    .tree-row.is-open > .toggle-btn .jd-chev { transform: rotate(90deg); }
+    .jd-index { color: var(--text-subtle); }
+    .jd-tree .tree-row.jd-hl-added   { background: color-mix(in srgb, var(--success) 16%, transparent); }
+    .jd-tree .tree-row.jd-hl-removed { background: color-mix(in srgb, var(--danger) 16%, transparent); }
+    .jd-tree .tree-row.jd-hl-changed { background: color-mix(in srgb, var(--warn) 16%, transparent); }
+    .jd-tree .tree-row.jd-hl-parent  { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--warn) 55%, transparent); }
+    .jd-tree .tree-row.jd-flash { outline: 2px solid var(--warn); outline-offset: -1px; }
+    .jd-legend { display: inline-flex; align-items: center; gap: 0.375rem; }
+    .jd-sw { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 2px; background: color-mix(in srgb, var(--jd-c) 35%, transparent); border-left: 2px solid var(--jd-c); }
+    .jd-sw-parent { background: transparent; border-left: 2px solid color-mix(in srgb, var(--warn) 55%, transparent); }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -72,105 +109,137 @@
 
     <header class="mb-7">
       <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-git-compare"/></svg></span>JSON Diff</h1>
-      <p class="mt-1.5 text-sm text-gray-500">Paste two JSON objects then compare and inspect differences.</p>
+      <p class="mt-1.5 text-sm text-gray-500">Paste two JSON documents to see what was added, removed or changed — as a list of paths or side by side as trees.</p>
     </header>
 
-    <!-- Inputs -->
-    <div class="grid grid-cols-2 gap-4 mb-4 max-md:grid-cols-1">
-      <div>
-        <div class="flex items-center justify-between mb-2">
-          <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Original</label>
-          <span id="err-left" class="text-xs text-red-400"></span>
-        </div>
-        <textarea id="left" placeholder="Paste original JSON here..." spellcheck="false"
-                  class="w-full h-64 rounded-lg border border-gray-700 bg-gray-900 text-gray-200
-                         font-mono text-[0.8rem] leading-relaxed p-4 resize-y outline-none
-                         focus:border-blue-400 transition-colors"></textarea>
-      </div>
-      <div>
-        <div class="flex items-center justify-between mb-2">
-          <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Modified</label>
-          <span id="err-right" class="text-xs text-red-400"></span>
-        </div>
-        <textarea id="right" placeholder="Paste modified JSON here..." spellcheck="false"
-                  class="w-full h-64 rounded-lg border border-gray-700 bg-gray-900 text-gray-200
-                         font-mono text-[0.8rem] leading-relaxed p-4 resize-y outline-none
-                         focus:border-blue-400 transition-colors"></textarea>
-      </div>
+    <div class="toolbar mb-4">
+      <span class="inline-flex items-center gap-1.5">
+        <label class="switch"><input id="opt-fix" type="checkbox" checked><span>Auto-fix</span></label>
+        <span class="tooltip" tabindex="0"><span class="tooltip-trigger" aria-hidden="true">i</span><span class="tooltip-text" role="tooltip">Accepts JavaScript-style input — comments, trailing commas, single quotes and unquoted keys — and repairs it before comparing. A note lists what was fixed.</span></span>
+      </span>
+      <span class="text-xs text-gray-500">Key order and whitespace are ignored; arrays are compared by index.</span>
+      <button id="btn-swap" type="button" class="btn btn-secondary btn-sm ml-auto"><svg class="icon" aria-hidden="true"><use href="#lu-arrow-left-right"/></svg> Swap sides</button>
     </div>
 
-    <!-- Actions -->
-    <div class="flex flex-col gap-3 mb-6">
-      <label class="flex items-center gap-2 cursor-pointer select-none text-sm text-gray-400 hover:text-gray-200 transition-colors w-fit">
-        <input type="checkbox" id="show-tree"
-               class="w-4 h-4 rounded border-gray-600 bg-gray-800 accent-blue-400 cursor-pointer">
-        Reformat &amp; show tree
-      </label>
-      <div class="flex items-center gap-2">
-        <button onclick="runCompare()" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#lu-git-compare"/></svg> Compare</button>
-        <button onclick="runReset()" class="btn btn-danger"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
-        <button onclick="openSearch()" title="Search results (Ctrl+F / ⌘F)" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg> Search</button>
-      </div>
+    <div class="layout-split mb-6" style="--editor-h: 20rem">
+      <section id="left-editor" class="editor">
+        <div class="editor-bar">
+          <label for="left" class="pane-title">Original</label>
+          <div class="pane-actions">
+            <button id="btn-sample" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
+            <button id="left-format" type="button" class="btn btn-secondary btn-sm hidden" title="Re-indent this input"><svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg> Format</button>
+            <button id="left-open" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-folder-open"/></svg> Open</button>
+            <input id="left-file" type="file" accept=".json,.jsonc,.json5,.geojson,.har,.webmanifest,application/json,application/geo+json,text/json,text/plain" class="sr-only" tabindex="-1">
+            <button id="left-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear original" title="Clear original"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <textarea id="left" class="textarea textarea-code" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste the original JSON or drop a file…"></textarea>
+        </div>
+        <div class="editor-foot">
+          <span id="left-meta" class="editor-foot-group" aria-live="polite">Ln 1, Col 1</span>
+          <span id="left-badge" class="badge hidden"></span>
+        </div>
+      </section>
 
-      <!-- Search bar -->
-      <div id="search-bar" style="display:none"
-           class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-gray-700 bg-gray-900/70 w-full max-w-lg">
-        <input id="search-input" type="text" placeholder="Search in results…" spellcheck="false" autocomplete="off"
-               oninput="runSearch()"
-               onkeydown="onSearchKey(event)"
-               class="flex-1 bg-transparent text-gray-200 font-mono text-[0.78rem] outline-none placeholder-gray-600 min-w-0">
-        <span id="search-count" class="text-[0.7rem] text-gray-500 whitespace-nowrap select-none"></span>
-        <button onclick="navigateSearch(-1)" title="Previous (Shift+Enter)" class="btn-icon btn-icon-sm ghost"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up"/></svg></button>
-        <button onclick="navigateSearch(1)" title="Next (Enter)" class="btn-icon btn-icon-sm ghost"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-down"/></svg></button>
-        <button onclick="closeSearch()" title="Close (Esc)" class="btn-icon btn-icon-sm danger"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
-      </div>
+      <section id="right-editor" class="editor">
+        <div class="editor-bar">
+          <label for="right" class="pane-title">Modified</label>
+          <div class="pane-actions">
+            <button id="right-format" type="button" class="btn btn-secondary btn-sm hidden" title="Re-indent this input"><svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg> Format</button>
+            <button id="right-open" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-folder-open"/></svg> Open</button>
+            <input id="right-file" type="file" accept=".json,.jsonc,.json5,.geojson,.har,.webmanifest,application/json,application/geo+json,text/json,text/plain" class="sr-only" tabindex="-1">
+            <button id="right-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear modified" title="Clear modified"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <textarea id="right" class="textarea textarea-code" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste the modified JSON or drop a file…"></textarea>
+        </div>
+        <div class="editor-foot">
+          <span id="right-meta" class="editor-foot-group" aria-live="polite">Ln 1, Col 1</span>
+          <span id="right-badge" class="badge hidden"></span>
+        </div>
+      </section>
     </div>
 
-    <!-- Diff result -->
-    <div id="diff-section" style="display:none" class="mb-6"></div>
-
-    <!-- Tree section -->
-    <div id="tree-section" style="display:none">
-      <div class="flex items-center gap-4 flex-wrap mb-3">
-        <span class="text-xs text-gray-500 font-medium uppercase tracking-wide">Legend</span>
-        <span class="flex items-center gap-1.5 text-xs text-gray-400">
-          <span class="inline-block w-3 h-3 rounded-sm" style="background:rgba(63,185,80,.4); border-left: 3px solid #3fb950"></span>
-          Added
-        </span>
-        <span class="flex items-center gap-1.5 text-xs text-gray-400">
-          <span class="inline-block w-3 h-3 rounded-sm" style="background:rgba(248,81,73,.4); border-left: 3px solid #f85149"></span>
-          Removed
-        </span>
-        <span class="flex items-center gap-1.5 text-xs text-gray-400">
-          <span class="inline-block w-3 h-3 rounded-sm" style="background:rgba(210,153,34,.4); border-left: 3px solid #d2991e"></span>
-          Changed
-        </span>
-        <span class="flex items-center gap-1.5 text-xs text-gray-400">
-          <span class="inline-block w-3 h-3 rounded-sm border-l-2 border-white/10 bg-transparent"></span>
-          Has changes inside
-        </span>
-        <label class="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-200 cursor-pointer select-none ml-auto">
-          <input type="checkbox" id="lock-scroll" checked
-                 class="w-3.5 h-3.5 accent-blue-400 cursor-pointer">
-          Lock scroll
-        </label>
-      </div>
-      <div class="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-        <div>
-          <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-2">Original — Tree</label>
-          <div id="left-tree"
-               class="w-full h-96 rounded-lg border border-gray-700 bg-gray-900
-                      font-mono text-[0.8rem] leading-relaxed p-4 overflow-auto resize-y"></div>
+    <section id="out-editor" class="editor">
+      <div class="editor-bar">
+        <div class="editor-bar-start">
+          <h2 class="pane-title">Differences</h2>
+          <div class="segmented" role="group" aria-label="Differences view">
+            <button type="button" class="seg" data-view="list" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#lu-list"/></svg> List</button>
+            <button type="button" class="seg" data-view="tree" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-list-tree"/></svg> Trees</button>
+          </div>
         </div>
-        <div>
-          <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide block mb-2">Modified — Tree</label>
-          <div id="right-tree"
-               class="w-full h-96 rounded-lg border border-gray-700 bg-gray-900
-                      font-mono text-[0.8rem] leading-relaxed p-4 overflow-auto resize-y"></div>
+        <div id="out-actions" class="pane-actions hidden">
+          <label id="lock-wrap" class="switch"><input id="opt-lock" type="checkbox" checked><span>Lock scroll</span></label>
+          <button id="btn-expand" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Expand all" title="Expand all"><svg class="icon" aria-hidden="true"><use href="#lu-chevrons-up-down"/></svg></button>
+          <button id="btn-collapse" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Collapse all" title="Collapse all"><svg class="icon" aria-hidden="true"><use href="#lu-chevrons-down-up"/></svg></button>
+          <button id="btn-search" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Search differences" title="Search (Ctrl/⌘ F)"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></button>
+          <button id="btn-copy" type="button" class="btn btn-secondary btn-sm" title="Copy the change list as text"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
         </div>
       </div>
-    </div>
 
+      <div class="editor-body" style="--editor-h: 26rem">
+        <div id="search-bar" class="jd-search hidden">
+          <svg class="icon text-gray-500" aria-hidden="true"><use href="#icon-search"/></svg>
+          <input id="search-input" type="text" class="input input-mono" placeholder="Search paths and values" spellcheck="false" autocomplete="off" aria-label="Search paths and values">
+          <span id="search-count" class="jd-count" aria-live="polite"></span>
+          <button id="search-prev" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Previous match" title="Previous (Shift+Enter)"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up"/></svg></button>
+          <button id="search-next" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Next match" title="Next (Enter)"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-down"/></svg></button>
+          <button id="search-close" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Close search" title="Close (Esc)"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+        </div>
+
+        <div id="empty" class="empty-state">
+          <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-git-compare"/></svg>
+          <p id="empty-title" class="empty-state-title">Nothing to compare yet</p>
+          <p id="empty-hint" class="empty-state-hint">Paste the original JSON on the left and the modified version on the right, open or drop files, or start from a sample. The diff updates as you type and never leaves your browser.</p>
+          <div class="empty-state-actions">
+            <button id="btn-sample-2" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+          </div>
+        </div>
+
+        <div id="same" class="empty-state jd-same hidden" role="status">
+          <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-circle-check"/></svg>
+          <p class="empty-state-title">No differences</p>
+          <p class="empty-state-hint">Both documents hold the same data. Whitespace, formatting and key order don't count as changes.</p>
+        </div>
+
+        <div id="errors" class="jd-errors editor-inset hidden"></div>
+        <div id="warn" class="warn-bar editor-inset jd-warn hidden" role="status"></div>
+
+        <div id="list" class="editor-scroll jd-list hidden" tabindex="-1">
+          <div class="jd-summary" role="group" aria-label="Show change types">
+            <button type="button" class="pill pill-sm jd-added" data-filter="added" aria-pressed="true"><span class="jd-dot" aria-hidden="true"></span> Added <span class="jd-n" data-count="added">0</span></button>
+            <button type="button" class="pill pill-sm jd-removed" data-filter="removed" aria-pressed="true"><span class="jd-dot" aria-hidden="true"></span> Removed <span class="jd-n" data-count="removed">0</span></button>
+            <button type="button" class="pill pill-sm jd-changed" data-filter="changed" aria-pressed="true"><span class="jd-dot" aria-hidden="true"></span> Changed <span class="jd-n" data-count="changed">0</span></button>
+          </div>
+          <div id="rows" class="jd-rows"></div>
+        </div>
+
+        <div id="trees" class="jd-trees hidden">
+          <div class="jd-side">
+            <div class="jd-side-title" id="left-tree-title">Original</div>
+            <div id="left-tree" class="editor-scroll tree-root jd-tree" role="tree" aria-labelledby="left-tree-title" tabindex="0"></div>
+          </div>
+          <div class="jd-side">
+            <div class="jd-side-title" id="right-tree-title">Modified</div>
+            <div id="right-tree" class="editor-scroll tree-root jd-tree" role="tree" aria-labelledby="right-tree-title" tabindex="0"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-foot">
+        <span id="foot-hint" class="editor-foot-group min-w-0"></span>
+        <span id="foot-legend" class="editor-foot-group hidden" aria-label="Legend">
+          <span class="jd-legend jd-added"><span class="jd-sw" aria-hidden="true"></span>Added</span>
+          <span class="jd-legend jd-removed"><span class="jd-sw" aria-hidden="true"></span>Removed</span>
+          <span class="jd-legend jd-changed"><span class="jd-sw" aria-hidden="true"></span>Changed</span>
+          <span class="jd-legend"><span class="jd-sw jd-sw-parent" aria-hidden="true"></span>Has changes inside</span>
+        </span>
+        <span id="out-meta" class="editor-foot-group stats"></span>
+      </div>
+    </section>
   </main>
 
   <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
@@ -184,8 +253,8 @@
         <ol class="text-gray-400 leading-relaxed space-y-2 list-decimal list-inside">
           <li>Paste the original JSON in the left panel.</li>
           <li>Paste the updated version in the right panel.</li>
-          <li>Review the inline diff; toggle <strong class="text-gray-300">show unchanged</strong> if you want surrounding context.</li>
-          <li>Use the badges in the header to jump between change types.</li>
+          <li>Review the list of changes; the <strong class="text-gray-300">Added</strong> / <strong class="text-gray-300">Removed</strong> / <strong class="text-gray-300">Changed</strong> pills filter it.</li>
+          <li>Click a change, or switch to <strong class="text-gray-300">Trees</strong>, to see it highlighted in both documents side by side.</li>
         </ol>
       </div>
       <div>
@@ -378,525 +447,976 @@
   <script src="json-utils.js"></script>
   <include src="_partials/footer-script.html"></include>
   <script>
-    const leftEl      = document.getElementById('left');
-    const rightEl     = document.getElementById('right');
-    const errLeft     = document.getElementById('err-left');
-    const errRight    = document.getElementById('err-right');
-    const treeSection = document.getElementById('tree-section');
-    const diffSection = document.getElementById('diff-section');
-    const leftTreeEl  = document.getElementById('left-tree');
-    const rightTreeEl = document.getElementById('right-tree');
-    const showTreeCb  = document.getElementById('show-tree');
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
 
-    let lastChanges  = null;
-    let isSyncing    = false;
+    // ── 1. Constants & defaults ─────────────────────────────────
+    const PREFS_KEY = 'json-diff:prefs';
+    const DEFAULTS = { fix: true, view: 'list', lock: true };
+    const SIDES = ['left', 'right'];
+    const SIDE_NAME = { left: 'Original', right: 'Modified' };
+    const EXPAND_ALL_UNDER = 2500;   // nodes per tree; bigger trees open only the changed branches
+    const CHUNK = 500;               // tree children / list rows rendered per "Show more" step
+    const MAX_MATCHES = 5000;
+    // Where the engine supports JSON.rawJSON, integers beyond 2^53 keep every digit
+    // (so two IDs that differ only past 2^53 still show up as changed).
+    const HAS_RAW = typeof JSON.rawJSON === 'function' && typeof JSON.isRawJSON === 'function';
+    const isRaw = (v) => HAS_RAW && v !== null && typeof v === 'object' && JSON.isRawJSON(v);
+    const keepBigInts = (_k, v, ctx) =>
+      typeof v === 'number' && !Number.isSafeInteger(v) && ctx && /^-?\d+$/.test(ctx.source) ? JSON.rawJSON(ctx.source) : v;
+    const SAMPLE_LEFT = `{
+  "name": "html-tools",
+  "version": "1.4.0",
+  "private": true,
+  "tags": ["json", "diff"],
+  "server": { "port": 8080, "debug": true, "host": "localhost" },
+  "users": [
+    { "id": 1, "name": "Ada", "roles": ["admin"] },
+    { "id": 2, "name": "Linus", "roles": ["dev"] }
+  ],
+  "deprecatedFlag": false
+}`;
+    const SAMPLE_RIGHT = `{
+  "name": "html-tools",
+  "version": "1.5.0",
+  "private": true,
+  "tags": ["json", "diff", "compare"],
+  "server": { "port": 8443, "host": "localhost", "tls": { "enabled": true } },
+  "users": [
+    { "id": 1, "name": "Ada", "roles": ["admin", "owner"] },
+    { "id": 2, "name": "Linus Torvalds", "roles": ["dev"] }
+  ]
+}`;
 
-    function setupScrollSync() {
-      function sync(source, target) {
-        source.addEventListener('scroll', () => {
-          if (!document.getElementById('lock-scroll').checked || isSyncing) return;
-          isSyncing = true;
-          target.scrollTop  = source.scrollTop;
-          target.scrollLeft = source.scrollLeft;
-          requestAnimationFrame(() => { isSyncing = false; });
-        });
+    // ── 2. State ────────────────────────────────────────────────
+    const state = {
+      ...DEFAULTS,
+      ...loadPrefs(),
+      parsed: { left: null, right: null },   // { value, fixes, issues } or { error } per side
+      changes: null,                         // diff of the last good pair
+      filter: { added: true, removed: true, changed: true },
+      shown: 0,                              // list rows rendered
+      trees: null,                           // { left, right } tree instances, built on demand
+      search: { open: false, query: '', matches: [], current: -1 },
+    };
+
+    // ── 3. Elements ─────────────────────────────────────────────
+    const els = {
+      fix: $('opt-fix'), lock: $('opt-lock'), lockWrap: $('lock-wrap'),
+      outActions: $('out-actions'), expand: $('btn-expand'), collapse: $('btn-collapse'), copy: $('btn-copy'),
+      empty: $('empty'), emptyTitle: $('empty-title'), emptyHint: $('empty-hint'), same: $('same'),
+      errors: $('errors'), warn: $('warn'), list: $('list'), rows: $('rows'), trees: $('trees'),
+      leftTree: $('left-tree'), rightTree: $('right-tree'),
+      footHint: $('foot-hint'), legend: $('foot-legend'), outMeta: $('out-meta'),
+      searchBar: $('search-bar'), searchInput: $('search-input'), searchCount: $('search-count'),
+    };
+    const side = {};
+    for (const s of SIDES) {
+      side[s] = {
+        input: $(s), file: $(`${s}-file`), editor: $(`${s}-editor`), meta: $(`${s}-meta`),
+        badge: $(`${s}-badge`), clear: $(`${s}-clear`), format: $(`${s}-format`),
+      };
+    }
+
+    // ── 4. Pure logic ───────────────────────────────────────────
+    function loadPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        return p && typeof p === 'object' ? p : {};
+      } catch { return {}; }
+    }
+    function savePrefs() {
+      const { fix, view, lock } = state;
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify({ fix, view, lock })); } catch {}
+    }
+
+    // Strict parse first; with auto-fix on, retry on the repaired text and
+    // report the original error (its position refers to what the user typed).
+    function parse(raw, fix) {
+      const reviver = HAS_RAW ? keepBigInts : undefined;
+      try {
+        return { value: JSON.parse(raw, reviver), text: raw, fixed: false, fixes: [] };
+      } catch (err) {
+        if (!fix) throw err;
+        const fixes = new Set();
+        const text = sanitizeJson(raw, fixes);
+        try { return { value: JSON.parse(text, reviver), text, fixed: true, fixes: [...fixes] }; } catch { throw err; }
       }
-      sync(leftTreeEl, rightTreeEl);
-      sync(rightTreeEl, leftTreeEl);
-    }
-    setupScrollSync();
-
-    // ── Helpers ───────────────────────────────────────────────────
-    function escHtml(s) {
-      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     }
 
-    function clearErrors() {
-      errLeft.textContent  = '';
-      errRight.textContent = '';
-      leftEl.classList.remove('border-red-500');
-      rightEl.classList.remove('border-red-500');
+    // Paths are JSONPath-style ($.users[0].name, $["odd key"]); the diff and
+    // both trees build them the same way, so they double as lookup keys.
+    const IDENT = /^[A-Za-z_$][\w$]*$/;
+    function childPath(parent, key) {
+      if (typeof key === 'number') return `${parent}[${key}]`;
+      return IDENT.test(key) ? `${parent}.${key}` : `${parent}[${JSON.stringify(key)}]`;
     }
 
-    function parseBoth() {
-      clearErrors();
-      let left, right, ok = true;
-      try { ({ value: left } = tolerantParse(leftEl.value.trim())); }
-      catch(e) { errLeft.textContent = e.message; leftEl.classList.add('border-red-500'); ok = false; }
-      try { ({ value: right } = tolerantParse(rightEl.value.trim())); }
-      catch(e) { errRight.textContent = e.message; rightEl.classList.add('border-red-500'); ok = false; }
-      return ok ? { left, right } : null;
+    function kindOf(v) {
+      if (v === null) return 'null';
+      if (isRaw(v)) return 'number';
+      if (Array.isArray(v)) return 'array';
+      return typeof v;
     }
+    const leafKey = (v) => (isRaw(v) ? v.rawJSON : typeof v === 'number' ? String(v) : v);
 
-    // ── Actions ───────────────────────────────────────────────────
-    function runCompare() {
-      const data = parseBoth();
-      if (!data) return;
-
-      lastChanges = computeDiff(data.left, data.right);
-
-      const added   = lastChanges.filter(c => c.type === 'added').length;
-      const removed = lastChanges.filter(c => c.type === 'removed').length;
-      const changed = lastChanges.filter(c => c.type === 'changed').length;
-
-      diffSection.style.display = '';
-      diffSection.innerHTML = renderSummary(added, removed, changed) + renderChanges(lastChanges);
-
-      if (showTreeCb.checked) {
-        refreshTrees(data);
-      } else {
-        treeSection.style.display = 'none';
+    // Structural diff. Objects by key (own keys only), arrays by index.
+    function computeDiff(a, b, path = '$', out = []) {
+      const ka = kindOf(a), kb = kindOf(b);
+      if (ka !== kb || (ka !== 'object' && ka !== 'array')) {
+        if (ka !== kb || leafKey(a) !== leafKey(b)) out.push({ type: 'changed', path, oldVal: a, newVal: b });
+        return out;
       }
-    }
-
-    function refreshTrees(data) {
-      // Reformat textareas
-      leftEl.value  = JSON.stringify(data.left,  null, 2);
-      rightEl.value = JSON.stringify(data.right, null, 2);
-
-      // Build per-side highlight maps from last diff
-      const leftHL  = new Map();
-      const rightHL = new Map();
-      if (lastChanges) {
-        for (const c of lastChanges) {
-          if (c.type === 'removed' || c.type === 'changed') leftHL.set(c.path, c.type);
-          if (c.type === 'added'   || c.type === 'changed') rightHL.set(c.path, c.type);
-        }
-      }
-
-      treeSection.style.display = '';
-      renderTreeInto(leftTreeEl,  data.left,  leftHL);
-      renderTreeInto(rightTreeEl, data.right, rightHL);
-      leftTreeEl.scrollTop  = 0;
-      rightTreeEl.scrollTop = 0;
-    }
-
-    function runReset() {
-      leftEl.value  = '';
-      rightEl.value = '';
-      clearErrors();
-      lastChanges = null;
-      showTreeCb.checked        = false;
-      treeSection.style.display = 'none';
-      diffSection.style.display = 'none';
-      diffSection.innerHTML     = '';
-      leftTreeEl.innerHTML      = '';
-      rightTreeEl.innerHTML     = '';
-      closeSearch();
-      leftEl.focus();
-    }
-
-    // ── Tree renderer ─────────────────────────────────────────────
-    function renderTreeInto(container, value, highlights) {
-      container.innerHTML = '';
-      const root = document.createElement('div');
-      root.className = 'tree-root';
-      const counter = { n: 1 };
-      root.appendChild(buildTree(value, null, true, false, '', highlights, counter));
-      container.appendChild(root);
-    }
-
-    function childPath(parentPath, key, isArrayItem) {
-      if (key === null) return parentPath;
-      if (isArrayItem)  return parentPath ? `${parentPath}[${key}]` : `[${key}]`;
-      return parentPath ? `${parentPath}.${key}` : String(key);
-    }
-
-    function hasDescendant(path, highlights) {
-      if (!highlights.size) return false;
-      const prefix = path ? path + '.' : '';
-      const prefixArr = path ? path + '[' : '[';
-      for (const [p] of highlights) {
-        if (p.startsWith(prefix) || p.startsWith(prefixArr)) return true;
-      }
-      return false;
-    }
-
-    function buildTree(value, key, isLast, isArrayItem, parentPath, highlights, counter) {
-      const curPath = childPath(parentPath, key, isArrayItem);
-      const hlType  = highlights?.get(curPath);
-      const hasDesc = !hlType && highlights?.size && hasDescendant(curPath, highlights);
-
-      const node = document.createElement('div');
-      node.className = 'tree-node';
-
-      if (value === null || typeof value !== 'object') {
-        const row = document.createElement('div');
-        row.className = 'tree-row' + (hlType ? ` tree-hl-${hlType}` : '');
-        row.dataset.path = curPath;
-        row.innerHTML =
-          `<span class="line-num">${counter.n++}</span>` +
-          '<span class="toggle-btn leaf">▶</span>' +
-          (key !== null && !isArrayItem ? `<span class="json-key">"${escHtml(String(key))}"</span><span class="json-punct">: </span>` : '') +
-          primitiveHtml(value) +
-          (isLast ? '' : '<span class="tree-comma">,</span>');
-        node.appendChild(row);
-        return node;
-      }
-
-      const isArray = Array.isArray(value);
-      const keys    = isArray ? value.map((_, i) => i) : Object.keys(value);
-      const openB   = isArray ? '[' : '{';
-      const closeB  = isArray ? ']' : '}';
-      const preview = `${keys.length} ${isArray ? 'item' : 'key'}${keys.length !== 1 ? 's' : ''}`;
-
-      const headerRow = document.createElement('div');
-      headerRow.className = 'tree-row' + (hlType ? ` tree-hl-${hlType}` : hasDesc ? ' tree-hl-parent' : '');
-      headerRow.dataset.path = curPath;
-      headerRow.style.cursor = 'pointer';
-
-      const toggleBtn = document.createElement('span');
-      toggleBtn.className = 'toggle-btn';
-      toggleBtn.textContent = '▼';
-
-      const keyHtml = key !== null && !isArrayItem
-        ? `<span class="json-key">"${escHtml(String(key))}"</span><span class="json-punct">: </span>`
-        : '';
-
-      headerRow.innerHTML =
-        `<span class="line-num">${counter.n++}</span>` +
-        keyHtml +
-        `<span class="json-punct">${openB}</span>` +
-        `<span class="collapsed-preview" style="display:none"> ${preview} </span>`;
-      headerRow.insertBefore(toggleBtn, headerRow.children[1]);
-      node.appendChild(headerRow);
-
-      const childrenEl = document.createElement('div');
-      childrenEl.className = 'tree-children';
-      keys.forEach((k, i) => {
-        childrenEl.appendChild(
-          buildTree(value[k], k, i === keys.length - 1, isArray, curPath, highlights, counter)
-        );
-      });
-      node.appendChild(childrenEl);
-
-      const footerRow = document.createElement('div');
-      footerRow.className = 'tree-row';
-      footerRow.innerHTML =
-        `<span class="line-num">${counter.n++}</span>` +
-        '<span class="toggle-btn leaf">▶</span>' +
-        `<span class="json-punct">${closeB}</span>` +
-        (isLast ? '' : '<span class="tree-comma">,</span>');
-      node.appendChild(footerRow);
-
-      const collapsedPreview = headerRow.querySelector('.collapsed-preview');
-      let collapsed = false;
-      toggleBtn.addEventListener('click', e => {
-        e.stopPropagation();
-        collapsed = !collapsed;
-        toggleBtn.textContent          = collapsed ? '▶' : '▼';
-        childrenEl.style.display       = collapsed ? 'none' : '';
-        footerRow.style.display        = collapsed ? 'none' : '';
-        collapsedPreview.style.display = collapsed ? 'inline' : 'none';
-        if (collapsed) collapsedPreview.textContent = ` ${preview} ${closeB}${isLast ? '' : ','}`;
-      });
-      headerRow.addEventListener('click', () => toggleBtn.click());
-
-      return node;
-    }
-
-    function primitiveHtml(v) {
-      if (v === null)             return `<span class="json-null">null</span>`;
-      if (typeof v === 'boolean') return `<span class="json-bool">${v}</span>`;
-      if (typeof v === 'number')  return `<span class="json-number">${v}</span>`;
-      return `<span class="json-string">"${escHtml(v)}"</span>`;
-    }
-
-    // ── Diff algorithm ─────────────────────────────────────────────
-    function computeDiff(a, b, path = '') {
-      if (a === b) return [];
-      const typeA = Array.isArray(a) ? 'array' : (a === null ? 'null' : typeof a);
-      const typeB = Array.isArray(b) ? 'array' : (b === null ? 'null' : typeof b);
-
-      if (typeA !== typeB || (typeA !== 'object' && typeA !== 'array')) {
-        return [{ type: 'changed', path, oldVal: a, newVal: b }];
-      }
-
-      const changes = [];
-      if (typeA === 'array') {
+      if (ka === 'array') {
         const len = Math.max(a.length, b.length);
         for (let i = 0; i < len; i++) {
-          const p = `${path}[${i}]`;
-          if (i >= a.length)      changes.push({ type: 'added',   path: p, newVal: b[i] });
-          else if (i >= b.length) changes.push({ type: 'removed', path: p, oldVal: a[i] });
-          else                    changes.push(...computeDiff(a[i], b[i], p));
+          const p = childPath(path, i);
+          if (i >= a.length) out.push({ type: 'added', path: p, newVal: b[i] });
+          else if (i >= b.length) out.push({ type: 'removed', path: p, oldVal: a[i] });
+          else computeDiff(a[i], b[i], p, out);
         }
       } else {
         for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-          const p = path ? `${path}.${key}` : key;
-          if (!(key in a))      changes.push({ type: 'added',   path: p, newVal: b[key] });
-          else if (!(key in b)) changes.push({ type: 'removed', path: p, oldVal: a[key] });
-          else                  changes.push(...computeDiff(a[key], b[key], p));
+          const p = childPath(path, key);
+          if (!Object.hasOwn(a, key)) out.push({ type: 'added', path: p, newVal: b[key] });
+          else if (!Object.hasOwn(b, key)) out.push({ type: 'removed', path: p, oldVal: a[key] });
+          else computeDiff(a[key], b[key], p, out);
         }
       }
-      return changes;
+      return out;
     }
 
-    // ── Diff rendering ─────────────────────────────────────────────
-    function shortVal(v) {
-      if (v === null)            return 'null';
-      if (typeof v !== 'object') return JSON.stringify(v);
-      const s = JSON.stringify(v);
-      return s.length > 60 ? s.slice(0, 57) + '…' : s;
+    const toJson = (v) => (v === undefined ? '' : JSON.stringify(v));
+    function shortVal(v, max = 80) {
+      const s = toJson(v);
+      return s.length > max ? `${s.slice(0, max - 1)}…` : s;
     }
+    function changeLine(c) {
+      if (c.type === 'added') return `+ ${c.path}: ${toJson(c.newVal)}`;
+      if (c.type === 'removed') return `- ${c.path}: ${toJson(c.oldVal)}`;
+      return `~ ${c.path}: ${toJson(c.oldVal)} → ${toJson(c.newVal)}`;
+    }
+    const leafText = (v) => (isRaw(v) ? v.rawJSON : typeof v === 'string' ? JSON.stringify(v) : String(v));
 
-    function renderSummary(added, removed, changed) {
-      if (added + removed + changed === 0) {
-        return `<div class="flex items-center gap-2 text-green-400 text-sm font-medium py-4">
-          <span class="text-lg">✓</span> Both JSON objects are identical.
-        </div>`;
+    // Where a JSON.parse error happened. V8: "... at position 42 (line 3 column 5)"
+    // or "... at position 42"; Firefox: "... at line 3 column 5 of the JSON data".
+    function locateError(err, text) {
+      const msg = String(err && err.message || err);
+      let line, col, pos;
+      let m = msg.match(/line (\d+) column (\d+)/i);
+      if (m) { line = +m[1]; col = +m[2]; }
+      m = msg.match(/position (\d+)/i);
+      if (m) pos = +m[1];
+      if (pos === undefined && line) {
+        const lines = text.split('\n');
+        pos = lines.slice(0, line - 1).reduce((s, l) => s + l.length + 1, 0) + col - 1;
       }
-      return `
-        <div class="grid grid-cols-3 gap-3 mb-4 max-sm:grid-cols-1">
-          <div class="badge-added rounded-lg px-4 py-3 flex items-center gap-3">
-            <span class="text-2xl font-bold">${added}</span>
-            <div>
-              <div class="text-xs font-semibold uppercase tracking-wide opacity-70">Added</div>
-              <div class="text-xs opacity-60">new ${added === 1 ? 'field' : 'fields'}</div>
-            </div>
-          </div>
-          <div class="badge-removed rounded-lg px-4 py-3 flex items-center gap-3">
-            <span class="text-2xl font-bold">${removed}</span>
-            <div>
-              <div class="text-xs font-semibold uppercase tracking-wide opacity-70">Removed</div>
-              <div class="text-xs opacity-60">deleted ${removed === 1 ? 'field' : 'fields'}</div>
-            </div>
-          </div>
-          <div class="badge-changed rounded-lg px-4 py-3 flex items-center gap-3">
-            <span class="text-2xl font-bold">${changed}</span>
-            <div>
-              <div class="text-xs font-semibold uppercase tracking-wide opacity-70">Changed</div>
-              <div class="text-xs opacity-60">modified ${changed === 1 ? 'value' : 'values'}</div>
-            </div>
-          </div>
-        </div>`;
-    }
-
-    function renderChanges(changes) {
-      if (!changes.length) return '';
-      return `<div class="flex flex-col gap-1">${changes.map(c => {
-        let valueHtml;
-        if (c.type === 'added') {
-          valueHtml = `<span class="val-add">${escHtml(shortVal(c.newVal))}</span>`;
-        } else if (c.type === 'removed') {
-          valueHtml = `<span class="val-rem">${escHtml(shortVal(c.oldVal))}</span>`;
-        } else {
-          valueHtml = `<span class="val-old">${escHtml(shortVal(c.oldVal))}</span>
-                       <span class="text-gray-600 mx-1">→</span>
-                       <span class="val-new">${escHtml(shortVal(c.newVal))}</span>`;
+      if (pos !== undefined && !line) {
+        const before = text.slice(0, pos);
+        line = before.split('\n').length;
+        col = pos - before.lastIndexOf('\n');
+      }
+      if (pos === undefined) {
+        const at = errorOffset(text);
+        if (at >= 0) {
+          pos = at;
+          const before = text.slice(0, pos);
+          line = before.split('\n').length;
+          col = pos - before.lastIndexOf('\n');
         }
-        const icon      = c.type === 'added' ? '+' : c.type === 'removed' ? '−' : '≠';
-        const iconColor = c.type === 'added' ? 'text-green-400' : c.type === 'removed' ? 'text-red-400' : 'text-yellow-500';
-        return `
-          <div class="diff-${c.type} rounded px-3 py-2 flex items-baseline gap-3 flex-wrap cursor-pointer hover:brightness-125 transition-all"
-               data-diff-path="${escHtml(c.path || '')}" onclick="scrollToPath(this.dataset.diffPath)" title="Click to scroll to this path in the tree">
-            <span class="w-5 text-center font-bold font-mono text-xs ${iconColor}">${icon}</span>
-            <span class="diff-path">${escHtml(c.path || '(root)')}</span>
-            <span class="text-gray-600 text-xs">${c.type}</span>
-            <span class="ml-auto font-mono text-xs text-right">${valueHtml}</span>
-          </div>`;
-      }).join('')}</div>`;
+      }
+      const clean = msg
+        .replace(/^JSON\.parse: /, '')
+        .replace(/ at line \d+ column \d+ of the JSON data$/, '')
+        .replace(/,? ?(in JSON )?at position \d+( \(line \d+ column \d+\))?/, '')
+        .replace(/^Unexpected token '(.)', "(.*)" is not valid JSON$/, "Unexpected '$1'");
+      return { line, col, pos, message: clean.charAt(0).toUpperCase() + clean.slice(1) };
     }
 
-    // ── Scroll to path ───────────────────────────────────────────
-    function isAncestorPath(ancestor, target) {
-      return target === ancestor || target.startsWith(ancestor + '.') || target.startsWith(ancestor + '[');
-    }
-
-    function scrollToPath(path) {
-      if (treeSection.style.display === 'none') return;
-
-      // Expand only ancestors of the target path, leaving everything else as-is
-      [leftTreeEl, rightTreeEl].forEach(container => {
-        container.querySelectorAll('.toggle-btn:not(.leaf)').forEach(btn => {
-          if (btn.textContent !== '▶') return;
-          const row = btn.closest('[data-path]');
-          if (row && isAncestorPath(row.dataset.path, path)) btn.click();
-        });
-      });
-
-      [leftTreeEl, rightTreeEl].forEach(container => {
-        const rows = container.querySelectorAll('[data-path]');
-        const row = Array.from(rows).find(r => r.dataset.path === path);
-        if (!row) return;
-        row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        row.style.outline = '2px solid #f59e0b';
-        row.style.borderRadius = '3px';
-        setTimeout(() => { row.style.outline = ''; row.style.borderRadius = ''; }, 1200);
-      });
-    }
-
-    // ── Search ───────────────────────────────────────────────────
-    let searchMatches = [];
-    let searchCurrent = -1;
-    let searchCollapsedSnapshot = null;
-
-    function captureCollapsed() {
-      const snap = { left: new Set(), right: new Set() };
-      [[leftTreeEl, 'left'], [rightTreeEl, 'right']].forEach(([container, side]) => {
-        container.querySelectorAll('.toggle-btn:not(.leaf)').forEach(btn => {
-          if (btn.textContent === '▶') {
-            const row = btn.closest('[data-path]');
-            if (row) snap[side].add(row.dataset.path);
+    // Offset of the first character that makes `text` invalid JSON (or -1).
+    // Engines word their errors differently and some give no position at all,
+    // so we find it ourselves.
+    function errorOffset(text) {
+      let i = 0;
+      const n = text.length;
+      const ws = () => { while (i < n && ' \t\n\r'.includes(text[i])) i++; };
+      const fail = () => { throw i; };
+      const lit = (w) => { if (text.startsWith(w, i)) i += w.length; else fail(); };
+      const str = () => {
+        i++;
+        while (i < n && text[i] !== '"') {
+          if (text.charCodeAt(i) < 0x20) fail();
+          if (text[i] === '\\') {
+            i++;
+            if (text[i] === 'u') { if (!/^[0-9a-fA-F]{4}$/.test(text.slice(i + 1, i + 5))) fail(); i += 5; }
+            else if ('"\\/bfnrt'.includes(text[i]) && i < n) i++;
+            else fail();
+          } else i++;
+        }
+        if (i >= n) fail();
+        i++;
+      };
+      const num = () => {
+        const m = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(text.slice(i, i + 400));
+        if (!m) fail();
+        i += m[0].length;
+      };
+      const val = () => {
+        ws();
+        const c = text[i];
+        if (c === '{') {
+          i++; ws();
+          if (text[i] === '}') { i++; return; }
+          for (;;) {
+            ws(); if (text[i] !== '"') fail(); str(); ws();
+            if (text[i] !== ':') fail(); i++; val(); ws();
+            if (text[i] === ',') { i++; continue; }
+            if (text[i] === '}') { i++; return; }
+            fail();
           }
-        });
-      });
-      return snap;
-    }
-
-    function restoreCollapsed(snap) {
-      [[leftTreeEl, 'left'], [rightTreeEl, 'right']].forEach(([container, side]) => {
-        container.querySelectorAll('.toggle-btn:not(.leaf)').forEach(btn => {
-          if (btn.textContent === '▼') {
-            const row = btn.closest('[data-path]');
-            if (row && snap[side].has(row.dataset.path)) btn.click();
+        } else if (c === '[') {
+          i++; ws();
+          if (text[i] === ']') { i++; return; }
+          for (;;) {
+            val(); ws();
+            if (text[i] === ',') { i++; continue; }
+            if (text[i] === ']') { i++; return; }
+            fail();
           }
-        });
+        } else if (c === '"') str();
+        else if (c === 't') lit('true');
+        else if (c === 'f') lit('false');
+        else if (c === 'n') lit('null');
+        else if (c === '-' || (c >= '0' && c <= '9')) num();
+        else fail();
+      };
+      try { val(); ws(); return i < n ? i : -1; } catch (at) { return Math.min(at, n); }
+    }
+
+    function snippet(text, line, col) {
+      const lines = text.split('\n');
+      const from = Math.max(1, line - 2);
+      const width = String(line + 1).length;
+      const out = [];
+      for (let n = from; n <= Math.min(lines.length, line + 1); n++) {
+        const src = lines[n - 1].replace(/\t/g, ' ');
+        out.push(`${n === line ? '>' : ' '} ${String(n).padStart(width)} │ ${src.length > 160 ? `${src.slice(0, 157)}…` : src}`);
+        if (n === line) out.push(`  ${' '.repeat(width)} │ ${' '.repeat(Math.max(0, col - 1))}^`);
+      }
+      return out.join('\n');
+    }
+
+    // One pass over the (strict) text for things JSON.parse accepts silently:
+    // duplicate keys (last one wins) and integers beyond 2^53 (rounded).
+    function scanIssues(text) {
+      const dupes = [], lossy = [];
+      const stack = [];
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (c === '{') stack.push({ keys: new Set(), expectKey: true });
+        else if (c === '[') stack.push(null);
+        else if (c === '}' || c === ']') stack.pop();
+        else if (c === ',') { const top = stack[stack.length - 1]; if (top) top.expectKey = true; }
+        else if (c === '"') {
+          let j = i + 1;
+          while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+          const top = stack[stack.length - 1];
+          if (top && top.expectKey) {
+            const key = JSON.parse(text.slice(i, j + 1));
+            if (top.keys.has(key)) { if (dupes.length < 3 && !dupes.includes(key)) dupes.push(key); }
+            else top.keys.add(key);
+            top.expectKey = false;
+          }
+          i = j;
+        } else if (c === '-' || (c >= '0' && c <= '9')) {
+          let j = i;
+          while (j < text.length && /[-+0-9.eE]/.test(text[j])) j++;
+          const tok = text.slice(i, j);
+          if (!HAS_RAW && /^-?\d{16,}$/.test(tok) && BigInt(tok) !== BigInt(Number(tok)) && lossy.length < 3) lossy.push(tok);
+          i = j - 1;
+        }
+      }
+      return { dupes, lossy };
+    }
+
+
+    function formatBytes(n) {
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} kB`;
+      return `${(n / 1024 / 1024).toFixed(2)} MB`;
+    }
+    const byteLen = (s) => new TextEncoder().encode(s).length;
+    const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
+
+    // ── 5. Render ───────────────────────────────────────────────
+    function show(el, on) { el.classList.toggle('hidden', !on); }
+    function span(cls, text) {
+      const s = document.createElement('span');
+      s.className = cls;
+      s.textContent = text;
+      return s;
+    }
+
+    function renderOptions() {
+      els.fix.checked = !!state.fix;
+      els.lock.checked = !!state.lock;
+      document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+      document.querySelectorAll('[data-filter]').forEach((b) => {
+        const on = state.filter[b.dataset.filter];
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
       });
     }
 
+    function updateMeta(s) {
+      const { input, meta } = side[s];
+      const v = input.value;
+      const caret = input.selectionStart ?? 0;
+      const before = v.slice(0, caret);
+      const parts = [`Ln ${before.split('\n').length}, Col ${caret - before.lastIndexOf('\n')}`];
+      if (v) parts.push(plural(v.split('\n').length, 'line'), formatBytes(byteLen(v)));
+      meta.textContent = parts.join(' · ');
+    }
+
+    function setBadge(s, kind, text) {
+      const b = side[s].badge;
+      show(b, !!kind);
+      if (!kind) return;
+      b.className = `badge badge-${kind}`;
+      b.textContent = text;
+    }
+
+    // Parse one side and update its foot; the pair is diffed in run().
+    function parseSide(s) {
+      const raw = side[s].input.value;
+      show(side[s].clear, raw.length > 0);
+      updateMeta(s);
+      if (!raw.trim()) { state.parsed[s] = null; setBadge(s, null); show(side[s].format, false); return; }
+      try {
+        const p = parse(raw, state.fix);
+        state.parsed[s] = { value: p.value, fixes: p.fixes, issues: scanIssues(p.text) };
+        setBadge(s, p.fixed ? 'warn' : 'done', p.fixed ? 'Auto-fixed' : 'Valid JSON');
+      } catch (err) {
+        state.parsed[s] = { error: err, raw };
+        setBadge(s, 'error', 'Invalid JSON');
+      }
+      show(side[s].format, !!state.parsed[s] && !state.parsed[s].error);
+    }
+
+    function run() {
+      for (const s of SIDES) parseSide(s);
+      const L = state.parsed.left, R = state.parsed.right;
+      state.trees = null;
+      state.shown = 0;
+      state.changes = L && R && !L.error && !R.error ? computeDiff(L.value, R.value) : null;
+      state.changes?.forEach((c, i) => { c.i = i; });
+      renderOutput();
+    }
+
+    function renderErrors() {
+      const bars = [];
+      for (const s of SIDES) {
+        const p = state.parsed[s];
+        if (!p || !p.error) continue;
+        const loc = locateError(p.error, p.raw);
+        const bar = document.createElement('div');
+        bar.className = 'error-bar';
+        bar.setAttribute('role', 'alert');
+        const head = document.createElement('div');
+        head.className = 'flex flex-wrap items-start justify-between gap-2';
+        const txt = document.createElement('div');
+        txt.className = 'min-w-0';
+        const where = document.createElement('p');
+        where.className = 'font-semibold';
+        where.textContent = `${SIDE_NAME[s]} — invalid JSON${loc.line ? `, line ${loc.line}, column ${loc.col}` : ''}`;
+        const msg = document.createElement('p');
+        msg.className = 'mt-0.5';
+        msg.textContent = loc.message + (state.fix ? '' : ' (Auto-fix is off — turn it on to accept comments and trailing commas.)');
+        txt.append(where, msg);
+        head.append(txt);
+        if (loc.pos !== undefined) {
+          const go = document.createElement('button');
+          go.type = 'button';
+          go.className = 'btn btn-secondary btn-xs';
+          go.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input';
+          go.addEventListener('click', () => revealInInput(s, loc.pos));
+          head.append(go);
+        }
+        bar.append(head);
+        if (loc.line) {
+          const pre = document.createElement('pre');
+          pre.className = 'jd-snippet';
+          pre.textContent = snippet(p.raw, loc.line, loc.col);
+          bar.append(pre);
+        }
+        bars.push(bar);
+      }
+      els.errors.replaceChildren(...bars);
+      show(els.errors, bars.length > 0);
+      return bars.length > 0;
+    }
+
+    function renderWarnings() {
+      const notes = [];
+      for (const s of SIDES) {
+        const p = state.parsed[s];
+        if (!p || p.error) continue;
+        if (p.fixes.length) notes.push(`${SIDE_NAME[s]} isn't strict JSON — fixed ${p.fixes.join(', ')} before comparing.`);
+        if (p.issues.dupes.length) notes.push(`${SIDE_NAME[s]} has duplicate key${p.issues.dupes.length > 1 ? 's' : ''} ${p.issues.dupes.map((k) => `"${k}"`).join(', ')} — only the last value is compared.`);
+        if (p.issues.lossy.length) notes.push(`${SIDE_NAME[s]} has integers beyond 2^53 that lose precision (${p.issues.lossy[0]} becomes ${Number(p.issues.lossy[0])}), so differences past that digit can't be seen.`);
+      }
+      els.warn.replaceChildren(...notes.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+      show(els.warn, notes.length > 0);
+    }
+
+    function renderOutput() {
+      const ch = state.changes;
+      const hasErr = renderErrors();
+      const L = state.parsed.left, R = state.parsed.right;
+      renderWarnings();
+      const identical = !!ch && ch.length === 0;
+      show(els.outActions, !!ch && !identical);
+      show(els.same, identical);
+      show(els.empty, !ch && !hasErr);
+      if (!ch && !hasErr) {
+        const one = (L && !L.error) || (R && !R.error);
+        els.emptyTitle.textContent = one ? `Now paste the ${L ? 'modified' : 'original'} JSON` : 'Nothing to compare yet';
+        els.emptyHint.textContent = one
+          ? `The diff appears as soon as both sides hold JSON. Paste, open or drop a file into the ${L ? 'Modified' : 'Original'} pane.`
+          : 'Paste the original JSON on the left and the modified version on the right, open or drop files, or start from a sample. The diff updates as you type and never leaves your browser.';
+      }
+      const active = !!ch && !identical;
+      show(els.list, active && state.view === 'list');
+      show(els.trees, active && state.view === 'tree');
+      for (const b of [els.lockWrap, els.expand, els.collapse]) show(b, state.view === 'tree');
+      show(els.legend, active && state.view === 'tree');
+      show(els.footHint, active && state.view === 'list');
+      els.footHint.textContent = active ? 'Click a change to show it in the trees' : '';
+      els.outMeta.textContent = ch ? (identical ? '0 changes' : plural(ch.length, 'change')) : '';
+      if (!active) {
+        els.rows.replaceChildren();
+        els.leftTree.replaceChildren();
+        els.rightTree.replaceChildren();
+        if (state.search.open) closeSearch();
+        return;
+      }
+      if (state.view === 'list') renderList();
+      else renderTrees();
+      if (state.search.open) runSearch({ keepIndex: true });
+    }
+
+    // ── Change list ─────────────────────────────────────────────
+    const visibleChanges = () => state.changes.filter((c) => state.filter[c.type]);
+
+    function renderList() {
+      const counts = { added: 0, removed: 0, changed: 0 };
+      for (const c of state.changes) counts[c.type]++;
+      document.querySelectorAll('[data-count]').forEach((el) => { el.textContent = counts[el.dataset.count].toLocaleString(); });
+      els.rows.replaceChildren();
+      state.shown = 0;
+      showRows(CHUNK);
+    }
+
+    function rowEl(c, i) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = `jd-row jd-${c.type}`;
+      row.dataset.i = i;
+      row.title = changeLine(c);
+      const vals = span('jd-vals', '');
+      if (c.type === 'added') vals.append(span('jd-new', shortVal(c.newVal)));
+      else if (c.type === 'removed') vals.append(span('jd-old', shortVal(c.oldVal)));
+      else vals.append(span('jd-old', shortVal(c.oldVal)), span('jd-arrow', '→'), span('jd-new', shortVal(c.newVal)));
+      row.append(span('jd-sym', c.type === 'added' ? '+' : c.type === 'removed' ? '−' : '~'), span('jd-path', c.path), span('jd-kind', c.type), vals);
+      return row;
+    }
+
+    function showRows(upto) {
+      const list = visibleChanges();
+      const end = Math.min(list.length, Math.max(upto, state.shown));
+      els.rows.querySelector(':scope > .jd-more')?.remove();
+      const frag = document.createDocumentFragment();
+      for (let i = state.shown; i < end; i++) frag.append(rowEl(list[i], list[i].i));
+      state.shown = end;
+      if (!list.length) frag.append(span('jd-kind px-2 py-3', 'All change types are hidden — turn one on above.'));
+      if (end < list.length) {
+        const more = document.createElement('div');
+        more.className = 'jd-more';
+        const rest = list.length - end;
+        const next = document.createElement('button');
+        next.type = 'button';
+        next.className = 'btn btn-secondary btn-xs';
+        next.textContent = `Show ${Math.min(CHUNK, rest).toLocaleString()} more`;
+        next.addEventListener('click', () => showRows(state.shown + CHUNK));
+        more.append(next);
+        if (rest > CHUNK) {
+          const all = document.createElement('button');
+          all.type = 'button';
+          all.className = 'btn btn-secondary btn-xs';
+          all.textContent = `Show all ${list.length.toLocaleString()}`;
+          all.addEventListener('click', () => showRows(list.length));
+          more.append(all);
+        }
+        frag.append(more);
+      }
+      els.rows.append(frag);
+      if (state.search.open && state.view === 'list') runSearch({ keepIndex: true });
+    }
+
+    // ── Trees ───────────────────────────────────────────────────
+    // One instance per side. The model is built once; rows are built when
+    // their parent is first expanded, in chunks, like JSON Formatter's tree.
+    function createTree(container, value, highlights) {
+      const nodes = [];
+      const byPath = new Map();
+      const walk = (v, key, parent, depth, idx, path) => {
+        const isArr = Array.isArray(v);
+        const isObj = !isArr && v !== null && typeof v === 'object' && !isRaw(v);
+        const node = { i: nodes.length, idx, key, value: v, parent, depth, path, kind: isArr ? 'array' : isObj ? 'object' : 'leaf', hl: highlights.get(path) || null };
+        nodes.push(node);
+        byPath.set(path, node);
+        if (isArr) node.children = v.map((c, k) => walk(c, k, node, depth + 1, k, childPath(path, k)));
+        else if (isObj) node.children = Object.keys(v).map((k, j) => walk(v[k], k, node, depth + 1, j, childPath(path, k)));
+        return node;
+      };
+      const root = walk(value, null, null, 0, 0, '$');
+      // Containers with a change somewhere below get a margin marker.
+      const hot = [];
+      for (const n of nodes) {
+        if (!n.hl) continue;
+        hot.push(n);
+        for (let p = n.parent; p && !p.desc; p = p.parent) p.desc = true;
+      }
+      const openAll = nodes.length <= EXPAND_ALL_UNDER;
+      for (const n of nodes) {
+        n.expanded = n.kind !== 'leaf' && (openAll || n.depth === 0 || (!!n.desc && n.depth < 8));
+        n.row = null; n.kids = null; n.close = null; n.shown = 0;
+      }
+
+      function keyEl(node) {
+        if (node.key === null) return [];
+        if (typeof node.key === 'number') return [span('jd-index', String(node.key)), span('json-punct', ': ')];
+        return [span('json-key', JSON.stringify(node.key)), span('json-punct', ': ')];
+      }
+      function leafEl(v) {
+        const cls = v === null ? 'json-null' : typeof v === 'boolean' ? 'json-bool' : typeof v === 'number' || isRaw(v) ? 'json-number' : 'json-string';
+        return span(`${cls} jd-val`, leafText(v));
+      }
+
+      function nodeEl(node, isLast) {
+        const wrap = document.createElement('div');
+        wrap.className = 'tree-node';
+        const row = document.createElement('div');
+        row.className = `tree-row${node.hl ? ` jd-hl-${node.hl}` : node.desc ? ' jd-hl-parent' : ''}`;
+        row.setAttribute('role', 'treeitem');
+        row.setAttribute('aria-level', String(node.depth + 1));
+        row.dataset.i = node.i;
+        node.row = row;
+        wrap.append(row);
+        if (node.kind === 'leaf') {
+          row.append(span('toggle-btn leaf', ''), ...keyEl(node), leafEl(node.value));
+          if (!isLast) row.append(span('tree-comma', ','));
+          return wrap;
+        }
+        const isArr = node.kind === 'array';
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'toggle-btn';
+        toggle.tabIndex = -1;
+        toggle.setAttribute('aria-label', 'Toggle');
+        toggle.innerHTML = '<svg class="icon jd-chev" aria-hidden="true"><use href="#lu-chevron-right"/></svg>';
+        const preview = span('collapsed-preview', ` ${plural(node.children.length, isArr ? 'item' : 'key')} `);
+        row.append(toggle, ...keyEl(node), span('json-punct', isArr ? '[' : '{'), preview, span('json-punct jd-close-inline', isArr ? ']' : '}'));
+        if (!isLast) row.append(span('tree-comma jd-comma-inline', ','));
+        const kids = document.createElement('div');
+        kids.className = 'tree-children';
+        kids.setAttribute('role', 'group');
+        const close = document.createElement('div');
+        close.className = 'tree-row';
+        close.append(span('toggle-btn leaf', ''), span('json-punct', isArr ? ']' : '}'));
+        if (!isLast) close.append(span('tree-comma', ','));
+        node.kids = kids;
+        node.close = close;
+        wrap.append(kids, close);
+        setExpanded(node, node.expanded);
+        return wrap;
+      }
+
+      function setExpanded(node, open) {
+        node.expanded = open;
+        if (!node.row) return;
+        if (open && !node.shown && node.children.length) showChildren(node, CHUNK);
+        node.row.classList.toggle('is-open', open);
+        node.row.setAttribute('aria-expanded', String(open));
+        const empty = !node.children.length;
+        show(node.kids, open && !empty);
+        show(node.close, open && !empty);
+        const inline = !open || empty;
+        node.row.querySelector('.collapsed-preview').hidden = open || empty;
+        node.row.querySelector('.jd-close-inline').hidden = !inline;
+        const comma = node.row.querySelector('.jd-comma-inline');
+        if (comma) comma.hidden = !inline;
+      }
+
+      function showChildren(node, upto) {
+        const total = node.children.length;
+        const end = Math.min(total, Math.max(upto, node.shown));
+        if (end <= node.shown) return;
+        node.kids.querySelector(':scope > .jd-more')?.remove();
+        const frag = document.createDocumentFragment();
+        for (let k = node.shown; k < end; k++) frag.append(nodeEl(node.children[k], k === total - 1));
+        node.shown = end;
+        if (end < total) {
+          const more = document.createElement('div');
+          more.className = 'tree-row jd-more';
+          const rest = total - end;
+          const next = document.createElement('button');
+          next.type = 'button';
+          next.className = 'btn btn-secondary btn-xs';
+          next.textContent = `Show ${Math.min(CHUNK, rest).toLocaleString()} more`;
+          next.addEventListener('click', () => showChildren(node, node.shown + CHUNK));
+          const all = document.createElement('button');
+          all.type = 'button';
+          all.className = 'btn btn-secondary btn-xs';
+          all.textContent = 'Show all';
+          all.addEventListener('click', () => showChildren(node, total));
+          more.append(span('collapsed-preview', `… ${plural(rest, 'more entry').replace('entrys', 'entries')} `), next, all);
+          frag.append(more);
+        }
+        node.kids.append(frag);
+      }
+
+      function reveal(node) {
+        const chain = [];
+        for (let n = node; n; n = n.parent) chain.unshift(n);
+        for (let k = 0; k < chain.length - 1; k++) {
+          const parent = chain[k];
+          if (!parent.expanded) setExpanded(parent, true);
+          if (chain[k + 1].idx >= parent.shown) showChildren(parent, chain[k + 1].idx + 1);
+        }
+      }
+
+      function setAll(open) {
+        for (const n of nodes) if (n.kind !== 'leaf' && n !== root) setExpanded(n, open);
+        setExpanded(root, true);
+      }
+
+      container.replaceChildren(nodeEl(root, true));
+      container.scrollTop = 0;
+      container.onclick = (e) => {
+        const row = e.target.closest('.tree-row[data-i]');
+        const node = row && nodes[+row.dataset.i];
+        if (node && node.kind !== 'leaf') setExpanded(node, !node.expanded);
+      };
+      return { nodes, byPath, reveal, setAll, container, setExpanded };
+    }
+
+    function renderTrees() {
+      if (state.trees) return;
+      const hl = { left: new Map(), right: new Map() };
+      for (const c of state.changes) {
+        if (c.type !== 'added') hl.left.set(c.path, c.type);
+        if (c.type !== 'removed') hl.right.set(c.path, c.type);
+      }
+      state.trees = {
+        left: createTree(els.leftTree, state.parsed.left.value, hl.left),
+        right: createTree(els.rightTree, state.parsed.right.value, hl.right),
+      };
+    }
+
+    // Reveal a changed path in both trees (added paths exist only on the
+    // right, removed only on the left) and flash it.
+    function showInTrees(path) {
+      if (state.view !== 'tree') { state.view = 'tree'; savePrefs(); renderOptions(); renderOutput(); }
+      for (const t of Object.values(state.trees)) {
+        const node = t.byPath.get(path);
+        if (!node) continue;
+        t.reveal(node);
+        const row = node.row;
+        const box = t.container;
+        box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
+        row.classList.add('jd-flash');
+        setTimeout(() => row.classList.remove('jd-flash'), 1200);
+      }
+    }
+
+    // Scroll sync between the trees while "Lock scroll" is on.
+    let syncing = false;
+    for (const [a, b] of [[els.leftTree, els.rightTree], [els.rightTree, els.leftTree]]) {
+      a.addEventListener('scroll', () => {
+        if (!state.lock || syncing) return;
+        syncing = true;
+        b.scrollTop = a.scrollTop;
+        b.scrollLeft = a.scrollLeft;
+        requestAnimationFrame(() => { syncing = false; });
+      });
+    }
+
+    // ── Search ──────────────────────────────────────────────────
+    // List view: marks hits in the rendered rows. Tree view: walks both tree
+    // models, reveals the active hit and marks hits in rendered rows.
     function openSearch() {
-      const bar = document.getElementById('search-bar');
-      bar.style.display = 'flex';
-      document.getElementById('search-input').select();
-      document.getElementById('search-input').focus();
-      if (!searchCollapsedSnapshot) searchCollapsedSnapshot = captureCollapsed();
+      if (!state.changes || !state.changes.length) return;
+      state.search.open = true;
+      show(els.searchBar, true);
+      els.searchInput.focus();
+      els.searchInput.select();
+      if (els.searchInput.value) runSearch();
     }
 
     function closeSearch() {
-      const bar = document.getElementById('search-bar');
-      if (!bar) return;
-      bar.style.display = 'none';
-      clearSearchHighlights();
-      searchMatches = [];
-      searchCurrent = -1;
-      document.getElementById('search-count').textContent = '';
-      if (searchCollapsedSnapshot) {
-        restoreCollapsed(searchCollapsedSnapshot);
-        searchCollapsedSnapshot = null;
+      state.search = { open: false, query: '', matches: [], current: -1 };
+      show(els.searchBar, false);
+      clearMarks();
+      els.searchCount.textContent = '';
+    }
+
+    function runSearch({ keepIndex = false } = {}) {
+      const q = els.searchInput.value.toLowerCase();
+      const prev = state.search.current;
+      const s = state.search;
+      s.query = q;
+      s.matches = [];
+      clearMarks();
+      if (q && state.view === 'tree' && state.trees) {
+        for (const t of [state.trees.left, state.trees.right]) {
+          for (const n of t.nodes) {
+            const keyHit = n.key !== null && (typeof n.key === 'number' ? String(n.key) : JSON.stringify(n.key)).toLowerCase().includes(q);
+            const valHit = n.kind === 'leaf' && leafText(n.value).toLowerCase().includes(q);
+            if (keyHit || valHit) s.matches.push({ t, n });
+            if (s.matches.length >= MAX_MATCHES) break;
+          }
+        }
+      } else if (q) {
+        s.matches = markText(els.rows, q);
+      }
+      const count = s.matches.length;
+      s.current = count ? (keepIndex && prev >= 0 ? Math.min(prev, count - 1) : 0) : -1;
+      if (state.view === 'tree') markVisible();
+      gotoMatch(0, { scroll: !keepIndex });
+    }
+
+    function gotoMatch(step, { scroll = true } = {}) {
+      const s = state.search;
+      const count = s.matches.length;
+      els.searchCount.textContent = !s.query ? '' : count ? `${s.current + 1} / ${count >= MAX_MATCHES ? `${MAX_MATCHES}+` : count}` : 'No matches';
+      els.searchCount.classList.toggle('is-none', !!s.query && !count);
+      if (!count) return;
+      s.current = (s.current + step + count) % count;
+      els.searchCount.textContent = `${s.current + 1} / ${count >= MAX_MATCHES ? `${MAX_MATCHES}+` : count}`;
+      if (state.view === 'tree') {
+        const { t, n } = s.matches[s.current];
+        t.reveal(n);
+        markVisible();
+        if (scroll) {
+          const box = t.container;
+          box.scrollTop += n.row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
+        }
+      } else {
+        s.matches.forEach((m, i) => m.classList.toggle('is-active', i === s.current));
+        if (scroll) s.matches[s.current].scrollIntoView({ block: 'center' });
       }
     }
 
-    function clearSearchHighlights() {
-      [diffSection, leftTreeEl, rightTreeEl].forEach(container => {
-        container.querySelectorAll('mark.sh').forEach(mark => {
-          const parent = mark.parentNode;
-          if (parent) {
-            parent.replaceChild(document.createTextNode(mark.textContent), mark);
-            parent.normalize();
-          }
-        });
-      });
+    function markVisible() {
+      const s = state.search;
+      if (!s.query) return;
+      clearMarks();
+      const active = s.matches[s.current];
+      for (const m of s.matches) {
+        if (!m.n.row || !m.n.row.isConnected) continue;
+        m.n.row.querySelectorAll('.json-key, .jd-index, .jd-val').forEach((el) => markText(el, s.query, m === active));
+      }
     }
 
-    function getTextNodes(container) {
-      const results = [];
-      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
-        acceptNode(node) {
-          if (node.parentElement && node.parentElement.classList.contains('line-num')) {
-            return NodeFilter.FILTER_REJECT;
-          }
-          return NodeFilter.FILTER_ACCEPT;
+    // Wrap case-insensitive hits of q inside el's text nodes; returns the marks.
+    function markText(el, q, active = false) {
+      const marks = [];
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const texts = [];
+      while (walker.nextNode()) texts.push(walker.currentNode);
+      for (const t of texts) {
+        const lower = t.data.toLowerCase();
+        let at = lower.indexOf(q);
+        if (at === -1) continue;
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        while (at !== -1) {
+          frag.append(t.data.slice(last, at));
+          const m = document.createElement('mark');
+          m.className = active ? 'jd-hit is-active' : 'jd-hit';
+          m.textContent = t.data.slice(at, at + q.length);
+          frag.append(m);
+          marks.push(m);
+          last = at + q.length;
+          at = lower.indexOf(q, last);
+        }
+        frag.append(t.data.slice(last));
+        t.replaceWith(frag);
+      }
+      return marks;
+    }
+
+    function clearMarks() {
+      for (const root of [els.rows, els.leftTree, els.rightTree]) {
+        root.querySelectorAll('mark.jd-hit').forEach((m) => {
+          const p = m.parentNode;
+          m.replaceWith(m.textContent);
+          p.normalize();
+        });
+      }
+    }
+
+    // ── 6. Events ───────────────────────────────────────────────
+    let timer;
+    const schedule = () => {
+      clearTimeout(timer);
+      const big = side.left.input.value.length + side.right.input.value.length > 1e6;
+      timer = setTimeout(run, big ? 400 : 200);
+    };
+    for (const s of SIDES) {
+      const { input, file } = side[s];
+      input.addEventListener('input', schedule);
+      ['keyup', 'click', 'select'].forEach((ev) => input.addEventListener(ev, () => updateMeta(s)));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          document.execCommand('insertText', false, '  ');
         }
       });
-      let node;
-      while ((node = walker.nextNode())) results.push(node);
-      return results;
-    }
-
-    function runSearch() {
-      clearSearchHighlights();
-      searchMatches = [];
-      searchCurrent = -1;
-
-      const query = document.getElementById('search-input').value;
-      const countEl = document.getElementById('search-count');
-
-      if (!query) { countEl.textContent = ''; return; }
-
-      // Snapshot collapsed state (if not already), then expand all so every node is searchable
-      if (!searchCollapsedSnapshot) searchCollapsedSnapshot = captureCollapsed();
-      [leftTreeEl, rightTreeEl].forEach(container => {
-        container.querySelectorAll('.toggle-btn:not(.leaf)').forEach(btn => {
-          if (btn.textContent === '▶') btn.click();
-        });
+      $(`${s}-open`).addEventListener('click', () => file.click());
+      file.addEventListener('change', () => { loadFile(s, file.files[0]); file.value = ''; });
+      side[s].clear.addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+      side[s].format.addEventListener('click', () => {
+        const p = state.parsed[s];
+        if (!p || p.error) return;
+        input.value = JSON.stringify(p.value, null, 2);
+        run();
       });
-
-      const lowerQuery = query.toLowerCase();
-      const containers = [diffSection, leftTreeEl, rightTreeEl].filter(
-        el => el.style.display !== 'none' && el.innerHTML
-      );
-
-      containers.forEach(container => {
-        getTextNodes(container).forEach(textNode => {
-          const text = textNode.textContent;
-          const lowerText = text.toLowerCase();
-          let idx = lowerText.indexOf(lowerQuery);
-          if (idx === -1) return;
-
-          const frag = document.createDocumentFragment();
-          let lastIdx = 0;
-
-          while (idx !== -1) {
-            if (idx > lastIdx) frag.appendChild(document.createTextNode(text.slice(lastIdx, idx)));
-            const mark = document.createElement('mark');
-            mark.className = 'sh';
-            mark.textContent = text.slice(idx, idx + query.length);
-            frag.appendChild(mark);
-            searchMatches.push(mark);
-            lastIdx = idx + query.length;
-            idx = lowerText.indexOf(lowerQuery, lastIdx);
-          }
-
-          if (lastIdx < text.length) frag.appendChild(document.createTextNode(text.slice(lastIdx)));
-          textNode.parentNode.replaceChild(frag, textNode);
-        });
-      });
-
-      if (searchMatches.length === 0) {
-        countEl.textContent = 'No matches';
-        countEl.className = 'text-[0.7rem] text-red-400 whitespace-nowrap select-none';
-        return;
-      }
-
-      countEl.className = 'text-[0.7rem] text-gray-500 whitespace-nowrap select-none';
-      searchCurrent = 0;
-      updateSearchActive();
     }
 
-    function updateSearchActive() {
-      searchMatches.forEach((m, i) => {
-        m.className = i === searchCurrent ? 'sh sh-active' : 'sh';
-      });
-      const active = searchMatches[searchCurrent];
-      if (active) active.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      document.getElementById('search-count').textContent =
-        `${searchCurrent + 1} / ${searchMatches.length}`;
+    async function loadFile(s, f) {
+      if (!f) return;
+      side[s].input.value = await f.text();
+      side[s].input.scrollTop = 0;
+      run();
     }
 
-    function navigateSearch(dir) {
-      if (searchMatches.length === 0) return;
-      searchCurrent = (searchCurrent + dir + searchMatches.length) % searchMatches.length;
-      updateSearchActive();
+    function loadSample() {
+      side.left.input.value = SAMPLE_LEFT;
+      side.right.input.value = SAMPLE_RIGHT;
+      run();
+    }
+    $('btn-sample').addEventListener('click', loadSample);
+    $('btn-sample-2').addEventListener('click', loadSample);
+    $('btn-swap').addEventListener('click', () => {
+      const a = side.left.input.value;
+      side.left.input.value = side.right.input.value;
+      side.right.input.value = a;
+      run();
+    });
+
+    function revealInInput(s, pos) {
+      const ta = side[s].input;
+      ta.focus();
+      ta.setSelectionRange(pos, Math.min(pos + 1, ta.value.length));
+      const line = ta.value.slice(0, pos).split('\n').length;
+      const lh = Number.parseFloat(getComputedStyle(ta).lineHeight) || 20;
+      ta.scrollTop = Math.max(0, (line - 4) * lh);
+      updateMeta(s);
     }
 
-    function onSearchKey(e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        navigateSearch(e.shiftKey ? -1 : 1);
-      } else if (e.key === 'Escape') {
-        closeSearch();
-      }
-    }
+    // Drop files anywhere: two files fill both sides; one file goes to the
+    // pane it's dropped on, else to the first empty pane (Original if both are).
+    let dragDepth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    const dropTarget = (e) => {
+      for (const s of SIDES) if (side[s].editor.contains(e.target)) return s;
+      return !side.left.input.value.trim() || side.right.input.value.trim() ? 'left' : 'right';
+    };
+    const clearDrop = () => SIDES.forEach((s) => side[s].editor.classList.remove('jd-drop'));
+    document.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; dragDepth++; });
+    document.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; clearDrop(); } });
+    document.addEventListener('dragover', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      const t = dropTarget(e);
+      SIDES.forEach((s) => side[s].editor.classList.toggle('jd-drop', s === t));
+    });
+    document.addEventListener('drop', async (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      const t = dropTarget(e);
+      clearDrop();
+      const files = [...e.dataTransfer.files];
+      if (files.length >= 2) {
+        side.left.input.value = await files[0].text();
+        side.right.input.value = await files[1].text();
+        run();
+      } else loadFile(t, files[0]);
+    });
 
+    // Options
+    els.fix.addEventListener('change', () => { state.fix = els.fix.checked; savePrefs(); run(); });
+    els.lock.addEventListener('change', () => { state.lock = els.lock.checked; savePrefs(); });
+    document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+      if (state.view === b.dataset.view) return;
+      state.view = b.dataset.view; savePrefs(); renderOptions(); renderOutput();
+    }));
+    document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
+      state.filter[b.dataset.filter] = !state.filter[b.dataset.filter];
+      renderOptions();
+      els.rows.replaceChildren();
+      state.shown = 0;
+      showRows(CHUNK);
+      els.list.scrollTop = 0;
+    }));
+    els.rows.addEventListener('click', (e) => {
+      const row = e.target.closest('.jd-row');
+      if (row) showInTrees(state.changes[+row.dataset.i].path);
+    });
+    els.expand.addEventListener('click', () => state.trees && Object.values(state.trees).forEach((t) => t.setAll(true)));
+    els.collapse.addEventListener('click', () => state.trees && Object.values(state.trees).forEach((t) => t.setAll(false)));
+
+    // Copy the (filtered) change list as +/-/~ lines.
+    function flash(btn, text = '✓ Copied!') {
+      const orig = btn.innerHTML;
+      btn.textContent = text;
+      setTimeout(() => { btn.innerHTML = orig; }, 1500);
+    }
+    els.copy.addEventListener('click', async () => {
+      if (!state.changes) return;
+      const text = (state.view === 'list' ? visibleChanges() : state.changes).map(changeLine).join('\n');
+      try { await navigator.clipboard.writeText(text); flash(els.copy); } catch { flash(els.copy, 'Copy failed'); }
+    });
+
+    // Search
+    $('btn-search').addEventListener('click', openSearch);
+    $('search-close').addEventListener('click', closeSearch);
+    $('search-prev').addEventListener('click', () => gotoMatch(-1));
+    $('search-next').addEventListener('click', () => gotoMatch(1));
+    let searchTimer;
+    els.searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 120); });
+    els.searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); gotoMatch(e.shiftKey ? -1 : 1); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeSearch(); $('btn-search').focus(); }
+    });
+    // Ctrl/⌘+F searches the differences — but not while typing in an input,
+    // where the browser's own find is what you expect.
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+      const typing = SIDES.some((s) => document.activeElement === side[s].input);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && !typing && state.changes?.length) {
         e.preventDefault();
         openSearch();
       }
     });
 
-    leftEl.focus();
+    // ── 7. Init ─────────────────────────────────────────────────
+    renderOptions();
+    run();
+  })();
   </script>
 </body>
 </html>
