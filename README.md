@@ -20,6 +20,7 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | 📊 [JSON ↔ CSV](src/csv-to-json.html) | Round-trip JSON and CSV with smart type inference and delimiter detection. |
 | 📝 [JSON ↔ YAML](src/json-to-yaml.html) | Round-trip JSON and YAML with anchor resolution and multi-document support. |
 | 🛡️ [JSON to Validator Schema](src/json-to-schema.html) | Generate Zod, Valibot, or Yup schemas from a JSON sample. |
+| 📐 [YAML Formatter & Validator](src/yaml-formatter.html) | Validate YAML with line/column errors and re-emit it cleanly, multi-doc included. |
 
 ### Code
 
@@ -39,6 +40,7 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | 🗄️ [SQL Formatter](src/sql-formatter.html) | Beautify or minify SQL — dialects, indent width, and keyword case options. |
 | 🎯 [CSS Specificity Calculator](src/css-specificity.html) | Visualize and rank CSS selector specificity — :is(), :where(), :has() aware. |
 | ⚡ [SVG Optimizer](src/svg-optimizer.html) | Shrink SVG files with SVGO — strip editor junk, round paths, see savings and a diff. |
+| 🔣 [HTML Entities Encoder / Decoder](src/html-entities.html) | Escape text as HTML entities or decode named, decimal and hex entities back to text. |
 
 ### Text
 
@@ -62,6 +64,7 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | 🎨 [Color Picker](src/color-picker.html) | Pick or paste any color and convert it between HEX, RGB, HSL and OKLCH instantly. |
 | 🔲 [Color Contrast Checker](src/contrast-checker.html) | Check text and background colors against WCAG AA/AAA and get the nearest passing fix. |
 | 🌈 [Color Palette Generator](src/palette-generator.html) | Generate OKLCH color harmonies and a 50–950 shade scale, lock favorites, export anywhere. |
+| 🔠 [Type Scale Calculator](src/type-scale.html) | Build a modular type scale with live preview and fluid clamp() sizes. |
 
 ### Image
 
@@ -116,6 +119,7 @@ A collection of single-file browser-native utilities. All logic runs client-side
 |------|-------------|
 | #️⃣ [Hash Generator](src/hash.html) | MD5, SHA-1, SHA-256 and SHA-512 for text or files — plus checksum compare. |
 | 🔑 [Password Generator](src/password-generator.html) | Strong random passwords or memorable passphrases, with entropy and strength meter. |
+| 🗝️ [Secret & API Key Generator](src/secret-generator.html) | Random secrets and API keys — hex, Base64, UUID or sk_live_-style — with .env output. |
 
 ### Audio
 
