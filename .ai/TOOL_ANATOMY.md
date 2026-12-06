@@ -152,6 +152,7 @@ Icons: SVG only, using the action→icon table in `UI_CONVENTIONS.md`. If a gene
 ## 3. Styling rules
 
 - **Tokens, not hex.** Tool CSS uses `var(--surface)`, `var(--border)`, `var(--text-muted)`, `var(--accent)` and so on (see "Colors & tokens" in the design system). A rule written with tokens needs **no** light-theme override. Hex is only for *content* colours (a gradient preset, a syntax theme, a QR code), never for chrome.
+- **No depth on shared controls.** Don't add `box-shadow`, gradients or `background-image` to shared classes from tool CSS. Depth comes from the site-wide finish (Flat / Bevel, see DESIGN_SYSTEM.md), and local shadows fight it.
 - **No hardcoded accent.** Active, selected and focus states use `var(--accent)` / `var(--accent-h)` or a shared class. Never `#3b82f6`, `blue-500`, `indigo-*` or `sky-*` for UI state.
 - **Prefix tool-local classes** with a short slug abbreviation (`qr-`, `og-`, `rt-`) so they can't collide with shared classes. Keep the inline `<style>` small. If it grows past ~80 lines, look for primitives you should be using instead.
 - **Don't redefine shared classes** inline. Extend with a modifier class, or fix the shared class.

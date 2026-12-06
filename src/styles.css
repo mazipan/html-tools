@@ -110,6 +110,12 @@ h1 { font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; l
   --radius:        0.5rem;   /* bars, toolbars, disclosures */
   --radius-lg:     0.75rem;  /* cards, panels, stages */
   --shadow-lg:     0 8px 24px rgb(0 0 0 / 0.4);  /* popovers, floating widgets */
+  /* Bevel finish (html[data-finish="bevel"]) — light from above */
+  --bevel-hi:      rgb(255 255 255 / 0.12);  /* top inner highlight */
+  --bevel-edge:    rgb(255 255 255 / 0.04);  /* bottom lip under recessed fields */
+  --bevel-lo:      rgb(0 0 0 / 0.5);         /* contact shadow under raised things */
+  --bevel-sheen:   linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 55%, rgb(0 0 0 / 0.12));
+  --bevel-inset:   inset 0 1px 3px rgb(0 0 0 / 0.55);
 }
 html[data-theme="light"] {
   --bg:            #f9fafb;
@@ -126,6 +132,11 @@ html[data-theme="light"] {
   --warn:          #b45309;
   --success:       #15803d;
   --shadow-lg:     0 8px 24px rgb(15 23 42 / 0.12);
+  --bevel-hi:      rgb(255 255 255 / 0.95);
+  --bevel-edge:    rgb(255 255 255 / 0.9);
+  --bevel-lo:      rgb(15 23 42 / 0.14);
+  --bevel-sheen:   linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 60%, rgb(15 23 42 / 0.04));
+  --bevel-inset:   inset 0 1px 2px rgb(15 23 42 / 0.12);
 }
 
 /* Hero title gradient — follows accent color */
@@ -1840,3 +1851,55 @@ html[data-theme="light"] .json-string { color: #047857; }
 html[data-theme="light"] .json-number { color: #c2410c; }
 html[data-theme="light"] .json-bool   { color: #be123c; }
 html[data-theme="light"] .json-null   { color: #be123c; }
+
+/* ── Finish: bevel ─────────────────────────────────────────────
+   Opt-in "shiny bevel" look, chosen in the Tweaks panel (stored as
+   htmltools-theme.finish → html[data-finish="bevel"]). Same tokens, same
+   markup: raised controls get a sheen and a top highlight, fields and tracks
+   are pressed in, accent fills are glossy. Flat stays the default. */
+html[data-finish="bevel"] {
+  --bevel-raised: inset 0 1px 0 var(--bevel-hi), 0 1px 2px var(--bevel-lo);
+  --bevel-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.06) 50%, rgb(0 0 0 / 0.1) 51%, rgb(0 0 0 / 0.16));
+  --bevel-gloss-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 1px 2px var(--bevel-lo), 0 2px 6px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+/* Raised: buttons, pills, icon buttons with a fill, chips */
+html[data-finish="bevel"] :is(.btn-secondary, .btn-danger, .btn-active, .pill, .chip, .btn-icon.subtle, .btn-icon.outline, .kbd) {
+  background-image: var(--bevel-sheen);
+  box-shadow: var(--bevel-raised);
+}
+html[data-finish="bevel"] :is(.btn-primary, .btn-icon.primary, .pill.on, .icon-tile) {
+  background-image: var(--bevel-gloss);
+  box-shadow: var(--bevel-gloss-shadow);
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.25);
+}
+html[data-finish="bevel"] .pill.on { background-color: var(--accent); border-color: color-mix(in srgb, var(--accent) 70%, black); color: #fff; }
+html[data-finish="bevel"] .icon-tile { color: #fff; background-color: var(--accent); border-color: color-mix(in srgb, var(--accent) 70%, black); }
+html[data-finish="bevel"] :is(.btn-secondary, .btn-primary, .pill, .chip):active:not(:disabled) {
+  background-image: none;
+  box-shadow: var(--bevel-inset);
+  transform: translateY(0.5px);
+}
+html[data-finish="bevel"] .btn-icon.ghost:hover:not(:disabled) { background-image: var(--bevel-sheen); box-shadow: var(--bevel-raised); }
+/* Segmented: recessed well, raised pressed segment */
+html[data-finish="bevel"] .segmented { box-shadow: var(--bevel-inset), 0 1px 0 var(--bevel-edge); }
+html[data-finish="bevel"] .segmented > .seg[aria-pressed="true"] { background-image: var(--bevel-sheen); box-shadow: inset 0 1px 0 var(--bevel-hi), inset 0 0 0 1px var(--border-strong), 0 1px 2px var(--bevel-lo); }
+/* Recessed: fields and tracks */
+html[data-finish="bevel"] :is(.input, .textarea, .select, .num-input):not(.editor-body > *) {
+  box-shadow: var(--bevel-inset), 0 1px 0 var(--bevel-edge);
+}
+html[data-finish="bevel"] .switch > input[type="checkbox"] { box-shadow: var(--bevel-inset), 0 1px 0 var(--bevel-edge); }
+html[data-finish="bevel"] .switch > input[type="checkbox"]:checked { background-image: var(--bevel-gloss); }
+html[data-finish="bevel"] .switch > input[type="checkbox"]::after {
+  background: radial-gradient(circle at 50% 30%, #fff, #e5e7eb 70%, #cbd5e1);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.45), inset 0 -1px 0 rgb(0 0 0 / 0.08);
+}
+/* Surfaces: lit from above, lifted off the page */
+html[data-finish="bevel"] :is(.editor, .panel, .toolbar, .card, .stage, .stats-panel, .disclosure) {
+  background-image: var(--bevel-sheen);
+  box-shadow: inset 0 1px 0 var(--bevel-hi), 0 1px 2px var(--bevel-lo), 0 6px 16px -6px var(--bevel-lo);
+}
+html[data-finish="bevel"] .editor-bar { background-image: linear-gradient(180deg, color-mix(in srgb, var(--surface-3) 55%, transparent), transparent); box-shadow: 0 1px 0 var(--bevel-hi); }
+html[data-finish="bevel"] .editor-foot { background-image: linear-gradient(0deg, color-mix(in srgb, var(--surface-3) 40%, transparent), transparent); }
+html[data-finish="bevel"] .editor-body { box-shadow: var(--bevel-inset); }
+html[data-finish="bevel"] .badge { background-image: var(--bevel-sheen); box-shadow: inset 0 1px 0 var(--bevel-hi); }
+html[data-finish="bevel"] :is(.empty-state, .drop-zone) { box-shadow: var(--bevel-inset), 0 1px 0 var(--bevel-edge); }
