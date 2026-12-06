@@ -14,12 +14,27 @@ import semver from 'semver';
 
   // ── 3. Elements ─────────────────────────────────────────────
   const els = {
-    version: $('sv-version'), range: $('sv-range'), pre: $('sv-pre'), clear: $('sv-clear'),
-    error: $('sv-error'), errorWhere: $('sv-error-where'), errorMsg: $('sv-error-msg'), goto: $('sv-goto'),
-    fix: $('sv-fix'), warn: $('sv-warn'), empty: $('sv-empty'), results: $('sv-results'), verdict: $('sv-verdict'),
-    verdictText: $('sv-verdict-text'), verdictBadge: $('sv-verdict-badge'), breakdownWrap: $('sv-breakdown-wrap'),
-    breakdown: $('sv-breakdown'), expansionWrap: $('sv-expansion-wrap'), expansion: $('sv-expansion'),
-    minVersion: $('sv-min'), copyRange: $('sv-copy-range'),
+    version: $('sv-version'),
+    range: $('sv-range'),
+    pre: $('sv-pre'),
+    clear: $('sv-clear'),
+    error: $('sv-error'),
+    errorWhere: $('sv-error-where'),
+    errorMsg: $('sv-error-msg'),
+    goto: $('sv-goto'),
+    fix: $('sv-fix'),
+    warn: $('sv-warn'),
+    empty: $('sv-empty'),
+    results: $('sv-results'),
+    verdict: $('sv-verdict'),
+    verdictText: $('sv-verdict-text'),
+    verdictBadge: $('sv-verdict-badge'),
+    breakdownWrap: $('sv-breakdown-wrap'),
+    breakdown: $('sv-breakdown'),
+    expansionWrap: $('sv-expansion-wrap'),
+    expansion: $('sv-expansion'),
+    minVersion: $('sv-min'),
+    copyRange: $('sv-copy-range'),
   };
 
   // ── 4. Pure logic ───────────────────────────────────────────
@@ -33,7 +48,10 @@ import semver from 'semver';
   }
   function savePrefs() {
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ includePrerelease: state.includePrerelease }));
+      localStorage.setItem(
+        PREFS_KEY,
+        JSON.stringify({ includePrerelease: state.includePrerelease }),
+      );
     } catch {}
   }
 
@@ -49,18 +67,38 @@ import semver from 'semver';
       if (n > 0) {
         if (i >= s.length) {
           const coerced = semver.coerce(raw);
-          return { msg: `${names[n]} version is missing — a version has three numbers, MAJOR.MINOR.PATCH.`, at: at(Math.max(lead, s.length - 1), s.length), fix: coerced?.version };
+          return {
+            msg: `${names[n]} version is missing — a version has three numbers, MAJOR.MINOR.PATCH.`,
+            at: at(Math.max(lead, s.length - 1), s.length),
+            fix: coerced?.version,
+          };
         }
-        if (s[i] !== '.') return { msg: `Expected “.” before the ${names[n].toLowerCase()} number, found “${s[i]}”.`, at: at(i) };
+        if (s[i] !== '.')
+          return {
+            msg: `Expected “.” before the ${names[n].toLowerCase()} number, found “${s[i]}”.`,
+            at: at(i),
+          };
         i++;
       }
       const m = /^\d+/.exec(s.slice(i));
       if (!m) {
         const ch = s[i];
-        if (ch && /[x*]/i.test(ch)) return { msg: `“${ch}” is a wildcard — wildcards belong in the range, a version must be exact.`, at: at(i) };
-        return { msg: `${names[n]} version must be a number${ch ? `, found “${ch}”` : ''}.`, at: at(Math.min(i, Math.max(0, s.length - 1)), i + 1) };
+        if (ch && /[x*]/i.test(ch))
+          return {
+            msg: `“${ch}” is a wildcard — wildcards belong in the range, a version must be exact.`,
+            at: at(i),
+          };
+        return {
+          msg: `${names[n]} version must be a number${ch ? `, found “${ch}”` : ''}.`,
+          at: at(Math.min(i, Math.max(0, s.length - 1)), i + 1),
+        };
       }
-      if (m[0].length > 1 && m[0][0] === '0') return { msg: `${names[n]} version “${m[0]}” has a leading zero, which semver doesn’t allow.`, at: at(i, i + m[0].length), fix: semver.coerce(raw)?.version };
+      if (m[0].length > 1 && m[0][0] === '0')
+        return {
+          msg: `${names[n]} version “${m[0]}” has a leading zero, which semver doesn’t allow.`,
+          at: at(i, i + m[0].length),
+          fix: semver.coerce(raw)?.version,
+        };
       i += m[0].length;
     }
     const idents = (kind, stopAt) => {
@@ -71,13 +109,26 @@ import semver from 'semver';
         if (p >= 0) end = p;
       }
       const body = s.slice(start, end);
-      if (!body) return { msg: `${kind} is empty after “${s[start - 1]}”.`, at: at(start - 1, start) };
+      if (!body)
+        return { msg: `${kind} is empty after “${s[start - 1]}”.`, at: at(start - 1, start) };
       let off = start;
       for (const id of body.split('.')) {
-        if (!id) return { msg: `${kind} has an empty identifier (two dots in a row, or a trailing dot).`, at: at(Math.max(start, off - 1), off) };
+        if (!id)
+          return {
+            msg: `${kind} has an empty identifier (two dots in a row, or a trailing dot).`,
+            at: at(Math.max(start, off - 1), off),
+          };
         const bad = id.search(/[^0-9A-Za-z-]/);
-        if (bad >= 0) return { msg: `“${id[bad]}” isn’t allowed in the ${kind.toLowerCase()} — use letters, digits and hyphens.`, at: at(off + bad) };
-        if (kind === 'Pre-release' && /^0\d+$/.test(id)) return { msg: `Numeric pre-release identifier “${id}” has a leading zero.`, at: at(off, off + id.length) };
+        if (bad >= 0)
+          return {
+            msg: `“${id[bad]}” isn’t allowed in the ${kind.toLowerCase()} — use letters, digits and hyphens.`,
+            at: at(off + bad),
+          };
+        if (kind === 'Pre-release' && /^0\d+$/.test(id))
+          return {
+            msg: `Numeric pre-release identifier “${id}” has a leading zero.`,
+            at: at(off, off + id.length),
+          };
         off += id.length + 1;
       }
       i = end;
@@ -93,7 +144,11 @@ import semver from 'semver';
       const e = idents('Build metadata');
       if (e) return e;
     }
-    if (i < s.length) return { msg: `Unexpected “${s[i]}” after the version — pre-release starts with “-”, build metadata with “+”.`, at: at(i) };
+    if (i < s.length)
+      return {
+        msg: `Unexpected “${s[i]}” after the version — pre-release starts with “-”, build metadata with “+”.`,
+        at: at(i),
+      };
     return null;
   }
 
@@ -118,12 +173,18 @@ import semver from 'semver';
             k++;
           }
           if (t === '-') {
-            if (!toks[k - 1] || !toks[k + 1]) return { msg: 'A hyphen range needs a version on both sides: “1.0.0 - 2.0.0”.', at: [at, end] };
+            if (!toks[k - 1] || !toks[k + 1])
+              return {
+                msg: 'A hyphen range needs a version on both sides: “1.0.0 - 2.0.0”.',
+                at: [at, end],
+              };
             continue;
           }
-          if (semver.validRange(t) === null) return { msg: `“${t}” isn’t a version or comparator.`, at: [at, end] };
+          if (semver.validRange(t) === null)
+            return { msg: `“${t}” isn’t a version or comparator.`, at: [at, end] };
         }
-        if (!set.trim()) return { msg: 'Empty alternative next to “||”.', at: [Math.max(0, base - 2), base] };
+        if (!set.trim())
+          return { msg: 'Empty alternative next to “||”.', at: [Math.max(0, base - 2), base] };
         return { msg: 'This part of the range isn’t valid.', at: [base, base + set.length] };
       }
       base += set.length + 2;
@@ -141,7 +202,8 @@ import semver from 'semver';
   };
 
   function showError(where, d, input, fallback) {
-    els.errorWhere.textContent = d && input.value.length > 1 ? `${where} — column ${d.at[0] + 1}` : where;
+    els.errorWhere.textContent =
+      d && input.value.length > 1 ? `${where} — column ${d.at[0] + 1}` : where;
     els.errorMsg.textContent = d ? d.msg : fallback;
     state.errorTarget = d ? { input, at: d.at } : null;
     show(els.goto, !!d);
@@ -189,25 +251,41 @@ import semver from 'semver';
     show(els.results, true);
 
     const ver = raw ? semver.valid(raw) : null;
-    if (raw && !ver) showError('Version', diagnoseVersion(els.version.value), els.version, `“${raw}” is not a valid semver version.`);
+    if (raw && !ver)
+      showError(
+        'Version',
+        diagnoseVersion(els.version.value),
+        els.version,
+        `“${raw}” is not a valid semver version.`,
+      );
     show(els.breakdownWrap, !!ver);
     if (ver) renderBreakdown(semver.parse(ver));
 
     let expanded = null;
     if (rawRange) {
       expanded = semver.validRange(rawRange, opts);
-      if (expanded === null && !(raw && !ver)) showError('Range', diagnoseRange(els.range.value), els.range, `“${rawRange}” is not a valid semver range.`);
+      if (expanded === null && !(raw && !ver))
+        showError(
+          'Range',
+          diagnoseRange(els.range.value),
+          els.range,
+          `“${rawRange}” is not a valid semver range.`,
+        );
     }
     show(els.expansionWrap, expanded !== null);
     state.expanded = expanded || '';
     if (expanded !== null) {
       const lines = expanded.split('||').map((s) => s.trim() || '*');
-      els.expansion.replaceChildren(...lines.map((l, k) => mk('div', null, `${k ? '|| ' : ''}${l}`)));
+      els.expansion.replaceChildren(
+        ...lines.map((l, k) => mk('div', null, `${k ? '|| ' : ''}${l}`)),
+      );
       let min = null;
       try {
         min = semver.minVersion(rawRange, opts);
       } catch {}
-      els.minVersion.textContent = min ? `Lowest matching version: ${min.version}` : 'No version can satisfy this range.';
+      els.minVersion.textContent = min
+        ? `Lowest matching version: ${min.version}`
+        : 'No version can satisfy this range.';
     }
 
     // Verdict
@@ -219,8 +297,17 @@ import semver from 'semver';
     els.verdict.classList.toggle('is-no', !ok);
     els.verdictBadge.className = `badge ${ok ? 'badge-done' : 'badge-error'}`;
     els.verdictBadge.textContent = ok ? 'Satisfies' : 'Does not satisfy';
-    els.verdictText.replaceChildren(mk('code', null, ver), ok ? ' is within ' : ' is outside ', mk('code', null, rawRange));
-    if (!ok && !state.includePrerelease && semver.prerelease(ver) && semver.satisfies(ver, rawRange, { includePrerelease: true })) {
+    els.verdictText.replaceChildren(
+      mk('code', null, ver),
+      ok ? ' is within ' : ' is outside ',
+      mk('code', null, rawRange),
+    );
+    if (
+      !ok &&
+      !state.includePrerelease &&
+      semver.prerelease(ver) &&
+      semver.satisfies(ver, rawRange, { includePrerelease: true })
+    ) {
       els.warn.textContent = `${ver} is a pre-release, which ranges skip unless they name a pre-release of the same version. It would match with “Include pre-releases” on.`;
       show(els.warn, true);
     }
