@@ -121,6 +121,7 @@ const cleanPath = (f) => (f === 'index.html' ? '/' : `/${f.replace(/\.html$/, ''
 const INTERNAL_PAGES = new Set(tools.tools.filter((t) => t.internal).map((t) => `${t.slug}.html`));
 const routable = htmlFiles.filter((f) => !f.startsWith('google') && !f.startsWith('_')).sort();
 const sitemapPages = routable.filter((f) => !INTERNAL_PAGES.has(f));
+const LEGAL_PAGES = new Set(['privacy.html', 'terms.html']);
 
 // Generate _redirects: 301 .html paths to their clean form so old links keep working.
 const redirects = routable.map((f) => `/${f}  ${cleanPath(f)}  301!`).join('\n');
@@ -134,12 +135,14 @@ const today = new Date().toISOString().split('T')[0];
 const sitemapUrls = sitemapPages
   .map((f) => {
     const loc = `${SITE_URL}${cleanPath(f)}`;
-    const priority = f === 'index.html' ? '1.0' : '0.8';
+    // Legal pages (privacy, terms) change rarely and aren't landing pages.
+    const legal = LEGAL_PAGES.has(f);
+    const priority = f === 'index.html' ? '1.0' : legal ? '0.3' : '0.8';
     return [
       `  <url>`,
       `    <loc>${loc}</loc>`,
       `    <lastmod>${today}</lastmod>`,
-      `    <changefreq>daily</changefreq>`,
+      `    <changefreq>${legal ? 'monthly' : 'daily'}</changefreq>`,
       `    <priority>${priority}</priority>`,
       `  </url>`,
     ].join('\n');

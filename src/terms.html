@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <include src="_partials/meta-base.html"></include>
+  <title>Terms of Use — HTML Tools</title>
+  <meta name="description" content="The terms for using HTML Tools: free browser-based utilities, provided as is, with your content staying yours.">
+  <link rel="canonical" href="https://tools.mazipan.space/terms">
+  <meta property="og:title" content="Terms of Use — HTML Tools">
+  <meta property="og:description" content="Free browser-based utilities, provided as is. Your content stays yours.">
+  <meta property="og:url" content="https://tools.mazipan.space/terms">
+  <meta name="twitter:title" content="Terms of Use — HTML Tools">
+  <meta name="twitter:description" content="Free browser-based utilities, provided as is. Your content stays yours.">
+  <include src="_partials/meta-social.html"></include>
+  <include src="_partials/head-fonts.html"></include>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Legal pages (privacy, terms) share these lg- styles. */
+    .lg-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin-bottom: 2rem; }
+    .lg-summary li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.85rem 1rem; font-size: 0.85rem; line-height: 1.5; color: var(--text); }
+    .lg-summary .icon { color: var(--accent-h); flex-shrink: 0; margin-top: 0.15rem; }
+    .lg-toc { margin-bottom: 2rem; }
+    .lg-toc ol { list-style: decimal; padding-left: 1.25rem; columns: 2 14rem; font-size: 0.85rem; }
+    .lg-toc a { color: var(--text-muted); text-decoration: none; }
+    .lg-toc a:hover { color: var(--accent-h); }
+    .lg-body section { margin-bottom: 2rem; scroll-margin-top: 1.5rem; }
+    .lg-body h2 { font-size: 1.15rem; font-weight: 600; color: var(--text-strong); margin-bottom: 0.6rem; }
+    .lg-body p, .lg-body li { font-size: 0.9rem; line-height: 1.75; color: var(--text-muted); }
+    .lg-body p + p { margin-top: 0.6rem; }
+    .lg-body ul { list-style: disc; padding-left: 1.25rem; margin-top: 0.5rem; }
+    .lg-body li + li { margin-top: 0.35rem; }
+    .lg-body ul + p { margin-top: 0.6rem; }
+    .lg-body strong { color: var(--text); font-weight: 600; }
+    .lg-body code { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text); }
+    .lg-body a { color: var(--accent-h); text-decoration: underline; text-underline-offset: 2px; }
+    .lg-meta { font-size: 0.8rem; color: var(--text-subtle); }
+  </style>
+  <include src="_partials/head-theme.html"></include>
+</head>
+<body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
+  <include src="_partials/icons-lucide.html"></include>
+
+  <header class="border-b border-gray-800 px-6 py-4">
+    <nav aria-label="Breadcrumb" class="max-w-[900px] mx-auto flex items-center gap-3">
+      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">
+        HTML Tools
+      </a>
+      <span class="text-gray-700">/</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-scale"/></svg> Terms of Use</span>
+    </nav>
+  </header>
+
+  <main class="max-w-[900px] mx-auto w-full flex-1 py-8 px-6">
+    <header class="mb-7">
+      <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-scale"/></svg></span>Terms of Use</h1>
+      <p class="mt-1.5 lg-meta">Last updated: <time datetime="2026-12-06">2026-12-06</time></p>
+    </header>
+
+    <ul class="lg-summary" aria-label="Summary">
+      <li class="card"><svg class="icon" aria-hidden="true"><use href="#lu-gift"/></svg><span><strong>Free to use</strong>, for personal and commercial work, with no account.</span></li>
+      <li class="card"><svg class="icon" aria-hidden="true"><use href="#lu-file-check"/></svg><span><strong>Your content stays yours.</strong> We never receive it, so we claim no rights to it.</span></li>
+      <li class="card"><svg class="icon" aria-hidden="true"><use href="#lu-triangle-alert"/></svg><span><strong>Provided as is.</strong> Check important results before you rely on them.</span></li>
+    </ul>
+
+    <nav class="lg-toc panel" aria-label="Contents">
+      <ol>
+        <li><a href="#acceptance">Acceptance</a></li>
+        <li><a href="#service">The service</a></li>
+        <li><a href="#content">Your content</a></li>
+        <li><a href="#use">Acceptable use</a></li>
+        <li><a href="#ip">Open source and trademarks</a></li>
+        <li><a href="#third-parties">Third-party services</a></li>
+        <li><a href="#warranty">No warranty</a></li>
+        <li><a href="#liability">Limitation of liability</a></li>
+        <li><a href="#changes">Changes</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
+
+    <div class="lg-body">
+      <section id="acceptance">
+        <h2>1. Acceptance</h2>
+        <p>These terms apply to your use of HTML Tools at <a href="https://tools.mazipan.space">tools.mazipan.space</a> ("the site"), a personal, open-source project run by Irfan Maulana ("we", "us"). By using the site you agree to them. If you don't agree, please don't use the site.</p>
+      </section>
+
+      <section id="service">
+        <h2>2. The service</h2>
+        <p>The site offers free utilities that run entirely in your web browser: formatters, converters, generators and image, PDF and audio tools. There is no account and no paid tier. We may add, change or remove tools, or take the site offline, at any time and without notice. You may use the tools for personal and commercial work.</p>
+      </section>
+
+      <section id="content">
+        <h2>3. Your content</h2>
+        <p>Files and text you use with a tool are processed on your own device and are never uploaded to us (see the <a href="privacy.html">Privacy Policy</a>). You keep all rights to your content and to the output you create, and you are responsible for having the right to use the content you process: for example, permission to edit an image, remove a watermark or modify a document.</p>
+      </section>
+
+      <section id="use">
+        <h2>4. Acceptable use</h2>
+        <p>Use the site lawfully. In particular, don't use it to:</p>
+        <ul>
+          <li>infringe someone else's copyright, trademark, privacy or other rights;</li>
+          <li>create documents meant to deceive, such as forged invoices, signatures or certificates;</li>
+          <li>attack, overload or disrupt the site or the services it uses, or scrape it in a way that degrades it for others.</li>
+        </ul>
+        <p>Generated passwords, secrets, hashes and identifiers come from your browser's cryptographic APIs, but how you store and use them is your responsibility.</p>
+      </section>
+
+      <section id="ip">
+        <h2>5. Open source and trademarks</h2>
+        <p>The site's source code is published under the <a href="https://github.com/mazipan/html-tools/blob/main/LICENSE" rel="noreferrer noopener" target="_blank">MIT License</a>; you may use, copy and modify it under that license. Bundled third-party libraries and icons keep their own licenses, which are credited in the code. Brand names and logos that appear in some tools (for example the QR code logo presets) belong to their owners and are shown only to identify those services.</p>
+      </section>
+
+      <section id="third-parties">
+        <h2>6. Third-party services</h2>
+        <p>A few features rely on services we don't control, such as the public proxy used by Meta Tag Preview in URL mode, Google Fonts and the jsDelivr CDN. Links to other websites are provided for convenience. We aren't responsible for third-party services or sites, their availability or their content.</p>
+      </section>
+
+      <section id="warranty">
+        <h2>7. No warranty</h2>
+        <p>The site and its tools are provided <strong>"as is" and "as available"</strong>, without warranties of any kind, express or implied, including fitness for a particular purpose, accuracy and non-infringement. Conversions, calculations, compression and generated output can contain errors. Browsers also differ in what they support. Keep your originals, and check results before you rely on them, especially for anything financial, legal, medical or safety-related.</p>
+      </section>
+
+      <section id="liability">
+        <h2>8. Limitation of liability</h2>
+        <p>To the fullest extent the law allows, we are not liable for any direct, indirect, incidental or consequential loss arising from your use of, or inability to use, the site. This includes lost data, lost profits and business interruption. Because the service is free, our total liability for any claim is limited to zero. Nothing in these terms limits liability that cannot be limited by law.</p>
+      </section>
+
+      <section id="changes">
+        <h2>9. Changes</h2>
+        <p>We may update these terms. The "Last updated" date above shows when, and the change history is public in the repository. If you keep using the site after a change, you accept the updated terms.</p>
+      </section>
+
+      <section id="contact">
+        <h2>10. Contact</h2>
+        <p>Questions about these terms, or need support? Email <a href="mailto:mazipanneh+toolssupport@gmail.com">mazipanneh+toolssupport@gmail.com</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <include src="_partials/footer-script.html"></include>
+
+  <footer class="max-w-[900px] mx-auto w-full py-8 px-6 border-t border-gray-800 text-center text-sm text-gray-600">
+    <div>&copy; <span id="year"></span> <a href="https://mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Irfan Maulana</a> &amp; Claude</div>
+    <div><span id="deploy-time"></span></div>
+    <div><span id="commit-sha"></span><a href="https://github.com/mazipan/html-tools" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Source</a></div>
+    <div><a href="design-system.html" rel="nofollow" class="text-blue-400 transition-colors">Design system</a> · <a href="privacy.html" class="text-blue-400 transition-colors">Privacy</a> · <a href="terms.html" class="text-blue-400 transition-colors">Terms</a></div>
+    <div><a href="https://baca-quran.id" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Baca Quran</a> · <a href="https://games.mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Games</a></div>
+  </footer>
+</body>
+</html>
