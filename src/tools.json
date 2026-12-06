@@ -1807,7 +1807,7 @@
       "faqs": [
         {
           "q": "Do my images ever leave my computer?",
-          "a": "No. Everything happens locally in your browser using pdf-lib — no upload, no server, no third-party API. JPEGs and PNGs are embedded losslessly; WebP is re-encoded to JPEG before embedding."
+          "a": "No. Everything happens locally in your browser using pdf-lib — no upload, no server, no third-party API. JPEGs and PNGs are embedded losslessly; WebP is re-encoded to PNG (lossless) before embedding, because pdf-lib can't embed WebP directly."
         },
         {
           "q": "What's the difference between Contain, Cover, and Stretch?",

@@ -15,91 +15,42 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    #page-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-      gap: 0.625rem;
-    }
+    /* Workbench frame — same wb- block as image-converter / image-cropper,
+       plus the pg- page grid shared by pdf-splitter, pdf-page-manager and
+       pdf-to-image (identical in each page so they read as one product). */
+    .wb-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 13rem; padding: 2rem 1.5rem; text-align: center; }
+    .wb-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wb-drop.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
+    .wb-drop-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+    .wb-drop-compact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+    .wb-sample { display: flex; justify-content: center; margin-top: 0.75rem; }
+    .wb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
+    .wb-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .wb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
+    .wb-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-top: 0.75rem; color: var(--text-muted); }
+    .wb-stats b { font-weight: 500; color: var(--text); }
+    .wb-k { margin-right: 0.35rem; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-subtle); }
+    .wb-err { font-size: 0.75rem; color: var(--danger); }
+    .wb-sel-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+    .input[aria-invalid="true"] { border-color: var(--danger); }
 
-    .pg-tile {
-      position: relative;
-      background: #0b1220;
-      border: 2px solid #1f2937;
-      border-radius: 0.5rem;
-      cursor: pointer;
-      transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 0.5rem;
-      user-select: none;
-      outline-offset: 2px;
-    }
-    .pg-tile:hover { border-color: #374151; }
+    .pg-stage { display: block; min-height: 0; max-height: min(46rem, 78vh); overflow: auto; padding: 0.75rem; }
+    .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.75rem; }
+    .pg-tile { position: relative; display: flex; flex-direction: column; gap: 0.375rem; padding: 0.375rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; user-select: none; transition: border-color 0.12s, background-color 0.12s, opacity 0.12s; }
+    .pg-tile:hover { border-color: var(--border-strong); }
     .pg-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .pg-tile.selected {
-      border-color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 12%, #0b1220);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
-    }
-
-    .pg-face {
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      background: #111827;
-      border-radius: 0.3rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.8rem;
-      color: #4b5563;
-      position: relative;
-      margin-bottom: 0.3rem;
-      overflow: hidden;
-    }
-
-    .pg-thumb {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: inherit;
-    }
-
-    .pg-badge {
-      position: absolute;
-      bottom: 3px;
-      right: 4px;
-      font-size: 0.55rem;
-      font-family: 'IBM Plex Mono', monospace;
-      background: rgba(0,0,0,0.72);
-      color: #9ca3af;
-      padding: 1px 4px;
-      border-radius: 999px;
-    }
-
-    #range-input.invalid { border-color: #ef4444; }
-
-    #progress-bar-track {
-      width: 100%;
-      height: 6px;
-      background: #1f2937;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    #progress-bar-fill {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 999px;
-      transition: width 0.1s linear;
-      width: 0%;
-    }
-
-    html[data-theme="light"] .pg-tile { background: #f9fafb; border-color: #e5e7eb; }
-    html[data-theme="light"] .pg-tile:hover { border-color: #d1d5db; }
-    html[data-theme="light"] .pg-tile.selected { background: color-mix(in srgb, var(--accent) 8%, #f9fafb); }
-    html[data-theme="light"] .pg-face { background: #f3f4f6; color: #d1d5db; }
+    .pg-tile.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--accent); }
+    .pg-face { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface); color: var(--text-subtle); }
+    .pg-face > img { max-width: 100%; max-height: 100%; outline: 1px solid var(--border); }
+    .pg-face > .icon { width: 1.75rem; height: 1.75rem; }
+    .pg-check { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; display: flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text-subtle); font-size: 0.65rem; font-weight: 600; line-height: 1; opacity: 0; transition: opacity 0.12s; }
+    .pg-check > .icon { width: 0.75rem; height: 0.75rem; }
+    .pg-tile:hover .pg-check, .pg-tile:focus-visible .pg-check, .pg-tile.is-selected .pg-check { opacity: 1; }
+    .pg-tile.is-selected .pg-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+    @media (max-width: 639px) { .pg-grid { grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: 0.5rem; } }
+    .pg-cap { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; min-height: 1.5rem; padding: 0 0.125rem; font-size: 0.7rem; color: var(--text-muted); }
+    .pi-progress { height: 6px; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
+    .pi-progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.15s linear; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -129,120 +80,145 @@
       <p class="mt-1.5 text-sm text-gray-500">Drop a PDF, select pages, choose format and DPI, then download as images. Files never leave your browser.</p>
     </header>
 
-    <!-- Drop zone -->
-    <div id="drop-zone" class="drop-zone p-10 mb-5 text-center" tabindex="0" role="button"
-         aria-label="Drop a PDF here, or click to choose a file">
-      <div class="text-4xl mb-3">🖼️</div>
-      <p class="text-gray-300 font-medium mb-1">Drop a PDF here to start</p>
-      <p class="text-gray-500 text-sm">One file at a time — dropping another replaces the current PDF</p>
-      <p class="text-gray-600 text-xs mt-2">Click to browse</p>
-      <input id="file-input" type="file" accept=".pdf,application/pdf" class="sr-only">
-    </div>
-
-    <!-- Controls (hidden until PDF loaded) -->
-    <div id="controls" class="hidden">
-
-      <!-- Info bar -->
-      <div class="flex items-center justify-between mb-4">
-        <span id="info-bar" class="text-sm text-gray-400 font-mono truncate mr-4"></span>
-        <button id="clear-file-btn" class="btn shrink-0 text-gray-500 hover:text-red-400"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+    <!-- Input -->
+    <section class="mb-6" aria-label="Add a PDF">
+      <label id="drop" class="drop-zone wb-drop">
+        <input id="file-input" type="file" accept="application/pdf,.pdf" class="sr-only">
+        <span id="drop-full" class="contents">
+          <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-file-up"/></svg></span>
+          <span class="wb-drop-title">Drop a PDF or click to browse</span>
+          <span class="field-hint">One PDF at a time · nothing is uploaded</span>
+        </span>
+        <span id="drop-compact" class="wb-drop-compact hidden"><svg class="icon" aria-hidden="true"><use href="#lu-file-up"/></svg> Replace PDF <span class="field-hint">drop or click</span></span>
+      </label>
+      <div id="sample-row" class="wb-sample">
+        <button id="sample-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
       </div>
+      <p id="loader" class="loader hidden mt-4" role="status" aria-live="polite">
+        <svg class="loader-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="var(--accent)"/><circle cx="8" cy="8" r="3" fill="none" stroke="var(--accent)" stroke-width="1.5" class="loader-pulse-ring"/></svg>
+        <span class="loader-msg">Reading PDF</span>
+        <span class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      </p>
+      <div id="error" class="error-bar hidden mt-4" role="alert"></div>
+    </section>
 
-      <!-- Selection controls -->
-      <div class="flex flex-wrap items-center gap-3 mb-4">
-        <label for="range-input" class="text-xs text-gray-500 shrink-0">Pages:</label>
-        <input id="range-input" type="text" class="input input-mono" placeholder="e.g. 1-3, 5, 8-"
-               style="width:200px" aria-label="Page range (e.g. 1-3, 5, 8-)">
-        <div class="flex gap-2">
-          <button id="btn-select-all" class="pill">Select all</button>
-          <button id="btn-invert" class="pill">Invert</button>
-          <button id="btn-clear-sel" class="pill">Clear</button>
-        </div>
-        <span class="text-xs text-gray-600 hidden sm:inline">Shift-click range · Ctrl/⌘-click add/remove</span>
-      </div>
-
-      <!-- Page grid -->
-      <div id="page-grid" class="mb-6" role="group" aria-label="Page selection grid"></div>
-
-      <!-- Output options -->
-      <div class="toolbar flex-wrap gap-x-5 gap-y-3 mb-5">
-
-        <!-- Format -->
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-gray-500">Format</span>
-          <div class="flex gap-1" role="group" aria-label="Output format">
-            <button id="fmt-png"  class="pill pill-sm on">PNG</button>
-            <button id="fmt-jpeg" class="pill pill-sm">JPEG</button>
-            <button id="fmt-webp" class="pill pill-sm">WebP</button>
+    <div id="workspace" class="layout-sidebar hidden" style="--sidebar-w: 18rem">
+      <!-- Options -->
+      <aside class="panel is-sticky" aria-label="Export options">
+        <div class="field">
+          <label for="range-input" class="field-label">Pages</label>
+          <input id="range-input" type="text" class="input input-mono" placeholder="e.g. 1-3, 5, 8-" autocomplete="off" spellcheck="false" aria-describedby="range-hint">
+          <p id="range-hint" class="field-hint">Pages and ranges; <code>8-</code> means 8 to the end.</p>
+          <p id="range-error" class="wb-err hidden" role="alert"></p>
+          <div class="wb-sel-actions">
+            <button id="sel-all" type="button" class="btn btn-secondary btn-sm">Select all</button>
+            <button id="sel-invert" type="button" class="btn btn-secondary btn-sm">Invert</button>
+            <button id="sel-clear" type="button" class="btn btn-secondary btn-sm hidden">Clear</button>
           </div>
         </div>
 
-        <!-- Quality (hidden for PNG) -->
-        <div id="quality-wrap" class="hidden flex items-center gap-2">
-          <span class="text-xs text-gray-500">Quality</span>
-          <input id="quality-range" type="range" class="range" style="width:90px"
-                 min="0.1" max="1.0" step="0.05" value="0.85" aria-label="Output quality">
-          <span id="quality-val" class="text-xs font-mono text-gray-300 tabular-nums" style="min-width:2.5rem">0.85</span>
-        </div>
+        <hr class="panel-divider">
 
-        <!-- DPI -->
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-gray-500">DPI</span>
-          <div class="flex gap-1" role="group" aria-label="Output DPI">
-            <button class="pill pill-sm dpi-btn" data-dpi="72"     title="72 DPI — screen">72</button>
-            <button class="pill pill-sm dpi-btn on" data-dpi="150" title="150 DPI — print preview">150</button>
-            <button class="pill pill-sm dpi-btn" data-dpi="300"    title="300 DPI — print">300</button>
-            <button class="pill pill-sm dpi-btn" data-dpi="custom" title="Custom DPI">Custom</button>
+        <div class="field">
+          <span id="format-label" class="field-label">Format</span>
+          <div class="field-group" role="group" aria-labelledby="format-label">
+            <button class="pill pill-sm" data-format="png" type="button" aria-pressed="false">PNG</button>
+            <button class="pill pill-sm" data-format="jpeg" type="button" aria-pressed="false">JPEG</button>
+            <button class="pill pill-sm" data-format="webp" type="button" aria-pressed="false">WebP</button>
           </div>
-          <input id="dpi-custom" type="number" class="num-input hidden" min="36" max="600"
-                 value="150" aria-label="Custom DPI value" style="width:68px">
+          <p id="format-hint" class="field-hint"></p>
         </div>
 
-        <!-- Background color (JPEG: always; PNG/WebP: opt-in) -->
-        <div id="bg-wrap" class="hidden items-center gap-2 flex">
-          <label id="force-bg-label" class="switch hidden">
-            <input id="toggle-force-bg" type="checkbox">
-            <span>Force background</span>
-          </label>
-          <label class="color-btn" id="bg-color-btn" style="--color-btn-c:#ffffff">
-            <input id="bg-color" type="color" value="#ffffff">
-            <span class="color-btn-swatch"></span>
-            <span class="color-btn-hex" id="bg-color-hex">FFFFFF</span>
-          </label>
+        <div id="quality-field" class="field">
+          <div class="flex items-center justify-between">
+            <label for="quality" class="field-label">Quality</label>
+            <span id="quality-val" class="stats text-gray-400">0.85</span>
+          </div>
+          <input id="quality" type="range" class="range" min="0.1" max="1" step="0.05" value="0.85">
         </div>
 
-        <!-- Filename stem -->
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-gray-500">Filename stem</span>
-          <input id="filename-stem" type="text" class="input input-mono text-sm" style="width:175px"
-                 aria-label="Filename stem for exported images">
+        <div class="field">
+          <span id="dpi-label" class="field-label">Resolution</span>
+          <div class="field-group" role="group" aria-labelledby="dpi-label">
+            <button class="pill pill-sm" data-dpi="72" type="button" aria-pressed="false">72</button>
+            <button class="pill pill-sm" data-dpi="150" type="button" aria-pressed="false">150</button>
+            <button class="pill pill-sm" data-dpi="300" type="button" aria-pressed="false">300</button>
+            <button class="pill pill-sm" data-dpi="custom" type="button" aria-pressed="false">Custom</button>
+          </div>
+          <div id="dpi-custom-row" class="flex items-center gap-2 hidden">
+            <input id="dpi-custom" type="number" class="num-input" min="36" max="600" step="1" value="200" aria-label="Custom DPI">
+            <span class="text-xs text-gray-500">DPI</span>
+          </div>
+          <p id="dpi-hint" class="field-hint"></p>
         </div>
 
+        <div class="field">
+          <span id="bg-label" class="field-label">Background</span>
+          <div class="field-group" role="group" aria-labelledby="bg-label">
+            <button class="pill pill-sm gap-1.5" data-bg="white" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-square"/></svg> White</button>
+            <button class="pill pill-sm gap-1.5" data-bg="transparent" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-square-dashed"/></svg> None</button>
+            <button class="pill pill-sm gap-1.5" data-bg="custom" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-palette"/></svg> Color</button>
+          </div>
+          <div id="bg-row" class="hidden">
+            <label id="bg-color-btn" class="color-btn" style="--color-btn-c:#ffffff">
+              <input id="bg-color" type="color" value="#ffffff" aria-label="Background color">
+              <span class="color-btn-swatch"></span>
+              <span id="bg-color-hex" class="color-btn-hex">FFFFFF</span>
+            </label>
+          </div>
+          <p id="bg-hint" class="field-hint"></p>
+        </div>
+
+        <hr class="panel-divider">
+
+        <div class="field">
+          <label for="filename-stem" class="field-label">File name stem</label>
+          <input id="filename-stem" type="text" class="input input-mono" autocomplete="off" spellcheck="false" aria-describedby="stem-hint">
+          <p id="stem-hint" class="field-hint"></p>
+        </div>
+
+        <div id="reset-row" class="hidden">
+          <button id="reset-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset options</button>
+        </div>
+      </aside>
+
+      <!-- Pages + actions -->
+      <div class="min-w-0 flex flex-col gap-4">
+        <section aria-labelledby="pages-title">
+          <div class="wb-head">
+            <div class="wb-head-start">
+              <h2 id="pages-title" class="pane-title">Pages</h2>
+              <span id="file-name" class="wb-name"></span>
+            </div>
+            <span id="sel-summary" class="stats text-gray-400" aria-live="polite"></span>
+          </div>
+          <div id="pages-stage" class="stage pg-stage">
+            <div id="page-grid" class="pg-grid" role="group" aria-label="Pages — click to select"></div>
+          </div>
+          <div id="file-stats" class="wb-stats stats" aria-live="polite"></div>
+        </section>
+
+        <div id="warn" class="warn-bar hidden" role="status"></div>
+
+        <div id="progress" class="hidden" role="status" aria-live="polite">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="field-hint">Rendering pages…</span>
+            <span id="progress-count" class="stats text-gray-400"></span>
+          </div>
+          <div class="pi-progress"><div id="progress-fill" class="pi-progress-fill"></div></div>
+        </div>
+
+        <div class="action-bar">
+          <button id="run-btn" type="button" class="btn btn-primary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span>Download</span></button>
+          <button id="cancel-btn" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg> Cancel</button>
+          <button id="copy-btn" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+          <span id="run-hint" class="field-hint hidden"></span>
+          <button id="clear-btn" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+          <span id="status" class="field-hint ml-auto" aria-live="polite"></span>
+        </div>
+        <p class="field-hint">Click toggles a page · <kbd class="kbd">Shift</kbd>-click selects a range · arrows move, <kbd class="kbd">Space</kbd> toggles · <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">A</kbd> selects all · <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">Enter</kbd> exports · <kbd class="kbd">Esc</kbd> cancels</p>
       </div>
     </div>
-
-    <!-- Progress -->
-    <div id="progress-wrap" class="hidden mb-5">
-      <div class="flex items-center justify-between mb-1.5">
-        <span class="text-sm text-gray-400">Rendering pages…</span>
-        <span id="progress-count" class="text-xs font-mono text-gray-500 tabular-nums"></span>
-      </div>
-      <div id="progress-bar-track">
-        <div id="progress-bar-fill"></div>
-      </div>
-    </div>
-
-    <!-- Error bar -->
-    <div id="error-bar" class="error-bar hidden mb-4" role="alert"></div>
-
-    <!-- Action bar -->
-    <div class="flex gap-3 items-center flex-wrap">
-      <button id="dl-btn" class="btn btn-primary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
-      <span id="dl-status" class="text-sm text-gray-500"></span>
-    </div>
-
-    <!-- Export stats -->
-    <p id="export-stats" class="stats text-gray-400 hidden mt-3"></p>
 
   </main>
 
