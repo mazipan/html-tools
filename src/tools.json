@@ -218,7 +218,7 @@
       "faqs": [
         {
           "q": "How are nested JSON objects handled?",
-          "a": "Flattened to dot-path columns by default (so address.city becomes its own column). Switch to underscore or JSON-literal modes if you'd rather keep them whole."
+          "a": "Flattened to one column per leaf by default, named by dot path (address.city). Pick a_b for underscore names, or JSON to keep each nested object whole as a JSON string in one cell. If two keys flatten to the same column name, you get a warning."
         },
         {
           "q": "How are arrays inside objects handled?",
@@ -226,7 +226,7 @@
         },
         {
           "q": "Why are numbers in my CSV becoming strings?",
-          "a": "Type inference is on by default. Make sure the value isn't surrounded by extra whitespace or quoted twice. Switch to off if you want exact CSV → JSON.string round-trip."
+          "a": "With Infer types on, numbers, booleans and null are converted, but values with leading zeros such as zip codes or IDs (01234) deliberately stay strings so no digits are lost. Turn Trim on if values carry extra whitespace, or turn Infer types off to keep every cell as a string."
         },
         {
           "q": "Does it auto-detect the delimiter?",
@@ -250,7 +250,7 @@
       "faqs": [
         {
           "q": "Are comments preserved when converting YAML to JSON?",
-          "a": "No. JSON has no comment syntax, so they're dropped. The status bar shows a count of how many were stripped so you don't lose them silently."
+          "a": "No. JSON has no comment syntax, so they're dropped. A warning above the output says how many were removed, so you don't lose them silently."
         },
         {
           "q": "How are anchors and aliases handled?",
@@ -266,7 +266,7 @@
         },
         {
           "q": "What's the difference between block and flow style?",
-          "a": "Block uses indentation and dashes — the typical outline-style YAML look. Flow looks more like JSON: `{key: value, list: [a, b]}`. Auto picks block for larger structures and flow for short inline ones."
+          "a": "Block uses indentation and dashes — the typical outline-style YAML look. Flow looks more like JSON: `{key: value, list: [a, b]}`. Auto uses block style for the top two levels and switches to flow for anything nested deeper, which keeps deep structures compact."
         }
       ],
       "maxWidth": "1200px"
