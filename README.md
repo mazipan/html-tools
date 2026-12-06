@@ -35,7 +35,7 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | 🏷️ [SemVer Checker](src/semver-checker.html) | Check if a version satisfies a range — ^, ~, hyphen, wildcard, and more. |
 | 🔑 [JWT Decoder](src/jwt-decoder.html) | Decode JWT header, payload, and signature — timestamps shown as human-readable dates. |
 
-### Ornaments
+### Design
 
 | Tool | Description |
 |------|-------------|
@@ -53,11 +53,18 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | 🖼️ [Image Format Converter](src/image-converter.html) | Convert images between PNG, JPEG, WebP, and AVIF with a quality slider and before/after diff. |
 | 🔏 [Image Watermark](src/image-watermark.html) | Stamp a text or image watermark onto photos — position, opacity, rotation, tiling. |
 
-### Audio
+### PDF
 
 | Tool | Description |
 |------|-------------|
-| 🎵 [MP3 Tag Editor](src/mp3-tag-editor.html) | Edit MP3 tags and album art — smart-fills Artist/Title from the filename. |
+| 📄 [PDF Merger](src/pdf-merger.html) | Combine multiple PDFs into one — reorder pages, pick page ranges, add bookmarks. |
+| 📑 [Image to PDF](src/image-to-pdf.html) | Combine PNG, JPEG, or WebP images into a single PDF — page size, fit, margin, drag-to-reorder. |
+| 🤏 [PDF Compressor](src/pdf-compressor.html) | Shrink PDFs in-browser by re-encoding embedded JPEG images — text stays selectable. |
+| ✂️ [PDF Splitter](src/pdf-splitter.html) | Extract selected pages into one PDF or split to per-page files as a zip. |
+| 🗂️ [PDF Page Manager](src/pdf-page-manager.html) | Reorder, rotate, and delete PDF pages — text stays selectable, undo/redo included. |
+| 💧 [PDF Watermark](src/pdf-watermark.html) | Stamp a text or image watermark onto PDF pages — position, opacity, rotation, tiling. |
+| ✍️ [PDF Signature](src/pdf-signature.html) | Draw, type, or upload a signature and stamp it onto any page of a PDF. |
+| 🖼️ [PDF to Image](src/pdf-to-image.html) | Rasterise PDF pages to PNG, JPEG, or WebP at 72–300 DPI — select pages, download individually or as a zip. |
 
 ### Web / SEO
 
@@ -78,18 +85,11 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | 🪪 [UUID Generator](src/uuid-generator.html) | Generate UUID v4 (random) or v7 (time-ordered) in bulk — copy individually or as a list. |
 | 🎡 [Wheel of Names](src/wheel-of-names.html) | Add names, spin the wheel, and let chance decide — remove winners for elimination-style draws. |
 
-### PDF
+### Audio
 
 | Tool | Description |
 |------|-------------|
-| 📄 [PDF Merger](src/pdf-merger.html) | Combine multiple PDFs into one — reorder pages, pick page ranges, add bookmarks. |
-| 📑 [Image to PDF](src/image-to-pdf.html) | Combine PNG, JPEG, or WebP images into a single PDF — page size, fit, margin, drag-to-reorder. |
-| 🤏 [PDF Compressor](src/pdf-compressor.html) | Shrink PDFs in-browser by re-encoding embedded JPEG images — text stays selectable. |
-| ✂️ [PDF Splitter](src/pdf-splitter.html) | Extract selected pages into one PDF or split to per-page files as a zip. |
-| 🗂️ [PDF Page Manager](src/pdf-page-manager.html) | Reorder, rotate, and delete PDF pages — text stays selectable, undo/redo included. |
-| 💧 [PDF Watermark](src/pdf-watermark.html) | Stamp a text or image watermark onto PDF pages — position, opacity, rotation, tiling. |
-| ✍️ [PDF Signature](src/pdf-signature.html) | Draw, type, or upload a signature and stamp it onto any page of a PDF. |
-| 🖼️ [PDF to Image](src/pdf-to-image.html) | Rasterise PDF pages to PNG, JPEG, or WebP at 72–300 DPI — select pages, download individually or as a zip. |
+| 🎵 [MP3 Tag Editor](src/mp3-tag-editor.html) | Edit MP3 tags and album art — smart-fills Artist/Title from the filename. |
 
 ### Time
 

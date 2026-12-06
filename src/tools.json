@@ -13,47 +13,68 @@
     "JSON": {
       "icon": "🗂️",
       "svgIcon": "braces",
-      "description": "Format, diff, sort, and convert JSON — plus TypeScript and schema generation."
+      "description": "Format, diff, sort, and convert JSON — plus TypeScript and schema generation.",
+      "color": "#6366f1"
     },
     "Code": {
       "icon": "🧑‍💻",
       "svgIcon": "code",
-      "description": "Developer helpers: regex, cron, JWT, semver, diffs, Markdown, SVG, and code screenshots."
+      "description": "Developer helpers: regex, cron, JWT, Base64, URL, hashes, SQL, semver, diffs, and SVG.",
+      "color": "#0ea5e9"
     },
-    "Ornaments": {
+    "Text": {
+      "icon": "📝",
+      "svgIcon": "type",
+      "description": "Count, convert, clean up, and extract text — plus HTML to Markdown.",
+      "color": "#14b8a6"
+    },
+    "Design": {
       "icon": "🎨",
-      "svgIcon": "sparkles",
-      "description": "Decorative CSS and SVG assets — gradients, blobs, and waves."
+      "svgIcon": "palette",
+      "description": "Colors, contrast, palettes, shadows, gradients, blobs, waves, and CSS unit math.",
+      "color": "#ec4899"
     },
     "Image": {
       "icon": "🖼️",
       "svgIcon": "image",
-      "description": "Convert, resize, compress, crop, and watermark images without uploading them."
-    },
-    "Audio": {
-      "icon": "🎵",
-      "svgIcon": "audio-lines",
-      "description": "Edit audio file metadata locally."
-    },
-    "Web / SEO": {
-      "icon": "🌐",
-      "svgIcon": "globe",
-      "description": "Preview link cards, build OG images, and parse user-agent strings."
-    },
-    "Generators": {
-      "icon": "✨",
-      "svgIcon": "wand-sparkles",
-      "description": "QR codes, placeholder text, avatars, favicons, UUIDs, and random picks."
+      "description": "Convert, resize, compress, crop, rotate, watermark, and inspect images without uploading them.",
+      "color": "#f59e0b"
     },
     "PDF": {
       "icon": "📄",
       "svgIcon": "file-text",
-      "description": "Merge, split, compress, sign, and convert PDFs — all on your device."
+      "description": "Merge, split, compress, sign, and convert PDFs — all on your device.",
+      "color": "#ef4444"
+    },
+    "Web / SEO": {
+      "icon": "🌐",
+      "svgIcon": "globe",
+      "description": "Preview link cards, build OG images, and parse user-agent strings.",
+      "color": "#3b82f6"
+    },
+    "Generators": {
+      "icon": "✨",
+      "svgIcon": "wand-sparkles",
+      "description": "QR codes, barcodes, invoices, placeholder text, avatars, favicons, UUIDs, and random picks.",
+      "color": "#8b5cf6"
+    },
+    "Security": {
+      "icon": "🔒",
+      "svgIcon": "shield",
+      "description": "Hashes and strong passwords, generated locally with the Web Crypto API.",
+      "color": "#22c55e"
+    },
+    "Audio": {
+      "icon": "🎵",
+      "svgIcon": "audio-lines",
+      "description": "Edit audio file metadata locally.",
+      "color": "#a855f7"
     },
     "Time": {
       "icon": "⏳",
       "svgIcon": "hourglass",
-      "description": "Stay focused and on schedule."
+      "description": "Timers and timestamp conversion.",
+      "color": "#f97316"
     }
   },
   "tools": [
@@ -372,7 +393,7 @@
       "name": "Gradients",
       "icon": "🎨",
       "svgIcon": "palette",
-      "category": "Ornaments",
+      "category": "Design",
       "card": "Curated gradient collection — copy CSS, Tailwind, or export PNG.",
       "description": "Browse 87 curated gradients and copy as CSS, Tailwind classes, or PNG export. Runs in your browser — no installs, no servers, no tracking.",
       "faqs": [
@@ -400,7 +421,7 @@
       "name": "Blob Generator",
       "icon": "🫧",
       "svgIcon": "shapes",
-      "category": "Ornaments",
+      "category": "Design",
       "card": "Generate organic blob shapes — CSS border-radius or SVG path.",
       "description": "Generate organic blob shapes with CSS border-radius or SVG paths — copy, animate, or download. Runs in your browser, no installs, no tracking.",
       "faqs": [
@@ -766,7 +787,7 @@
       "name": "Wave Generator",
       "icon": "〰️",
       "svgIcon": "waves",
-      "category": "Ornaments",
+      "category": "Design",
       "card": "Generate SVG wave dividers — single wave or stacked layers.",
       "description": "Generate SVG wave dividers — single or stacked layers with custom amplitude, frequency, and gradient fill. Runs in your browser, no tracking.",
       "faqs": [

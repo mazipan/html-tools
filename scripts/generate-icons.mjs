@@ -26,6 +26,7 @@ const EXTRA_ICONS = [
   'target',
   'flame',
   'history',
+  'search', // command palette
 ];
 
 const tools = JSON.parse(readFileSync(resolve(root, 'src/tools.json'), 'utf8'));
