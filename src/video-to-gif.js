@@ -15,15 +15,58 @@
 
 import { applyPalette, GIFEncoder, quantize } from 'gifenc';
 
+// ── 1. Constants & defaults ──────────────────────────────────────────────
+const PREFS_KEY = 'video-to-gif:prefs';
+const DEFAULTS = {
+  fps: 10,
+  width: '480',
+  widthCustom: 400,
+  crop: 'none',
+  speed: 1,
+  colors: 256,
+  loop: 'forever',
+  loopN: 3,
+  dither: false,
+  perFrame: false,
+};
+const CHOICES = {
+  fps: [5, 10, 15, 20, 25],
+  width: ['240', '320', '480', '640', 'original', 'custom'],
+  crop: ['none', '1', '1.7777778', '1.3333333'],
+  speed: [0.5, 1, 1.5, 2],
+  colors: [256, 128, 64, 32],
+  loop: ['forever', 'once', 'n'],
+};
 const MAX_CLIP = 30; // seconds
 const PALETTE_SAMPLES = 8;
 
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    if (!p || typeof p !== 'object') return {};
+    // Drop anything that isn't a valid choice so a stale value can't break plan().
+    for (const [k, list] of Object.entries(CHOICES))
+      if (k in p && !list.includes(p[k])) delete p[k];
+    return p;
+  } catch {
+    return {};
+  }
+}
+function savePrefs() {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(state.opts));
+  } catch {}
+}
+
+// ── 3. Elements ──────────────────────────────────────────────────────────
 const $ = (id) => document.getElementById(id);
 const dropZone = $('drop-zone');
 const fileInput = $('file-input');
 const errorBar = $('error-bar');
+const warnBar = $('warn-bar');
 const workspace = $('workspace');
-const infoBar = $('info-bar');
+const inInfo = $('in-info');
+const outInfo = $('out-info');
 const preview = $('preview');
 const timeline = $('timeline');
 const tlSel = $('tl-sel');
@@ -48,7 +91,10 @@ const resultSec = $('result');
 const resultImg = $('result-img');
 const resultStats = $('result-stats');
 const downloadBtn = $('download-btn');
+const resetBtn = $('reset-btn');
+const sampleBtn = $('sample-btn');
 
+// ── 2. State ─────────────────────────────────────────────────────────────
 const state = {
   file: null,
   url: null,
@@ -58,7 +104,7 @@ const state = {
   vh: 0,
   start: 0,
   end: 0,
-  opts: { fps: 10, width: '480', crop: 'none', speed: 1, colors: 256, loop: 'forever' },
+  opts: { ...DEFAULTS, ...loadPrefs() },
   encoding: false,
   cancel: false,
   resultUrl: null,
@@ -66,7 +112,7 @@ const state = {
   loadToken: 0,
 };
 
-// ── Helpers ──────────────────────────────────────────────────────────────
+// ── 4. Helpers ───────────────────────────────────────────────────────────
 function formatBytes(n) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
@@ -85,6 +131,31 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 function showError(msg) {
   errorBar.textContent = msg;
   errorBar.classList.toggle('hidden', !msg);
+}
+function showWarn(msg) {
+  warnBar.textContent = msg;
+  warnBar.classList.toggle('hidden', !msg);
+}
+// One "KEY value" item for a .wb-stats strip (text only — file names are untrusted).
+function stat(k, v, cls) {
+  const span = document.createElement('span');
+  const key = document.createElement('span');
+  key.className = 'wb-k';
+  key.textContent = k;
+  const val = document.createElement(cls ? 'span' : 'b');
+  if (cls) val.className = cls;
+  val.textContent = v;
+  span.append(key, val);
+  return span;
+}
+function deltaPct(after, before) {
+  const pct = ((after - before) / before) * 100;
+  const text = `${pct > 0 ? '+' : ''}${Math.abs(pct) >= 10 ? Math.round(pct) : pct.toFixed(1)}% vs video`;
+  const cls = Math.abs(pct) < 0.5 ? 'delta-neutral' : pct < 0 ? 'delta-good' : 'delta-bad';
+  return stat('', text, cls);
+}
+function setBtnLabel(btn, text) {
+  btn.querySelector('span').textContent = text;
 }
 
 // ── Loading ──────────────────────────────────────────────────────────────
@@ -188,7 +259,9 @@ async function loadFile(file) {
     showError(
       `Couldn't open “${file.name}”: ${why}. Try re-exporting it as H.264 MP4 or VP9 WebM, or open the page in another browser.`,
     );
-    workspace.classList.add('hidden');
+    state.file = null;
+    state.capture = null;
+    renderLayout();
     preview.removeAttribute('src');
     preview.load();
     return;
@@ -200,14 +273,16 @@ async function loadFile(file) {
   state.start = 0;
   state.end = round2(Math.min(state.duration, 5));
 
-  infoBar.textContent = `${file.name} · ${fmtTime(state.duration)} · ${state.vw}×${state.vh} · ${formatBytes(file.size)}`;
-  infoBar.title = infoBar.textContent;
+  inInfo.replaceChildren(
+    stat('In', fmtTime(state.duration)),
+    stat('Size', `${state.vw}×${state.vh}`),
+    stat('File', formatBytes(file.size)),
+  );
   $('tl-dur').textContent = fmtTime(state.duration);
   for (const h of [hStart, hEnd]) h.setAttribute('aria-valuemax', state.duration.toFixed(2));
   startInput.max = endInput.max = state.duration.toFixed(2);
   capWarn.classList.add('hidden');
-  workspace.classList.remove('hidden');
-  dropZone.classList.add('compact');
+  renderLayout();
   renderRange();
   scheduleSummary();
 }
@@ -224,33 +299,130 @@ function clearAll() {
   preview.load();
   resetResult();
   showError('');
-  workspace.classList.add('hidden');
-  dropZone.classList.remove('compact');
+  showWarn('');
+  renderLayout();
   fileInput.value = '';
+  fileInput.focus();
 }
 
-// ── Drop zone ────────────────────────────────────────────────────────────
-dropZone.addEventListener('click', () => fileInput.click());
-dropZone.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    fileInput.click();
-  }
-});
-dropZone.addEventListener('dragover', (e) => {
-  e.preventDefault();
-  dropZone.classList.add('dragover');
-});
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-dropZone.addEventListener('drop', (e) => {
-  e.preventDefault();
-  dropZone.classList.remove('dragover');
-  const f = e.dataTransfer?.files?.[0];
-  if (f) loadFile(f);
-});
+// Empty ↔ loaded: big drop zone + sample, or a one-line drop zone + workspace.
+function renderLayout() {
+  const loaded = !!state.capture;
+  workspace.classList.toggle('hidden', !loaded);
+  dropZone.classList.toggle('compact', loaded);
+  $('drop-full').classList.toggle('hidden', loaded);
+  $('drop-compact').classList.toggle('hidden', !loaded);
+  $('sample-row').classList.toggle('hidden', loaded || !canRecordSample);
+  const name = loaded ? state.file.name : '';
+  $('drop-name').textContent = name;
+  $('clip-name').textContent = name;
+  $('clip-name').title = name;
+}
+
+// ── Input: file picker (the drop zone is its <label>), drop anywhere, sample
 fileInput.addEventListener('change', () => {
   const f = fileInput.files?.[0];
   if (f) loadFile(f);
+  fileInput.value = '';
+});
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+window.addEventListener('dragenter', (e) => {
+  if (!hasFiles(e)) return;
+  dragDepth++;
+  dropZone.classList.add('dragover');
+});
+window.addEventListener('dragleave', (e) => {
+  if (!hasFiles(e)) return;
+  if (--dragDepth <= 0) {
+    dragDepth = 0;
+    dropZone.classList.remove('dragover');
+  }
+});
+window.addEventListener('dragover', (e) => {
+  if (hasFiles(e)) e.preventDefault();
+});
+window.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  dropZone.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f) loadFile(f);
+});
+
+// "Try a sample": record a 3 s canvas animation with MediaRecorder, so no
+// video file ships with the page. Hidden where recording isn't available.
+const canRecordSample =
+  typeof MediaRecorder !== 'undefined' &&
+  typeof HTMLCanvasElement.prototype.captureStream === 'function' &&
+  ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].some((t) =>
+    MediaRecorder.isTypeSupported(t),
+  );
+async function recordSample() {
+  const W = 640;
+  const H = 360;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) =>
+    MediaRecorder.isTypeSupported(t),
+  );
+  const stream = c.captureStream(30);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2_500_000 });
+  const chunks = [];
+  rec.ondataavailable = (e) => {
+    if (e.data.size) chunks.push(e.data);
+  };
+  const stopped = new Promise((r) => {
+    rec.onstop = r;
+  });
+  const DUR = 3000;
+  let t0 = 0;
+  const draw = (now) => {
+    if (!t0) t0 = now;
+    const t = (now - t0) / 1000;
+    const grad = g.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, `hsl(${(t * 60) % 360} 80% 55%)`);
+    grad.addColorStop(1, `hsl(${(t * 60 + 140) % 360} 80% 45%)`);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) {
+      const x = W / 2 + Math.cos(t * 2 + i * 1.26) * (120 + i * 18);
+      const y = H / 2 + Math.sin(t * 3 + i * 1.26) * 90;
+      g.beginPath();
+      g.arc(x, y, 26 - i * 3, 0, Math.PI * 2);
+      g.fillStyle = `hsl(${i * 72} 90% 85%)`;
+      g.fill();
+    }
+    g.fillStyle = '#fff';
+    g.font = 'bold 44px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillText(`${t.toFixed(1)} s`, W / 2, H - 36);
+    if (now - t0 < DUR) requestAnimationFrame(draw);
+    else rec.stop();
+  };
+  rec.start(250);
+  requestAnimationFrame(draw);
+  await stopped;
+  for (const tr of stream.getTracks()) tr.stop();
+  return new File(chunks, 'sample-clip.webm', { type: 'video/webm' });
+}
+sampleBtn.addEventListener('click', async () => {
+  if (sampleBtn.disabled) return;
+  sampleBtn.disabled = true;
+  setBtnLabel(sampleBtn, 'Recording…');
+  try {
+    await loadFile(await recordSample());
+  } catch (err) {
+    showError(
+      `Couldn't record the sample clip: ${err?.message || err}. Drop a video of your own instead.`,
+    );
+  } finally {
+    sampleBtn.disabled = false;
+    setBtnLabel(sampleBtn, 'Try a sample');
+  }
 });
 $('clear-btn').addEventListener('click', clearAll);
 
@@ -417,25 +589,67 @@ $('play-clip').addEventListener('click', async () => {
 });
 
 // ── Options ──────────────────────────────────────────────────────────────
+function renderOptions() {
+  const o = state.opts;
+  for (const group of document.querySelectorAll('[data-group]')) {
+    const cur = String(o[group.dataset.group]);
+    for (const b of group.querySelectorAll('button[data-v]')) {
+      const on = b.dataset.v === cur;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+  }
+  widthCustom.classList.toggle('hidden', o.width !== 'custom');
+  loopN.classList.toggle('hidden', o.loop !== 'n');
+  if (document.activeElement !== widthCustom) widthCustom.value = String(o.widthCustom);
+  if (document.activeElement !== loopN) loopN.value = String(o.loopN);
+  optDither.checked = !!o.dither;
+  optPerFrame.checked = !!o.perFrame;
+  resetBtn.classList.toggle(
+    'hidden',
+    Object.keys(DEFAULTS).every((k) => o[k] === DEFAULTS[k]),
+  );
+}
+function onOptionsChange() {
+  savePrefs();
+  renderOptions();
+  scheduleSummary();
+}
 for (const group of document.querySelectorAll('[data-group]')) {
   const key = group.dataset.group;
   group.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-v]');
     if (!btn) return;
-    for (const b of group.querySelectorAll('button')) b.classList.toggle('on', b === btn);
     const v = btn.dataset.v;
-    if (key === 'fps' || key === 'colors') state.opts[key] = Number(v);
-    else if (key === 'speed') state.opts.speed = Number(v);
-    else state.opts[key] = v;
-    if (key === 'width') widthCustom.classList.toggle('hidden', v !== 'custom');
-    if (key === 'loop') loopN.classList.toggle('hidden', v !== 'n');
-    scheduleSummary();
+    state.opts[key] = key === 'fps' || key === 'colors' || key === 'speed' ? Number(v) : v;
+    onOptionsChange();
+    if (key === 'width' && v === 'custom') widthCustom.focus();
+    if (key === 'loop' && v === 'n') loopN.focus();
   });
 }
-widthCustom.addEventListener('input', scheduleSummary);
-loopN.addEventListener('input', scheduleSummary);
-optDither.addEventListener('change', scheduleSummary);
-optPerFrame.addEventListener('change', scheduleSummary);
+widthCustom.addEventListener('input', () => {
+  const v = Math.round(Number(widthCustom.value));
+  if (Number.isFinite(v) && v > 0) state.opts.widthCustom = v;
+  onOptionsChange();
+});
+loopN.addEventListener('input', () => {
+  const v = Math.round(Number(loopN.value));
+  if (Number.isFinite(v) && v > 0) state.opts.loopN = v;
+  onOptionsChange();
+});
+optDither.addEventListener('change', () => {
+  state.opts.dither = optDither.checked;
+  onOptionsChange();
+});
+optPerFrame.addEventListener('change', () => {
+  state.opts.perFrame = optPerFrame.checked;
+  onOptionsChange();
+});
+resetBtn.addEventListener('click', () => {
+  Object.assign(state.opts, DEFAULTS);
+  onOptionsChange();
+  resetBtn.closest('aside').querySelector('button[data-v]')?.focus();
+});
 
 // Derived output geometry + timing from the current options.
 function plan() {
@@ -457,7 +671,7 @@ function plan() {
   }
   let w;
   if (opts.width === 'original') w = sw;
-  else if (opts.width === 'custom') w = clamp(Math.round(Number(widthCustom.value) || 0), 16, 1920);
+  else if (opts.width === 'custom') w = clamp(Math.round(Number(opts.widthCustom) || 0), 16, 1920);
   else w = Number(opts.width);
   w = Math.max(16, Math.min(w, 1920));
   const h = Math.max(1, Math.round((w * sh) / sw));
@@ -474,7 +688,7 @@ function plan() {
   let loopVal = 0; // forever
   if (opts.loop === 'once') loopVal = -1;
   else if (opts.loop === 'n') {
-    const n = clamp(Math.round(Number(loopN.value) || 2), 2, 100);
+    const n = clamp(Math.round(Number(opts.loopN) || 2), 2, 100);
     loopVal = n - 1; // NETSCAPE loop count = extra repeats after the first play
   }
   return { sx, sy, sw, sh, w, h, times, period, loopVal, outDur: (frames * period) / 1000 };
@@ -487,12 +701,27 @@ function scheduleSummary() {
   summaryTimer = setTimeout(estimateSize, 450);
 }
 
+let estimateText = '—';
 function renderSummary() {
   if (!state.duration) return;
   const p = plan();
-  $('sum-dims').textContent = `${p.w}×${p.h}px`;
-  $('sum-frames').textContent = String(p.times.length);
-  $('sum-dur').textContent = `${p.outDur.toFixed(2)} s`;
+  outInfo.replaceChildren(
+    stat('Out', `${p.w}×${p.h}`),
+    stat('Frames', String(p.times.length)),
+    stat('Plays', `${p.outDur.toFixed(2)} s`),
+    stat('Est. size', estimateText),
+  );
+  // Lossy / surprising choices get one sentence each.
+  const warns = [];
+  if (p.w > p.sw)
+    warns.push(
+      `The output is wider than the source (${p.sw} px), so frames are upscaled and will look soft.`,
+    );
+  if (state.opts.colors <= 64 && !state.opts.dither)
+    warns.push(
+      `${state.opts.colors} colours without dithering can band on gradients — turn on Dithering to smooth them.`,
+    );
+  showWarn(warns.join(' '));
 }
 
 // ── Frame capture ────────────────────────────────────────────────────────
@@ -679,17 +908,17 @@ async function estimateSize() {
   if (!state.capture || state.encoding) return;
   const token = ++estimateToken;
   const p = plan();
-  const estEl = $('sum-est');
   if (p.w * p.h * p.times.length === 0) return;
-  estEl.textContent = 'estimating…';
+  estimateText = 'estimating…';
+  renderSummary();
   const n = Math.min(3, p.times.length);
   const sampleTimes = [];
   for (let i = 0; i < n; i++)
     sampleTimes.push(p.times[Math.floor(((i + 0.5) * p.times.length) / n)]);
   const cfg = {
     colors: state.opts.colors,
-    dither: optDither.checked,
-    perFrame: optPerFrame.checked,
+    dither: state.opts.dither,
+    perFrame: state.opts.perFrame,
   };
   try {
     const bytes = await withCapture(() =>
@@ -706,9 +935,13 @@ async function estimateSize() {
     if (!bytes || token !== estimateToken) return;
     const perFrame = (bytes.length - 800) / n; // header + palette overhead is small
     const est = Math.max(bytes.length, 800 + perFrame * p.times.length);
-    estEl.textContent = `≈ ${formatBytes(Math.round(est))}`;
+    estimateText = `≈ ${formatBytes(Math.round(est))}`;
+    renderSummary();
   } catch {
-    if (token === estimateToken) estEl.textContent = '—';
+    if (token === estimateToken) {
+      estimateText = '—';
+      renderSummary();
+    }
   }
 }
 
@@ -718,7 +951,7 @@ function setProgress(phase, done, total) {
   progressLabel.textContent = label;
   progressCount.textContent = `${done} / ${total}`;
   // Palette sampling is the first ~10% of the bar when it runs.
-  const usesPalette = !optPerFrame.checked;
+  const usesPalette = !state.opts.perFrame;
   let f = done / total;
   if (usesPalette) f = phase === 'palette' ? f * 0.1 : 0.1 + f * 0.9;
   progressFill.style.width = `${(f * 100).toFixed(1)}%`;
@@ -730,25 +963,30 @@ function resetResult() {
   state.resultBlob = null;
   resultImg.removeAttribute('src');
   resultSec.classList.add('hidden');
+  downloadBtn.classList.add('hidden');
 }
 
-const makeBtnHtml = makeBtn.innerHTML;
-makeBtn.addEventListener('click', async () => {
+function gifName() {
+  const stem = (state.file?.name || '').replace(/\.[^.]+$/, '') || 'video-to-gif';
+  return `${stem}.gif`;
+}
+
+async function createGif() {
   if (!state.capture || state.encoding) return;
   preview.pause();
   stopClipPlayback();
   const p = plan();
   const cfg = {
     colors: state.opts.colors,
-    dither: optDither.checked,
-    perFrame: optPerFrame.checked,
+    dither: state.opts.dither,
+    perFrame: state.opts.perFrame,
   };
   state.encoding = true;
   state.cancel = false;
   estimateToken++;
   showError('');
   makeBtn.disabled = true;
-  makeBtn.textContent = 'Working…';
+  setBtnLabel(makeBtn, 'Working…');
   cancelBtn.classList.remove('hidden');
   progressWrap.classList.remove('hidden');
   progressFill.style.width = '0%';
@@ -764,7 +1002,7 @@ makeBtn.addEventListener('click', async () => {
   }
   state.encoding = false;
   makeBtn.disabled = false;
-  makeBtn.innerHTML = makeBtnHtml;
+  setBtnLabel(makeBtn, 'Create GIF');
   cancelBtn.classList.add('hidden');
   progressWrap.classList.add('hidden');
   if (!bytes || file !== state.file) return;
@@ -775,11 +1013,22 @@ makeBtn.addEventListener('click', async () => {
   state.resultUrl = URL.createObjectURL(blob);
   resultImg.src = state.resultUrl;
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
-  resultStats.textContent = `${p.w}×${p.h}px · ${p.times.length} frames · ${p.outDur.toFixed(2)} s · ${formatBytes(blob.size)} · made in ${secs} s`;
-  $('sum-est').textContent = formatBytes(blob.size);
+  resultStats.replaceChildren(
+    stat('GIF', `${p.w}×${p.h}`),
+    stat('Frames', String(p.times.length)),
+    stat('Plays', `${p.outDur.toFixed(2)} s`),
+    stat('Size', formatBytes(blob.size)),
+    deltaPct(blob.size, state.file.size),
+    stat('Took', `${secs} s`),
+  );
+  $('result-name').textContent = gifName();
+  estimateText = formatBytes(blob.size);
+  renderSummary();
   resultSec.classList.remove('hidden');
+  downloadBtn.classList.remove('hidden');
   resultSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-});
+}
+makeBtn.addEventListener('click', createGif);
 
 cancelBtn.addEventListener('click', () => {
   state.cancel = true;
@@ -788,11 +1037,40 @@ cancelBtn.addEventListener('click', () => {
 
 downloadBtn.addEventListener('click', () => {
   if (!state.resultBlob) return;
-  const stem = (state.file?.name || 'video').replace(/\.[^.]+$/, '') || 'video';
   const a = document.createElement('a');
   a.href = state.resultUrl;
-  a.download = `${stem}.gif`;
+  a.download = gifName();
   document.body.appendChild(a);
   a.click();
   a.remove();
 });
+
+// ── Keyboard ─────────────────────────────────────────────────────────────
+// Ctrl/⌘+Enter creates the GIF, Esc cancels it, Space plays/pauses the clip —
+// never while typing in a field, and not on controls Space already activates.
+document.addEventListener('keydown', (e) => {
+  if (!state.capture) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    createGif();
+    return;
+  }
+  if (e.key === 'Escape' && state.encoding) {
+    state.cancel = true;
+    progressLabel.textContent = 'Cancelling…';
+    return;
+  }
+  if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  const tag = (t.tagName || '').toLowerCase();
+  if (['input', 'select', 'textarea', 'button', 'a', 'label', 'video', 'summary'].includes(tag))
+    return;
+  if (t.isContentEditable) return;
+  e.preventDefault();
+  if (preview.paused) $('play-clip').click();
+  else preview.pause();
+});
+
+// ── 7. Init ──────────────────────────────────────────────────────────────
+renderOptions();
+renderLayout();

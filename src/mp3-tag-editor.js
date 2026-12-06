@@ -6,9 +6,18 @@
 import { ID3Writer } from 'browser-id3-writer';
 import jsmediatags from 'jsmediatags/dist/jsmediatags.min.js';
 
+// image-utils.js is loaded as a classic script before this module (COMMON_BUGS).
 const { formatBytes, buildStoreZip } = window;
 
-// ── State ───────────────────────────────────────────────────────────────────
+// ── 1. Constants & defaults ─────────────────────────────────────────────────
+const PREFS_KEY = 'mp3-tag-editor:prefs';
+const DEFAULTS = { pattern: 'overwrite', includeLow: false };
+const PATTERNS = ['overwrite', 'tagged', 'artist-title'];
+const MAX_FILES = 100;
+const WARN_MB = 50;
+const REJECT_MB = 200;
+
+// ── 2. State ────────────────────────────────────────────────────────────────
 // Per-file:
 // {
 //   id, file, name,
@@ -17,88 +26,131 @@ const { formatBytes, buildStoreZip } = window;
 //   smartFill: { suggestions: { artist?, title?, track? }, confidence: 'normal'|'low' } | null,
 //   suggestionState: 'pending' | 'applied' | 'dismissed',
 //   sizeBytes,
-//   tagFormat: 'v2.3' | 'v2.4' | 'v1 only' | 'none' | ...,
-//   encoding: 'utf-8'|'latin-1'|'unknown',
+//   tagFormat: 'ID3 v2.3' | 'ID3v1 only' | 'no tags' | 'parsing…' | ...,
 //   warnings: string[],
 //   edited: boolean,
+//   saveState: '' | 'writing' | 'saved' | 'error', saveError: string,
 // }
+const prefs = { ...DEFAULTS, ...loadPrefs() };
+if (!PATTERNS.includes(prefs.pattern)) prefs.pattern = DEFAULTS.pattern;
+prefs.includeLow = !!prefs.includeLow;
 const items = [];
 let selectedId = null;
 let nextId = 1;
-const MAX_FILES = 100;
-const WARN_MB = 50;
-const REJECT_MB = 200;
+let busy = false; // a save is running
+let cancelRequested = false;
 
 // Last applied suggestion for undo (per-file, transient — replaced on next apply)
 let lastUndo = null; // { id, prev: <copy of pending> }
 
-// ── DOM refs ────────────────────────────────────────────────────────────────
-const dropZone = document.getElementById('drop-zone');
-const dropEmpty = document.getElementById('drop-empty');
-const dropCompact = document.getElementById('drop-compact');
-const fileInput = document.getElementById('file-input');
-const errorBar = document.getElementById('error-bar');
-const warnBar = document.getElementById('warn-bar');
-const appPanel = document.getElementById('app-panel');
-const toolbar = document.getElementById('toolbar');
-const smartFillAllBtn = document.getElementById('smart-fill-all-btn');
-const smartFillAllCount = document.getElementById('smart-fill-all-count');
-const includeLowConf = document.getElementById('include-low-conf');
-const filenamePattern = document.getElementById('filename-pattern');
-const filesList = document.getElementById('files-list');
-const fileCountEl = document.getElementById('file-count');
-const clearBtn = document.getElementById('clear-btn');
-const editorEmpty = document.getElementById('editor-empty');
-const editorForm = document.getElementById('editor-form');
-const sugRow = document.getElementById('sug-row');
-const sugItems = document.getElementById('sug-items');
-const sugConfTag = document.getElementById('sug-conf-tag');
-const sugApplyAll = document.getElementById('sug-apply-all');
-const sugDismiss = document.getElementById('sug-dismiss');
-const sugApplied = document.getElementById('sug-applied');
-const sugUndo = document.getElementById('sug-undo');
-const fTitle = document.getElementById('f-title');
-const fArtist = document.getElementById('f-artist');
-const fAlbum = document.getElementById('f-album');
-const fYear = document.getElementById('f-year');
-const fGenre = document.getElementById('f-genre');
-const fTrack = document.getElementById('f-track');
-const fTrackTotal = document.getElementById('f-track-total');
-const fComment = document.getElementById('f-comment');
-const artImg = document.getElementById('art-img');
-const artEmpty = document.getElementById('art-empty');
-const artInfo = document.getElementById('art-info');
-const artReplace = document.getElementById('art-replace');
-const artRemove = document.getElementById('art-remove');
-const artInput = document.getElementById('art-input');
-const saveBtn = document.getElementById('save-btn');
-const saveAllBtn = document.getElementById('save-all-btn');
-const statusEl = document.getElementById('status');
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    return p && typeof p === 'object' ? p : {};
+  } catch {
+    return {};
+  }
+}
+function savePrefs() {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {}
+}
+
+// ── 3. Elements ─────────────────────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+const dropZone = $('drop-zone');
+const dropEmpty = $('drop-empty');
+const dropCompact = $('drop-compact');
+const fileInput = $('file-input');
+const errorBar = $('error-bar');
+const warnBar = $('warn-bar');
+const appPanel = $('app-panel');
+const work = $('work');
+const queueSection = $('queue-section');
+const summaryEl = $('summary');
+const smartFillAllBtn = $('smart-fill-all-btn');
+const smartFillAllCount = $('smart-fill-all-count');
+const lowConfWrap = $('low-conf-wrap');
+const includeLowConf = $('include-low-conf');
+const filenamePattern = $('filename-pattern');
+const resetBtn = $('reset-btn');
+const filesList = $('files-list');
+const fileCountEl = $('file-count');
+const clearBtn = $('clear-btn');
+const editorName = $('editor-name');
+const editorBadge = $('editor-badge');
+const editorEmpty = $('editor-empty');
+const editorForm = $('editor-form');
+const sugRow = $('sug-row');
+const sugItems = $('sug-items');
+const sugConfTag = $('sug-conf-tag');
+const sugApplyAll = $('sug-apply-all');
+const sugDismiss = $('sug-dismiss');
+const sugApplied = $('sug-applied');
+const sugUndo = $('sug-undo');
+const fTitle = $('f-title');
+const fArtist = $('f-artist');
+const fAlbum = $('f-album');
+const fYear = $('f-year');
+const fGenre = $('f-genre');
+const fTrack = $('f-track');
+const fTrackTotal = $('f-track-total');
+const fComment = $('f-comment');
+const artImg = $('art-img');
+const artEmpty = $('art-empty');
+const artInfo = $('art-info');
+const artReplace = $('art-replace');
+const artRemove = $('art-remove');
+const artInput = $('art-input');
+const saveBtn = $('save-btn');
+const saveAllBtn = $('save-all-btn');
+const cancelBtn = $('cancel-btn');
+const statusEl = $('status');
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
-function escHtml(s) {
-  return String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+// Tiny DOM builder: h('span', { class: 'x', text: 'y' }, child…). Text goes in
+// via textContent, so file names and tag values are never parsed as HTML.
+function h(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else node.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of children) if (c != null && c !== false) node.append(c);
+  return node;
 }
+function icon(href) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', href);
+  svg.append(use);
+  return svg;
+}
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
+// Errors stay until the next action clears them (no auto-hide).
 function showError(msg) {
   errorBar.textContent = msg;
-  errorBar.classList.remove('hidden');
-  clearTimeout(showError._t);
-  showError._t = setTimeout(() => errorBar.classList.add('hidden'), 6000);
+  errorBar.classList.toggle('hidden', !msg);
 }
 function hideError() {
-  errorBar.classList.add('hidden');
+  showError('');
 }
-
 function showWarn(msg) {
   warnBar.textContent = msg;
-  warnBar.classList.remove('hidden');
-  clearTimeout(showWarn._t);
-  showWarn._t = setTimeout(() => warnBar.classList.add('hidden'), 8000);
+  warnBar.classList.toggle('hidden', !msg);
+}
+let statusTimer = 0;
+function flashStatus(msg, ms = 3000) {
+  statusEl.textContent = msg;
+  clearTimeout(statusTimer);
+  if (msg && ms) statusTimer = setTimeout(() => (statusEl.textContent = ''), ms);
 }
 
 // ── jsmediatags Promise wrapper ─────────────────────────────────────────────
@@ -320,25 +372,47 @@ function describeTagFormat(rawTag) {
   return t || 'tagged';
 }
 
+// ── Save (write tags) ───────────────────────────────────────────────────────
+async function writeTagsForItem(item) {
+  const buf = await item.file.arrayBuffer();
+  const writer = new ID3Writer(buf);
+  const p = item.pending;
+  if (p.title) writer.setFrame('TIT2', p.title);
+  if (p.artist) writer.setFrame('TPE1', [p.artist]);
+  if (p.album) writer.setFrame('TALB', p.album);
+  if (p.year) {
+    const y = parseInt(p.year, 10);
+    if (!Number.isNaN(y)) writer.setFrame('TYER', y);
+  }
+  if (p.genre) writer.setFrame('TCON', [p.genre]);
+  if (p.trackN) {
+    const tStr = p.trackTotal ? `${p.trackN}/${p.trackTotal}` : String(p.trackN);
+    writer.setFrame('TRCK', tStr);
+  }
+  if (p.comment) {
+    writer.setFrame('COMM', { language: 'eng', description: '', text: p.comment });
+  }
+  if (p.art?.bytes && p.art.bytes.byteLength > 0) {
+    try {
+      writer.setFrame('APIC', {
+        type: 3, // Cover (front)
+        data: p.art.bytes.buffer.slice(
+          p.art.bytes.byteOffset,
+          p.art.bytes.byteOffset + p.art.bytes.byteLength,
+        ),
+        description: '',
+      });
+    } catch (err) {
+      item.warnings.push(`Album art could not be embedded: ${err.message || err}`);
+    }
+  }
+  writer.addTag();
+  return writer.getBlob(); // audio/mpeg blob
+}
+
 // ── Add a file ──────────────────────────────────────────────────────────────
 async function addFile(file) {
-  if (items.length >= MAX_FILES) {
-    showError(`Reached ${MAX_FILES}-file limit; remove some to add more.`);
-    return false;
-  }
   const sizeBytes = file.size;
-  if (sizeBytes > REJECT_MB * 1024 * 1024) {
-    showError(
-      `${file.name} is ${(sizeBytes / 1024 / 1024).toFixed(1)} MB — over the ${REJECT_MB} MB limit.`,
-    );
-    return false;
-  }
-  if (sizeBytes > WARN_MB * 1024 * 1024) {
-    showWarn(
-      `${file.name} is large (${(sizeBytes / 1024 / 1024).toFixed(0)} MB); processing may use significant memory.`,
-    );
-  }
-
   const id = String(nextId++);
   const item = {
     id,
@@ -350,9 +424,10 @@ async function addFile(file) {
     suggestionState: 'pending',
     sizeBytes,
     tagFormat: 'parsing…',
-    encoding: 'unknown',
     warnings: [],
     edited: false,
+    saveState: '',
+    saveError: '',
   };
   items.push(item);
   renderCard(item);
@@ -360,6 +435,7 @@ async function addFile(file) {
 
   // Parse tags asynchronously
   const rawTag = await readTagsAsync(file);
+  if (!items.includes(item)) return; // removed while parsing
   item.parsed = normalizeParsed(rawTag);
   item.pending = { ...item.parsed, art: item.parsed.art };
   item.tagFormat = describeTagFormat(rawTag);
@@ -378,135 +454,200 @@ async function addFile(file) {
   renderCard(item);
   if (item.id === selectedId) bindEditor(item);
   updateToolbarState();
-  return true;
 }
 
 // ── File-card rendering ─────────────────────────────────────────────────────
-function renderCard(item) {
-  let card = document.getElementById(`card-${item.id}`);
-  if (!card) {
-    card = document.createElement('div');
-    card.id = `card-${item.id}`;
-    card.className = 'mp3-card';
-    card.tabIndex = 0;
-    card.setAttribute('role', 'button');
-    card.addEventListener('click', () => selectFile(item.id));
-    card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        selectFile(item.id);
-      }
-    });
-    filesList.appendChild(card);
-  }
-  card.classList.toggle('is-selected', item.id === selectedId);
-
-  const badges = [];
-  if (item.tagFormat === 'parsing…') {
-    badges.push(`<span class="badge badge-working">parsing…</span>`);
-  } else if (item.tagFormat === 'no tags') {
-    badges.push(`<span class="badge badge-warn">no tags</span>`);
-  } else if (item.tagFormat === 'ID3v1 only') {
-    badges.push(`<span class="badge badge-warn">ID3v1 only</span>`);
-  } else {
-    badges.push(`<span class="badge badge-done">${escHtml(item.tagFormat)}</span>`);
-  }
-  if (item.edited) badges.push(`<span class="badge badge-working">edited</span>`);
-  if (item.smartFill && item.suggestionState === 'pending') {
-    const count = Object.keys(item.smartFill.suggestions).length;
-    const cls = item.smartFill.confidence === 'low' ? 'badge-warn' : 'badge-working';
-    badges.push(`<span class="badge ${cls}">✨ ${count} sug</span>`);
-  }
-  if (item.warnings.length) {
-    badges.push(
-      `<span class="badge badge-warn" title="${escHtml(item.warnings.join('; '))}">!</span>`,
-    );
-  }
-
-  card.innerHTML = `
-    <div class="min-w-0">
-      <div class="mp3-card-name" title="${escHtml(item.name)}">${escHtml(item.name)}</div>
-      <div class="mp3-card-meta">
-        <span>${formatBytes(item.sizeBytes)}</span>
-        ${badges.join('')}
-      </div>
-    </div>
-    <div class="mp3-card-actions">
-      <button class="btn-icon ghost btn-icon-sm" data-action="remove" data-id="${item.id}" aria-label="Remove" title="Remove">
-        <svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg>
-      </button>
-    </div>
-  `;
+function tagBadge(item) {
+  if (item.tagFormat === 'parsing…') return ['badge-working', 'parsing…'];
+  if (item.tagFormat === 'no tags' || item.tagFormat === 'ID3v1 only')
+    return ['badge-warn', item.tagFormat];
+  return ['badge-done', item.tagFormat];
 }
 
-// Card action delegation (remove button)
-filesList.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-action="remove"]');
-  if (!btn) return;
-  e.stopPropagation();
-  removeFile(btn.dataset.id);
-});
+function renderCard(item) {
+  const old = document.getElementById(`card-${item.id}`);
+  const focused = old?.contains(document.activeElement)
+    ? document.activeElement.dataset.action
+    : null;
+  const [tagCls, tagText] = tagBadge(item);
+  const badges = [h('span', { class: `badge ${tagCls}`, text: tagText })];
+  if (item.saveState === 'writing')
+    badges.push(h('span', { class: 'badge badge-working', text: 'writing…' }));
+  else if (item.saveState === 'saved')
+    badges.push(h('span', { class: 'badge badge-done', text: 'saved' }));
+  else if (item.saveState === 'error')
+    badges.push(h('span', { class: 'badge badge-error', text: 'failed' }));
+  if (item.edited) badges.push(h('span', { class: 'badge badge-working', text: 'edited' }));
+  if (item.smartFill && item.suggestionState === 'pending') {
+    const count = Object.keys(
+      filterSuggestions(item.smartFill.suggestions, item.pending || {}),
+    ).length;
+    if (count) {
+      const low = item.smartFill.confidence === 'low';
+      badges.push(
+        h('span', {
+          class: `badge ${low ? 'badge-warn' : 'badge-working'}`,
+          title: low ? 'Low-confidence guess from the filename' : 'Suggested from the filename',
+          text: `${count} suggested`,
+        }),
+      );
+    }
+  }
+  if (item.warnings.length)
+    badges.push(
+      h('span', { class: 'badge badge-warn', title: item.warnings.join('; '), text: 'warning' }),
+    );
+
+  const art = item.pending?.art || item.parsed?.art;
+  const card = h(
+    'li',
+    {
+      id: `card-${item.id}`,
+      class: `file-card wb-card mp3-card${item.id === selectedId ? ' is-selected' : ''}`,
+    },
+    h(
+      'div',
+      { class: 'thumb-box mp3-thumb' },
+      art ? h('img', { src: art.dataUrl, alt: '' }) : icon('#lu-music'),
+    ),
+    h(
+      'div',
+      { class: 'wb-card-main' },
+      h('button', {
+        type: 'button',
+        class: 'mp3-pick wb-name',
+        'data-action': 'select',
+        'aria-current': item.id === selectedId ? 'true' : null,
+        title: item.name,
+        text: item.name,
+      }),
+      h(
+        'div',
+        { class: 'wb-card-line' },
+        h('span', { class: 'mp3-size', text: formatBytes(item.sizeBytes) }),
+        ...badges,
+      ),
+      item.saveError ? h('div', { class: 'wb-err', role: 'alert', text: item.saveError }) : null,
+    ),
+    h(
+      'div',
+      { class: 'wb-card-actions' },
+      item.pending
+        ? h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn-icon ghost btn-icon-sm',
+              'data-action': 'download',
+              'aria-label': `Save ${outputFilename(item)}`,
+              title: `Save ${outputFilename(item)}`,
+            },
+            icon('#icon-download'),
+          )
+        : null,
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn-icon ghost btn-icon-sm',
+          'data-action': 'remove',
+          'aria-label': `Remove ${item.name}`,
+          title: 'Remove',
+        },
+        icon('#icon-x'),
+      ),
+    ),
+  );
+  card.dataset.id = item.id;
+  if (old) old.replaceWith(card);
+  else filesList.append(card);
+  if (focused) card.querySelector(`[data-action="${focused}"]`)?.focus();
+}
+
+function renderAllCards() {
+  for (const it of items) renderCard(it);
+}
+
+function renderSummary() {
+  const total = items.reduce((a, i) => a + i.sizeBytes, 0);
+  const edited = items.filter((i) => i.edited).length;
+  fileCountEl.textContent = items.length ? `(${items.length})` : '';
+  summaryEl.textContent = `${formatBytes(total)}${edited ? ` · ${edited} edited` : ''}`;
+}
 
 function removeFile(id) {
   const idx = items.findIndex((it) => it.id === id);
   if (idx < 0) return;
   items.splice(idx, 1);
   document.getElementById(`card-${id}`)?.remove();
+  if (lastUndo?.id === id) lastUndo = null;
   if (selectedId === id) {
     selectedId = null;
-    if (items.length > 0) selectFile(items[0].id);
-    else {
-      editorForm.classList.add('hidden');
-      editorEmpty.classList.remove('hidden');
-    }
+    if (items.length > 0) selectFile(items[Math.min(idx, items.length - 1)].id);
+    else bindEditor(null);
   }
   updateView();
   updateToolbarState();
 }
 
-function selectFile(id) {
+function selectFile(id, focus = false) {
   const item = items.find((it) => it.id === id);
   if (!item) return;
   selectedId = id;
   for (const it of items) {
     const card = document.getElementById(`card-${it.id}`);
-    if (card) card.classList.toggle('is-selected', it.id === id);
+    if (!card) continue;
+    card.classList.toggle('is-selected', it.id === id);
+    const pick = card.querySelector('[data-action="select"]');
+    if (it.id === id) pick?.setAttribute('aria-current', 'true');
+    else pick?.removeAttribute('aria-current');
   }
+  if (focus) document.querySelector(`#card-${id} [data-action="select"]`)?.focus();
   bindEditor(item);
 }
 
 // ── Editor binding ──────────────────────────────────────────────────────────
 let bindingActive = false; // suppress input listeners during programmatic fills
 
+function renderEditorHead(item) {
+  editorName.textContent = item ? item.name : '';
+  editorName.title = item ? item.name : '';
+  editorBadge.classList.toggle('hidden', !item);
+  if (item) {
+    const [cls, text] = tagBadge(item);
+    editorBadge.className = `badge ${cls}`;
+    editorBadge.textContent = text;
+  }
+}
+
 function bindEditor(item) {
-  editorEmpty.classList.add('hidden');
-  editorForm.classList.remove('hidden');
+  renderEditorHead(item);
+  editorEmpty.classList.toggle('hidden', !!item);
+  editorForm.classList.toggle('hidden', !item);
+  renderActions();
+  if (!item) return;
+
+  bindingActive = true;
+  const p = item.pending || {};
+  fTitle.value = p.title || '';
+  fArtist.value = p.artist || '';
+  fAlbum.value = p.album || '';
+  fYear.value = p.year || '';
+  fGenre.value = p.genre || '';
+  fTrack.value = p.trackN || '';
+  fTrackTotal.value = p.trackTotal || '';
+  fComment.value = p.comment || '';
+  setArt(p.art || null);
+  bindingActive = false;
+  // Fields stay read-only until the tag has been parsed.
+  for (const el of editorForm.querySelectorAll('input, textarea, button'))
+    el.disabled = !item.pending;
 
   if (!item.pending) {
-    // Still parsing — show a placeholder by clearing fields
-    bindingActive = true;
-    fTitle.value = fArtist.value = fAlbum.value = fYear.value = fGenre.value = '';
-    fTrack.value = fTrackTotal.value = fComment.value = '';
-    setArt(null);
-    bindingActive = false;
     sugRow.classList.add('hidden');
     sugApplied.classList.add('hidden');
     return;
   }
-
-  bindingActive = true;
-  fTitle.value = item.pending.title || '';
-  fArtist.value = item.pending.artist || '';
-  fAlbum.value = item.pending.album || '';
-  fYear.value = item.pending.year || '';
-  fGenre.value = item.pending.genre || '';
-  fTrack.value = item.pending.trackN || '';
-  fTrackTotal.value = item.pending.trackTotal || '';
-  fComment.value = item.pending.comment || '';
-  setArt(item.pending.art);
-  bindingActive = false;
-
-  // Render suggestion row
   renderSuggestionRow(item);
 }
 
@@ -515,11 +656,10 @@ function renderSuggestionRow(item) {
   if (!item.smartFill || item.suggestionState !== 'pending') {
     sugRow.classList.add('hidden');
     // Show "applied" banner with undo if this item was the last applied
-    if (item.suggestionState === 'applied' && lastUndo?.id === item.id) {
-      sugApplied.classList.remove('hidden');
-    } else {
-      sugApplied.classList.add('hidden');
-    }
+    sugApplied.classList.toggle(
+      'hidden',
+      !(item.suggestionState === 'applied' && lastUndo?.id === item.id),
+    );
     return;
   }
 
@@ -535,17 +675,23 @@ function renderSuggestionRow(item) {
   sugConfTag.classList.toggle('hidden', item.smartFill.confidence !== 'low');
 
   const labels = { artist: 'Artist', title: 'Title', track: 'Track' };
-  sugItems.innerHTML = Object.entries(filtered)
-    .map(
-      ([k, v]) => `
-    <div class="sug-item">
-      <span class="sug-label">${labels[k]}</span>
-      <span class="sug-value" title="${escHtml(v)}">${escHtml(v)}</span>
-      <button class="btn btn-sm" data-sug-key="${k}" type="button">Apply</button>
-    </div>
-  `,
-    )
-    .join('');
+  sugItems.replaceChildren(
+    ...Object.entries(filtered).map(([k, v]) =>
+      h(
+        'div',
+        { class: 'mp3-sug-item' },
+        h('span', { class: 'mp3-sug-label', text: labels[k] }),
+        h('span', { class: 'mp3-sug-value', title: v, text: v }),
+        h('button', {
+          class: 'btn btn-secondary btn-sm',
+          'data-sug-key': k,
+          type: 'button',
+          'aria-label': `Apply suggested ${labels[k]}: ${v}`,
+          text: 'Apply',
+        }),
+      ),
+    ),
+  );
 }
 
 // Suggestion apply / apply all / dismiss
@@ -585,6 +731,7 @@ sugUndo.addEventListener('click', () => {
   updateToolbarState();
 });
 
+let undoTimer = 0;
 function applySuggestion(item, keys) {
   if (!item.smartFill) return;
   // Re-filter so we never overwrite a typed value
@@ -604,8 +751,8 @@ function applySuggestion(item, keys) {
     item.suggestionState = 'applied';
     lastUndo = { id: item.id, prev };
     // Auto-clear the undo affordance after 5s
-    clearTimeout(applySuggestion._t);
-    applySuggestion._t = setTimeout(() => {
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => {
       if (lastUndo?.id === item.id) {
         lastUndo = null;
         if (selectedId === item.id) sugApplied.classList.add('hidden');
@@ -626,6 +773,7 @@ function bindFieldListener(el, key) {
     if (!item?.pending) return;
     item.pending[key] = el.value;
     item.edited = computeEdited(item);
+    if (item.saveState === 'saved') item.saveState = '';
     // Suggestion may have just been filled in — re-render
     if (item.smartFill && item.suggestionState === 'pending') renderSuggestionRow(item);
     renderCard(item);
@@ -659,7 +807,7 @@ function currentItem() {
 // ── Album art ───────────────────────────────────────────────────────────────
 function setArt(art) {
   if (!art) {
-    artImg.src = '';
+    artImg.removeAttribute('src');
     artImg.classList.add('hidden');
     artEmpty.classList.remove('hidden');
     artInfo.textContent = '';
@@ -669,8 +817,7 @@ function setArt(art) {
   artImg.src = art.dataUrl || '';
   artImg.classList.remove('hidden');
   artEmpty.classList.add('hidden');
-  const kb = (art.bytes.byteLength / 1024).toFixed(0);
-  artInfo.textContent = `${art.mime} · ${kb} KB`;
+  artInfo.textContent = `${art.mime} · ${formatBytes(art.bytes.byteLength)}`;
   artRemove.classList.remove('hidden');
 }
 
@@ -680,11 +827,12 @@ artInput.addEventListener('change', async () => {
   artInput.value = '';
   if (!f) return;
   const item = currentItem();
-  if (!item) return;
+  if (!item?.pending) return;
   if (!/^image\/(png|jpeg|webp)$/.test(f.type)) {
-    showError('Album art must be PNG, JPEG, or WebP.');
+    showError(`“${f.name}” can't be used as album art: pick a PNG, JPEG or WebP image.`);
     return;
   }
+  hideError();
   const bytes = new Uint8Array(await f.arrayBuffer());
   const mime =
     f.type === 'image/webp' ? 'image/webp' : f.type === 'image/png' ? 'image/png' : 'image/jpeg';
@@ -692,70 +840,74 @@ artInput.addEventListener('change', async () => {
   setArt(item.pending.art);
   item.edited = computeEdited(item);
   renderCard(item);
+  renderSummary();
 });
 
 artRemove.addEventListener('click', () => {
   const item = currentItem();
-  if (!item) return;
+  if (!item?.pending) return;
   item.pending.art = null;
   setArt(null);
   item.edited = computeEdited(item);
   renderCard(item);
+  renderSummary();
+  artReplace.focus();
 });
 
 // ── Apply-to-all ────────────────────────────────────────────────────────────
+const FIELD_LABELS = {
+  artist: 'Artist',
+  album: 'Album',
+  year: 'Year',
+  genre: 'Genre',
+  art: 'album art',
+};
 document.querySelectorAll('.apply-all-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const src = currentItem();
-    if (!src) return;
+    if (!src?.pending || items.length < 2) return;
     const field = btn.dataset.field;
-    if (items.length < 2) {
-      showError('Only one file loaded — Apply-to-all needs at least two.');
-      return;
-    }
-    const fieldKey = field === 'art' ? 'art' : field;
-    const value = field === 'art' ? src.pending.art : src.pending[fieldKey];
+    const value = src.pending[field];
     let touched = 0;
     for (const it of items) {
-      if (it.id === src.id) continue;
-      if (field === 'art') {
-        it.pending.art = value; // share reference (writers read bytes independently)
-      } else {
-        it.pending[fieldKey] = value || '';
-      }
+      if (it.id === src.id || !it.pending) continue;
+      // Art shares the reference (writers read bytes independently).
+      it.pending[field] = field === 'art' ? value : value || '';
       it.edited = computeEdited(it);
       renderCard(it);
       touched++;
     }
-    statusEl.textContent = `Applied ${field} to ${touched} other file${touched === 1 ? '' : 's'}.`;
-    clearTimeout(applyAllStatus._t);
-    applyAllStatus._t = setTimeout(() => (statusEl.textContent = ''), 3000);
+    renderSummary();
+    flashStatus(`Applied ${FIELD_LABELS[field]} to ${plural(touched, 'other file')}.`);
+    const orig = btn.innerHTML;
+    btn.textContent = field === 'art' ? '✓ Applied' : '✓';
+    setTimeout(() => {
+      btn.innerHTML = orig;
+    }, 1500);
   });
 });
-function applyAllStatus() {} // for the _t timer namespace above
 
 // Hide batch-only affordances when only one file is loaded. "Apply to all" and
 // "Save all (zip)" are no-ops with a single file — showing them adds noise.
-// Also flips an `is-batch` class on the editor form so the field-row grid
-// reclaims the 2rem column that would otherwise sit empty.
+// Also flips an `is-batch` class on the editor form so the row grid reclaims
+// the 2rem column that would otherwise sit empty.
 function refreshBatchAffordances() {
   const isBatch = items.length >= 2;
   editorForm.classList.toggle('is-batch', isBatch);
-  for (const b of document.querySelectorAll('.apply-all-btn')) {
+  work.classList.toggle('is-batch', isBatch);
+  queueSection.classList.toggle('hidden', !isBatch);
+  for (const b of document.querySelectorAll('.apply-all-btn'))
     b.classList.toggle('hidden', !isBatch);
-  }
-  saveAllBtn.classList.toggle('hidden', !isBatch);
 }
 
-// ── Smart fill all (toolbar) ────────────────────────────────────────────────
+// ── Smart fill all ──────────────────────────────────────────────────────────
 // `respectLowConfSwitch=true` (default) honors the "Include uncertain guesses"
 // switch; false ignores it (used to detect whether any low-confidence items
 // exist at all, so we know whether to show the switch).
 function smartFillEligible(item, respectLowConfSwitch = true) {
-  if (!item.smartFill || item.suggestionState !== 'pending') return false;
-  if (respectLowConfSwitch && item.smartFill.confidence === 'low' && !includeLowConf.checked) {
+  if (!item.smartFill || item.suggestionState !== 'pending' || !item.pending) return false;
+  if (respectLowConfSwitch && item.smartFill.confidence === 'low' && !prefs.includeLow)
     return false;
-  }
   return Object.keys(filterSuggestions(item.smartFill.suggestions, item.pending)).length > 0;
 }
 
@@ -768,15 +920,15 @@ function updateToolbarState() {
   // switch — only show it when toggling would actually change the eligible set.
   smartFillAllBtn.classList.toggle('hidden', eligible.length === 0);
   smartFillAllCount.textContent = eligible.length ? `(${eligible.length})` : '';
-  const lowConfWrap = includeLowConf.closest('label');
-  if (lowConfWrap) lowConfWrap.classList.toggle('hidden', !hasLowConf);
+  lowConfWrap.classList.toggle('hidden', !hasLowConf);
 
   refreshBatchAffordances();
-  fileCountEl.textContent = items.length ? `(${items.length})` : '';
+  renderSummary();
+  renderActions();
 }
 
 smartFillAllBtn.addEventListener('click', () => {
-  const eligible = items.filter(smartFillEligible);
+  const eligible = items.filter((it) => smartFillEligible(it));
   let count = 0;
   for (const item of eligible) {
     const keys = Object.keys(filterSuggestions(item.smartFill.suggestions, item.pending));
@@ -786,14 +938,12 @@ smartFillAllBtn.addEventListener('click', () => {
   }
   // Clear undo (it's per-file, but a bulk action defeats it — keep simple)
   lastUndo = null;
-  if (selectedId) {
-    const cur = currentItem();
-    if (cur) bindEditor(cur);
-  }
-  statusEl.textContent = `Smart-filled ${count} file${count === 1 ? '' : 's'}.`;
-  clearTimeout(updateToolbarState._t);
-  updateToolbarState._t = setTimeout(() => (statusEl.textContent = ''), 3000);
+  const cur = currentItem();
+  if (cur) bindEditor(cur);
+  flashStatus(`Smart-filled ${plural(count, 'file')}.`);
   updateToolbarState();
+  if (smartFillAllBtn.classList.contains('hidden')) filenamePattern.focus();
+  else smartFillAllBtn.focus();
 });
 
 function applySuggestionSilent(item, keys) {
@@ -812,143 +962,182 @@ function applySuggestionSilent(item, keys) {
   renderCard(item);
 }
 
-includeLowConf.addEventListener('change', updateToolbarState);
-
-// ── Save (write tags) ───────────────────────────────────────────────────────
-async function writeTagsForItem(item) {
-  const buf = await item.file.arrayBuffer();
-  const writer = new ID3Writer(buf);
-  const p = item.pending;
-  if (p.title) writer.setFrame('TIT2', p.title);
-  if (p.artist) writer.setFrame('TPE1', [p.artist]);
-  if (p.album) writer.setFrame('TALB', p.album);
-  if (p.year) {
-    const y = parseInt(p.year, 10);
-    if (!Number.isNaN(y)) writer.setFrame('TYER', y);
-  }
-  if (p.genre) writer.setFrame('TCON', [p.genre]);
-  if (p.trackN) {
-    const tStr = p.trackTotal ? `${p.trackN}/${p.trackTotal}` : String(p.trackN);
-    writer.setFrame('TRCK', tStr);
-  }
-  if (p.comment) {
-    writer.setFrame('COMM', { language: 'eng', description: '', text: p.comment });
-  }
-  if (p.art?.bytes && p.art.bytes.byteLength > 0) {
-    try {
-      writer.setFrame('APIC', {
-        type: 3, // Cover (front)
-        data: p.art.bytes.buffer.slice(
-          p.art.bytes.byteOffset,
-          p.art.bytes.byteOffset + p.art.bytes.byteLength,
-        ),
-        description: '',
-      });
-    } catch (err) {
-      item.warnings.push(`Album art could not be embedded: ${err.message || err}`);
-    }
-  }
-  writer.addTag();
-  return writer.getBlob(); // audio/mpeg blob
+// ── Options ─────────────────────────────────────────────────────────────────
+function renderOptions() {
+  filenamePattern.value = prefs.pattern;
+  includeLowConf.checked = prefs.includeLow;
+  resetBtn.classList.toggle(
+    'hidden',
+    prefs.pattern === DEFAULTS.pattern && prefs.includeLow === DEFAULTS.includeLow,
+  );
 }
+includeLowConf.addEventListener('change', () => {
+  prefs.includeLow = includeLowConf.checked;
+  savePrefs();
+  renderOptions();
+  updateToolbarState();
+});
+filenamePattern.addEventListener('change', () => {
+  prefs.pattern = filenamePattern.value;
+  savePrefs();
+  renderOptions();
+  renderAllCards(); // per-card Save tooltips show the output name
+});
+resetBtn.addEventListener('click', () => {
+  Object.assign(prefs, DEFAULTS);
+  savePrefs();
+  renderOptions();
+  renderAllCards();
+  updateToolbarState();
+  filenamePattern.focus();
+});
 
 function outputFilename(item) {
-  const pattern = filenamePattern.value;
+  const pattern = prefs.pattern;
   const stem = item.name.replace(/\.mp3$/i, '');
-  if (pattern === 'overwrite') return item.name;
   if (pattern === 'tagged') return `${stem}-tagged.mp3`;
-  if (pattern === 'artist-title') {
+  if (pattern === 'artist-title' && item.pending) {
     const artist = (item.pending.artist || '').replace(/[\\/:*?"<>|]/g, '_').trim();
     const title = (item.pending.title || '').replace(/[\\/:*?"<>|]/g, '_').trim();
     if (artist && title) return `${artist} - ${title}.mp3`;
     if (title) return `${title}.mp3`;
-    return item.name;
   }
   return item.name;
 }
 
-saveBtn.addEventListener('click', async () => {
-  const item = currentItem();
-  if (!item) return;
-  if (!item.pending) {
-    showError('File is still being parsed.');
-    return;
-  }
-  saveBtn.disabled = true;
-  statusEl.textContent = 'Writing tags…';
+// ── Save (single + batch) ───────────────────────────────────────────────────
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function setBtnLabel(btn, text) {
+  btn.querySelector('span').textContent = text;
+}
+
+function renderActions() {
+  const n = items.length;
+  const cur = currentItem();
+  saveBtn.disabled = busy || !cur?.pending;
+  saveAllBtn.classList.toggle('hidden', n < 2);
+  saveAllBtn.disabled = busy;
+  clearBtn.disabled = busy;
+  setBtnLabel(clearBtn, n > 1 ? 'Clear all' : 'Clear');
+  cancelBtn.classList.toggle('hidden', !(busy && n > 1));
+}
+
+async function saveItem(item) {
+  if (!item?.pending || busy) return;
+  busy = true;
+  setBtnLabel(saveBtn, 'Writing…');
+  item.saveState = 'writing';
+  item.saveError = '';
+  renderCard(item);
+  renderActions();
   try {
     const blob = await writeTagsForItem(item);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = outputFilename(item);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    statusEl.textContent = 'Saved.';
+    downloadBlob(blob, outputFilename(item));
+    item.saveState = 'saved';
+    flashStatus(`Saved ${outputFilename(item)}.`);
   } catch (err) {
-    showError(`Save failed: ${err.message || err}`);
-    statusEl.textContent = '';
+    item.saveState = 'error';
+    item.saveError = `Couldn't write tags: ${err.message || err}`;
   } finally {
-    saveBtn.disabled = false;
-    setTimeout(() => {
-      if (statusEl.textContent === 'Saved.') statusEl.textContent = '';
-    }, 3000);
+    busy = false;
+    setBtnLabel(saveBtn, 'Save');
+    renderCard(item);
+    renderActions();
   }
-});
+}
 
-saveAllBtn.addEventListener('click', async () => {
-  if (items.length === 0) return;
-  saveAllBtn.disabled = true;
-  saveBtn.disabled = true;
-  statusEl.textContent = `Writing ${items.length} file${items.length === 1 ? '' : 's'}…`;
+async function saveAll() {
+  if (items.length < 2 || busy) return;
+  busy = true;
+  cancelRequested = false;
+  hideError();
+  setBtnLabel(saveAllBtn, 'Writing…');
+  renderActions();
   const entries = [];
-  const errors = [];
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
+  let failed = 0;
+  const todo = items.slice();
+  for (const it of todo) {
+    it.saveState = '';
+    it.saveError = '';
+  }
+  for (let i = 0; i < todo.length; i++) {
+    if (cancelRequested) break;
+    const item = todo[i];
+    if (!items.includes(item)) continue;
     if (!item.pending) {
-      errors.push(`${item.name}: still parsing`);
+      item.saveState = 'error';
+      item.saveError = 'Still reading the tag — try again in a moment.';
+      failed++;
+      renderCard(item);
       continue;
     }
+    item.saveState = 'writing';
+    renderCard(item);
+    statusEl.textContent = `Writing ${i + 1}/${todo.length}…`;
     try {
-      statusEl.textContent = `Writing ${i + 1}/${items.length}: ${item.name}`;
       const blob = await writeTagsForItem(item);
       entries.push({ name: outputFilename(item), blob });
+      item.saveState = 'saved';
     } catch (err) {
-      errors.push(`${item.name}: ${err.message || err}`);
+      item.saveState = 'error';
+      item.saveError = `Couldn't write tags: ${err.message || err}`;
+      failed++;
     }
-  }
-  if (entries.length === 0) {
-    showError(`No files written. ${errors.join('; ')}`);
-    statusEl.textContent = '';
-    saveAllBtn.disabled = false;
-    saveBtn.disabled = false;
-    return;
+    renderCard(item);
   }
   try {
-    statusEl.textContent = 'Building zip…';
-    const zip = await buildStoreZip(entries);
-    const url = URL.createObjectURL(zip);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'mp3-tagged.zip';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    statusEl.textContent = errors.length
-      ? `Saved ${entries.length} · ${errors.length} failed`
-      : `Saved ${entries.length}.`;
-    if (errors.length) showError(errors.join('; '));
+    if (cancelRequested) {
+      for (const it of todo)
+        if (it.saveState === 'saved' || it.saveState === 'writing') it.saveState = '';
+      renderAllCards();
+      flashStatus('Cancelled — nothing was downloaded.');
+    } else if (entries.length === 0) {
+      showError(
+        `No files written: ${plural(failed, 'file')} failed. See the messages on each file.`,
+      );
+      statusEl.textContent = '';
+    } else {
+      statusEl.textContent = 'Building zip…';
+      // Zip entries need unique names (e.g. two files with the same Artist - Title).
+      const seen = new Map();
+      for (const e of entries) {
+        const n = seen.get(e.name.toLowerCase()) || 0;
+        seen.set(e.name.toLowerCase(), n + 1);
+        if (n) e.name = e.name.replace(/(\.mp3)?$/i, ` (${n + 1})$1`);
+      }
+      const zip = await buildStoreZip(entries);
+      downloadBlob(zip, 'mp3-tagged.zip');
+      flashStatus(
+        failed
+          ? `Saved ${entries.length} · ${failed} failed`
+          : `Saved ${plural(entries.length, 'file')} to mp3-tagged.zip.`,
+        5000,
+      );
+    }
   } catch (err) {
-    showError(`Zip build failed: ${err.message || err}`);
+    showError(`Couldn't build the zip: ${err.message || err}`);
     statusEl.textContent = '';
   } finally {
-    saveAllBtn.disabled = false;
-    saveBtn.disabled = false;
-    setTimeout(() => (statusEl.textContent = ''), 4000);
+    busy = false;
+    setBtnLabel(saveAllBtn, 'Save all (zip)');
+    renderActions();
   }
+}
+
+saveBtn.addEventListener('click', () => saveItem(currentItem()));
+saveAllBtn.addEventListener('click', saveAll);
+cancelBtn.addEventListener('click', () => {
+  cancelRequested = true;
 });
 
 // ── Drop / paste / file input ───────────────────────────────────────────────
@@ -956,83 +1145,145 @@ async function handleFiles(fileList) {
   hideError();
   const accepted = [];
   const rejected = [];
+  const tooBig = [];
+  const large = [];
   for (const f of fileList) {
-    if (/\.mp3$/i.test(f.name) || f.type === 'audio/mpeg' || f.type === 'audio/mp3') {
-      accepted.push(f);
-    } else {
+    if (!(/\.mp3$/i.test(f.name) || f.type === 'audio/mpeg' || f.type === 'audio/mp3'))
       rejected.push(f.name);
-    }
+    else if (f.size > REJECT_MB * 1024 * 1024) tooBig.push(`${f.name} (${formatBytes(f.size)})`);
+    else accepted.push(f);
   }
-  if (rejected.length) {
-    showError(`Not an MP3: ${rejected.slice(0, 3).join(', ')}${rejected.length > 3 ? '…' : ''}`);
-  }
+  const room = MAX_FILES - items.length;
+  const skipped = accepted.length > room ? accepted.splice(room).length : 0;
+  for (const f of accepted) if (f.size > WARN_MB * 1024 * 1024) large.push(f.name);
+
+  const errs = [];
+  const list = (a) =>
+    `${a.slice(0, 3).join(', ')}${a.length > 3 ? ` and ${a.length - 3} more` : ''}`;
+  if (rejected.length) errs.push(`Not an MP3, skipped: ${list(rejected)}.`);
+  if (tooBig.length) errs.push(`Over the ${REJECT_MB} MB limit, skipped: ${list(tooBig)}.`);
+  if (skipped)
+    errs.push(`Only ${MAX_FILES} files at a time — ${plural(skipped, 'file')} not added.`);
+  if (errs.length) showError(errs.join(' '));
+  if (large.length)
+    showWarn(
+      `Large file${large.length > 1 ? 's' : ''} (over ${WARN_MB} MB): ${list(large)}. Saving reads the whole file into memory.`,
+    );
   if (accepted.length === 0) return;
-  for (const f of accepted) {
-    await addFile(f); // sequential — keeps the parsing order stable
-  }
-  // Auto-select the first file if nothing's selected yet
+  // Add every card first, then parse in order so the list fills in at once.
+  const pending = [];
+  for (const f of accepted) pending.push(addFile(f));
   if (!selectedId && items.length > 0) selectFile(items[0].id);
+  await Promise.all(pending);
 }
 
-dropZone.addEventListener('click', () => fileInput.click());
-dropZone.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    fileInput.click();
-  }
-});
 fileInput.addEventListener('change', () => {
   if (fileInput.files?.length) handleFiles([...fileInput.files]);
   fileInput.value = '';
 });
-dropZone.addEventListener('dragover', (e) => {
-  e.preventDefault();
+// Drop anywhere on the page; the drop zone lights up while dragging.
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+window.addEventListener('dragenter', (e) => {
+  if (!hasFiles(e)) return;
+  dragDepth++;
   dropZone.classList.add('dragover');
 });
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-dropZone.addEventListener('drop', (e) => {
+window.addEventListener('dragleave', (e) => {
+  if (!hasFiles(e)) return;
+  if (--dragDepth <= 0) {
+    dragDepth = 0;
+    dropZone.classList.remove('dragover');
+  }
+});
+window.addEventListener('dragover', (e) => {
+  if (hasFiles(e)) e.preventDefault();
+});
+window.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
   e.preventDefault();
+  dragDepth = 0;
   dropZone.classList.remove('dragover');
-  if (e.dataTransfer?.files?.length) handleFiles([...e.dataTransfer.files]);
+  // Images dropped on the album-art box become the cover instead.
+  if (e.target.closest?.('.mp3-art') && currentItem()?.pending) {
+    const img = [...e.dataTransfer.files].find((f) => /^image\//.test(f.type));
+    if (img) {
+      const dt = new DataTransfer();
+      dt.items.add(img);
+      artInput.files = dt.files;
+      artInput.dispatchEvent(new Event('change'));
+      return;
+    }
+  }
+  handleFiles([...e.dataTransfer.files]);
 });
 document.addEventListener('paste', (e) => {
   if (!e.clipboardData?.files?.length) return;
-  // Only accept on this page — paste-anywhere
+  e.preventDefault();
   handleFiles([...e.clipboardData.files]);
 });
 
-clearBtn.addEventListener('click', () => {
-  if (items.length === 0) return;
+// Queue: select / save / remove, and ↑/↓ to move between files.
+filesList.addEventListener('click', (e) => {
+  const card = e.target.closest('li[data-id]');
+  if (!card) return;
+  const id = card.dataset.id;
+  const action = e.target.closest('[data-action]')?.dataset.action;
+  if (action === 'remove') {
+    const next = card.nextElementSibling || card.previousElementSibling;
+    removeFile(id);
+    (next?.querySelector('[data-action="select"]') || fileInput).focus();
+  } else if (action === 'download') {
+    saveItem(items.find((it) => it.id === id));
+  } else {
+    selectFile(id);
+  }
+});
+filesList.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const idx = items.findIndex((it) => it.id === selectedId);
+  const next = items[idx + (e.key === 'ArrowDown' ? 1 : -1)];
+  if (!next) return;
+  e.preventDefault();
+  selectFile(next.id, true);
+});
+
+function clearAll() {
+  if (items.length === 0 || busy) return;
   items.length = 0;
   selectedId = null;
   lastUndo = null;
-  filesList.innerHTML = '';
-  editorForm.classList.add('hidden');
-  editorEmpty.classList.remove('hidden');
+  filesList.replaceChildren();
   statusEl.textContent = '';
   hideError();
+  showWarn('');
+  bindEditor(null);
   updateView();
   updateToolbarState();
+  fileInput.focus();
+}
+clearBtn.addEventListener('click', clearAll);
+
+// Ctrl/⌘+Enter saves the selected file; Esc cancels a running Save all.
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && items.length) {
+    e.preventDefault();
+    saveItem(currentItem());
+  } else if (e.key === 'Escape' && busy) {
+    cancelRequested = true;
+  }
 });
 
 function updateView() {
-  const n = items.length;
-  if (n === 0) {
-    appPanel.classList.add('hidden');
-    toolbar.classList.add('hidden');
-    dropZone.classList.remove('compact', 'p-3');
-    dropEmpty.classList.remove('hidden');
-    dropCompact.classList.add('hidden');
-    return;
-  }
-  appPanel.classList.remove('hidden');
-  toolbar.classList.remove('hidden');
-  dropZone.classList.add('compact', 'p-3');
-  dropEmpty.classList.add('hidden');
-  dropCompact.classList.remove('hidden');
-  fileCountEl.textContent = `(${n})`;
+  const loaded = items.length > 0;
+  appPanel.classList.toggle('hidden', !loaded);
+  dropZone.classList.toggle('compact', loaded);
+  dropEmpty.classList.toggle('hidden', loaded);
+  dropCompact.classList.toggle('hidden', !loaded);
+  renderSummary();
 }
 
-// Initial state
+// ── 7. Init ─────────────────────────────────────────────────────────────────
+renderOptions();
 updateView();
 updateToolbarState();

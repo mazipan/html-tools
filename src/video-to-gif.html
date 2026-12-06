@@ -15,116 +15,50 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .vg-video {
-      display: block;
-      width: 100%;
-      max-height: 60vh;
-      background: #000;
-      border-radius: 0.625rem;
-      border: 1px solid #1f2937;
-    }
+    /* Workbench frame (wb-): same block as image-converter / image-cropper. */
+    .wb-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 13rem; padding: 2rem 1.5rem; text-align: center; }
+    .wb-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wb-drop.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
+    .wb-drop-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+    .wb-drop-compact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+    .wb-drop-compact b { font-weight: 500; color: var(--text); }
+    .wb-sample { display: flex; justify-content: center; margin-top: 0.75rem; }
+    .wb-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
+    .wb-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .wb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
+    .wb-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; color: var(--text-muted); }
+    .wb-stats b { font-weight: 500; color: var(--text); }
+    .wb-k { margin-right: 0.35rem; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-subtle); }
+
+    /* Preview stage: the video fills it edge to edge. */
+    .vg-stage { --stage-h: 0; padding: 0; }
+    .vg-video { display: block; width: 100%; max-height: 60vh; }
 
     /* Timeline: track + selected range + two handles + playhead */
-    .vg-timeline {
-      position: relative;
-      height: 44px;
-      margin: 0 11px;
-      touch-action: none;
-      cursor: pointer;
-      user-select: none;
-    }
-    .vg-track {
-      position: absolute;
-      left: 0; right: 0; top: 17px;
-      height: 10px;
-      border-radius: 5px;
-      background: #1f2937;
-    }
-    .vg-sel {
-      position: absolute;
-      top: 17px;
-      height: 10px;
-      background: color-mix(in srgb, var(--accent) 55%, transparent);
-      border-top: 1px solid var(--accent-h);
-      border-bottom: 1px solid var(--accent-h);
-    }
+    .vg-timeline { position: relative; height: 44px; margin: 0 11px; touch-action: none; cursor: pointer; user-select: none; }
+    .vg-track { position: absolute; left: 0; right: 0; top: 17px; height: 10px; border-radius: 5px; background: var(--surface-3); }
+    .vg-sel { position: absolute; top: 17px; height: 10px; background: color-mix(in srgb, var(--accent) 55%, transparent); border-top: 1px solid var(--accent-h); border-bottom: 1px solid var(--accent-h); }
     .vg-handle {
-      position: absolute;
-      top: 6px;
-      width: 22px;
-      height: 32px;
-      margin-left: -11px;
-      border-radius: 6px;
-      background: var(--accent);
-      border: 2px solid #0b1220;
-      box-shadow: 0 0 0 1px var(--accent-h);
-      cursor: ew-resize;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: none;
+      position: absolute; top: 6px; width: 22px; height: 32px; margin-left: -11px;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid var(--surface); border-radius: 6px; background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-h); cursor: ew-resize; touch-action: none;
     }
-    .vg-handle::before {
-      content: '';
-      width: 2px;
-      height: 12px;
-      border-left: 2px solid rgba(255,255,255,0.8);
-      border-right: 2px solid rgba(255,255,255,0.8);
-      box-sizing: content-box;
-      width: 2px;
-    }
+    .vg-handle::before { content: ''; width: 2px; height: 12px; border-left: 2px solid rgb(255 255 255 / 0.8); border-right: 2px solid rgb(255 255 255 / 0.8); box-sizing: content-box; }
     .vg-handle:focus-visible { outline: 2px solid var(--accent-h); outline-offset: 2px; }
-    .vg-playhead {
-      position: absolute;
-      top: 2px;
-      bottom: 2px;
-      width: 2px;
-      margin-left: -1px;
-      background: #f9fafb;
-      border-radius: 1px;
-      pointer-events: none;
-      opacity: 0.85;
-    }
+    .vg-playhead { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-strong); opacity: 0.85; pointer-events: none; }
+    .vg-ticks { display: flex; justify-content: space-between; margin-top: 0.125rem; padding: 0 0.125rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-subtle); }
+    .vg-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.25rem; }
+    .vg-range .num-input { width: 6rem; }
 
-    .vg-progress-track {
-      width: 100%;
-      height: 6px;
-      background: #1f2937;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .vg-progress-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      border-radius: 999px;
-      transition: width 0.1s linear;
-    }
-
-    .vg-result-img {
-      display: block;
-      max-width: 100%;
-      max-height: 60vh;
-      margin: 0 auto;
-      border-radius: 0.5rem;
-      background:
-        repeating-conic-gradient(#1f2937 0% 25%, #111827 0% 50%) 50% / 16px 16px;
-    }
-
-    .drop-zone.compact .dz-extra { display: none; }
-    .drop-zone.compact p { margin: 0; }
-
-    .vg-opt-label { font-size: 0.75rem; color: #6b7280; min-width: 4.5rem; }
-
-    html[data-theme="light"] .vg-video { border-color: #e5e7eb; }
-    html[data-theme="light"] .vg-track { background: #e5e7eb; }
-    html[data-theme="light"] .vg-handle { border-color: #ffffff; }
-    html[data-theme="light"] .vg-playhead { background: #111827; }
-    html[data-theme="light"] .vg-progress-track { background: #e5e7eb; }
-    html[data-theme="light"] .vg-result-img {
-      background: repeating-conic-gradient(#e5e7eb 0% 25%, #f9fafb 0% 50%) 50% / 16px 16px;
-    }
-    html[data-theme="light"] .vg-opt-label { color: #6b7280; }
+    .vg-progress-track { width: 100%; height: 6px; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
+    .vg-progress-fill { width: 0%; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.1s linear; }
+    .vg-result { --stage-h: 12rem; padding: 1rem; }
+    .vg-result img { display: block; max-width: 100%; max-height: 60vh; }
+    .vg-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .vg-inline .num-input { width: 5.5rem; }
+    /* Stacked (< 1024 px): the preview leads, options follow. */
+    @media (max-width: 1023px) { .vg-side { order: 2; } }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -154,28 +88,115 @@
       <p class="mt-1.5 text-sm text-gray-500">Trim a short clip from a video and turn it into an animated GIF — FPS, width, crop, speed and colours are all adjustable. The video never leaves your browser.</p>
     </header>
 
-    <!-- Drop zone (first file input on the page — homepage handoff target) -->
-    <div id="drop-zone" class="drop-zone p-10 mb-5 text-center" tabindex="0" role="button"
-         aria-label="Drop a video here, or click to choose a file">
-      <svg class="dz-extra icon text-4xl mb-3 text-gray-500" aria-hidden="true"><use href="#lu-film"/></svg>
-      <p class="text-gray-300 font-medium mb-1">Drop a video here to start</p>
-      <p class="dz-extra text-gray-500 text-sm">MP4, WebM, MOV, M4V or OGV — anything your browser can play. Clips up to 30 s.</p>
-      <p class="text-gray-600 text-xs mt-2">Click to browse · dropping another video replaces the current one</p>
-      <input id="file-input" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.ogv" class="sr-only">
-    </div>
-
-    <div id="error-bar" class="error-bar hidden mb-4" role="alert"></div>
-
-    <section id="workspace" class="hidden" aria-label="Clip and GIF options">
-      <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
-        <span id="info-bar" class="text-sm text-gray-400 font-mono truncate min-w-0"></span>
-        <button id="clear-btn" class="btn btn-secondary shrink-0"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+    <!-- Input (first file input on the page — homepage handoff target) -->
+    <section class="mb-6" aria-label="Add a video">
+      <label id="drop-zone" class="drop-zone wb-drop">
+        <input id="file-input" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.ogv" class="sr-only">
+        <span id="drop-full" class="contents">
+          <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-film"/></svg></span>
+          <span class="wb-drop-title">Drop a video or click to browse</span>
+          <span class="field-hint">MP4, WebM, MOV, M4V or OGV — anything your browser can play · one video at a time · clips up to 30 s</span>
+        </span>
+        <span id="drop-compact" class="wb-drop-compact hidden"><svg class="icon" aria-hidden="true"><use href="#lu-film"/></svg> <b id="drop-name"></b> <span class="field-hint">drop or click to replace</span></span>
+      </label>
+      <div id="sample-row" class="wb-sample hidden">
+        <button id="sample-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> <span>Try a sample</span></button>
       </div>
+      <div id="error-bar" class="error-bar hidden mt-4" role="alert"></div>
+    </section>
 
-      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <!-- Left: preview + timeline -->
-        <div class="min-w-0">
-          <video id="preview" class="vg-video" controls muted playsinline preload="auto"></video>
+    <div id="workspace" class="layout-sidebar hidden mb-6" style="--sidebar-w: 18rem">
+
+      <!-- Options -->
+      <aside class="panel is-sticky vg-side" aria-label="GIF options">
+        <div class="field">
+          <span id="fps-label" class="field-label">FPS</span>
+          <div class="field-group" role="group" aria-labelledby="fps-label" data-group="fps">
+            <button type="button" class="pill pill-sm" data-v="5">5</button>
+            <button type="button" class="pill pill-sm" data-v="10">10</button>
+            <button type="button" class="pill pill-sm" data-v="15">15</button>
+            <button type="button" class="pill pill-sm" data-v="20">20</button>
+            <button type="button" class="pill pill-sm" data-v="25">25</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span id="width-label" class="field-label">Width (px)</span>
+          <div class="field-group" role="group" aria-labelledby="width-label" data-group="width">
+            <button type="button" class="pill pill-sm" data-v="240">240</button>
+            <button type="button" class="pill pill-sm" data-v="320">320</button>
+            <button type="button" class="pill pill-sm" data-v="480">480</button>
+            <button type="button" class="pill pill-sm" data-v="640">640</button>
+            <button type="button" class="pill pill-sm" data-v="original">Original</button>
+            <button type="button" class="pill pill-sm" data-v="custom">Custom</button>
+          </div>
+          <input id="width-custom" type="number" class="num-input hidden" min="16" max="1920" step="1" value="400" aria-label="Custom width in pixels" style="width:6rem">
+        </div>
+
+        <div class="field">
+          <span id="crop-label" class="field-label">Centre crop</span>
+          <div class="field-group" role="group" aria-labelledby="crop-label" data-group="crop">
+            <button type="button" class="pill pill-sm" data-v="none">None</button>
+            <button type="button" class="pill pill-sm" data-v="1">1:1</button>
+            <button type="button" class="pill pill-sm" data-v="1.7777778">16:9</button>
+            <button type="button" class="pill pill-sm" data-v="1.3333333">4:3</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span id="speed-label" class="field-label">Speed</span>
+          <div class="field-group" role="group" aria-labelledby="speed-label" data-group="speed">
+            <button type="button" class="pill pill-sm" data-v="0.5">0.5×</button>
+            <button type="button" class="pill pill-sm" data-v="1">1×</button>
+            <button type="button" class="pill pill-sm" data-v="1.5">1.5×</button>
+            <button type="button" class="pill pill-sm" data-v="2">2×</button>
+          </div>
+        </div>
+
+        <hr class="panel-divider">
+
+        <div class="field">
+          <span id="colors-label" class="field-label">Colours</span>
+          <div class="field-group" role="group" aria-labelledby="colors-label" data-group="colors">
+            <button type="button" class="pill pill-sm" data-v="256">256</button>
+            <button type="button" class="pill pill-sm" data-v="128">128</button>
+            <button type="button" class="pill pill-sm" data-v="64">64</button>
+            <button type="button" class="pill pill-sm" data-v="32">32</button>
+          </div>
+          <label class="switch"><input id="opt-dither" type="checkbox"><span>Dithering</span></label>
+          <p class="field-hint">Smoother gradients, bigger file.</p>
+          <label class="switch"><input id="opt-perframe" type="checkbox"><span>Per-frame palette</span></label>
+          <p class="field-hint">For clips with hard scene changes. Slower; may flicker on static areas.</p>
+        </div>
+
+        <div class="field">
+          <span id="loop-label" class="field-label">Loop</span>
+          <div class="vg-inline">
+            <div class="field-group" role="group" aria-labelledby="loop-label" data-group="loop">
+              <button type="button" class="pill pill-sm" data-v="forever">Forever</button>
+              <button type="button" class="pill pill-sm" data-v="once">Once</button>
+              <button type="button" class="pill pill-sm" data-v="n">N times</button>
+            </div>
+            <input id="loop-n" type="number" class="num-input hidden" min="2" max="100" step="1" value="3" aria-label="Number of plays">
+          </div>
+        </div>
+
+        <button id="reset-btn" type="button" class="btn btn-secondary btn-sm self-start hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset options</button>
+      </aside>
+
+      <!-- Preview, clip range, output -->
+      <div class="min-w-0 flex flex-col gap-4">
+        <section aria-labelledby="clip-title">
+          <div class="wb-head">
+            <div class="wb-head-start">
+              <h2 id="clip-title" class="pane-title">Clip</h2>
+              <span id="clip-name" class="wb-name"></span>
+            </div>
+            <button id="play-clip" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-play"/></svg> Play clip</button>
+          </div>
+          <div class="stage vg-stage">
+            <video id="preview" class="vg-video" controls muted playsinline preload="auto" aria-label="Video preview"></video>
+          </div>
 
           <div class="mt-4">
             <div id="timeline" class="vg-timeline" aria-label="Clip range">
@@ -185,141 +206,67 @@
               <div id="h-start" class="vg-handle" role="slider" tabindex="0" aria-label="Clip start" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
               <div id="h-end" class="vg-handle" role="slider" tabindex="0" aria-label="Clip end" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
             </div>
-            <div class="flex justify-between text-xs font-mono text-gray-600 mt-0.5 px-0.5">
-              <span>0:00.00</span><span id="tl-dur">0:00.00</span>
-            </div>
+            <div class="vg-ticks"><span>0:00.00</span><span id="tl-dur">0:00.00</span></div>
           </div>
 
-          <div class="flex flex-wrap items-end gap-x-5 gap-y-3 mt-3">
-            <div>
-              <label for="start-input" class="block text-xs text-gray-500 mb-1">Start (s)</label>
+          <div class="vg-range mt-3">
+            <div class="field">
+              <label for="start-input" class="field-label">Start (s)</label>
               <div class="flex gap-1.5">
-                <input id="start-input" type="number" class="num-input" min="0" step="0.05" value="0" style="width:90px">
-                <button id="start-now" class="btn btn-secondary btn-sm" title="Set start to the video's current time"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Current</button>
+                <input id="start-input" type="number" class="num-input" min="0" step="0.05" value="0">
+                <button id="start-now" type="button" class="btn btn-secondary btn-sm" title="Set start to the video's current time"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Current</button>
               </div>
             </div>
-            <div>
-              <label for="end-input" class="block text-xs text-gray-500 mb-1">End (s)</label>
+            <div class="field">
+              <label for="end-input" class="field-label">End (s)</label>
               <div class="flex gap-1.5">
-                <input id="end-input" type="number" class="num-input" min="0" step="0.05" value="0" style="width:90px">
-                <button id="end-now" class="btn btn-secondary btn-sm" title="Set end to the video's current time"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Current</button>
+                <input id="end-input" type="number" class="num-input" min="0" step="0.05" value="0">
+                <button id="end-now" type="button" class="btn btn-secondary btn-sm" title="Set end to the video's current time"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Current</button>
               </div>
             </div>
-            <div class="text-xs text-gray-500 pb-1.5">Clip length <span id="clip-len" class="font-mono text-gray-300">0.00 s</span></div>
-            <button id="play-clip" class="btn btn-secondary btn-sm mb-0.5"><svg class="icon" aria-hidden="true"><use href="#lu-play"/></svg> Play clip</button>
+            <p class="stats text-gray-400 pb-2"><span class="wb-k">Length</span><b id="clip-len" class="font-medium text-gray-200">0.00 s</b></p>
           </div>
 
-          <div id="cap-warn" class="warn-bar hidden mt-3" role="status">Clips are capped at 30 seconds — the other handle moved to keep the selection within the limit.</div>
+          <p id="in-info" class="wb-stats stats mt-3"></p>
+          <p id="out-info" class="wb-stats stats mt-1" aria-live="polite"></p>
+        </section>
+
+        <div id="cap-warn" class="warn-bar hidden" role="status">Clips are capped at 30 seconds — the other handle moved to keep the selection within the limit.</div>
+        <div id="warn-bar" class="warn-bar hidden" role="status"></div>
+
+        <div class="action-bar">
+          <button id="make-btn" type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg> <span>Create GIF</span></button>
+          <button id="cancel-btn" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg> Cancel</button>
+          <button id="download-btn" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download GIF</button>
+          <button id="clear-btn" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
         </div>
 
-        <!-- Right: options -->
-        <div class="min-w-0">
-          <div class="file-card flex flex-col gap-3.5">
-            <h2 class="text-sm font-semibold text-gray-300">GIF options</h2>
-
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="vg-opt-label">FPS</span>
-              <div class="flex gap-1 flex-wrap" role="group" aria-label="Frames per second" data-group="fps">
-                <button class="pill pill-sm" data-v="5">5</button>
-                <button class="pill pill-sm on" data-v="10">10</button>
-                <button class="pill pill-sm" data-v="15">15</button>
-                <button class="pill pill-sm" data-v="20">20</button>
-                <button class="pill pill-sm" data-v="25">25</button>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="vg-opt-label">Width</span>
-              <div class="flex gap-1 flex-wrap" role="group" aria-label="Output width" data-group="width">
-                <button class="pill pill-sm" data-v="240">240</button>
-                <button class="pill pill-sm" data-v="320">320</button>
-                <button class="pill pill-sm on" data-v="480">480</button>
-                <button class="pill pill-sm" data-v="640">640</button>
-                <button class="pill pill-sm" data-v="original">Original</button>
-                <button class="pill pill-sm" data-v="custom">Custom</button>
-              </div>
-              <input id="width-custom" type="number" class="num-input hidden" min="16" max="1920" step="1" value="400" aria-label="Custom width in pixels" style="width:80px">
-            </div>
-
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="vg-opt-label">Crop</span>
-              <div class="flex gap-1 flex-wrap" role="group" aria-label="Centre crop" data-group="crop">
-                <button class="pill pill-sm on" data-v="none">None</button>
-                <button class="pill pill-sm" data-v="1">1:1</button>
-                <button class="pill pill-sm" data-v="1.7777778">16:9</button>
-                <button class="pill pill-sm" data-v="1.3333333">4:3</button>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="vg-opt-label">Speed</span>
-              <div class="flex gap-1 flex-wrap" role="group" aria-label="Playback speed" data-group="speed">
-                <button class="pill pill-sm" data-v="0.5">0.5×</button>
-                <button class="pill pill-sm on" data-v="1">1×</button>
-                <button class="pill pill-sm" data-v="1.5">1.5×</button>
-                <button class="pill pill-sm" data-v="2">2×</button>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="vg-opt-label">Colours</span>
-              <div class="flex gap-1 flex-wrap" role="group" aria-label="Palette size" data-group="colors">
-                <button class="pill pill-sm on" data-v="256">256</button>
-                <button class="pill pill-sm" data-v="128">128</button>
-                <button class="pill pill-sm" data-v="64">64</button>
-                <button class="pill pill-sm" data-v="32">32</button>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="vg-opt-label">Loop</span>
-              <div class="flex gap-1 flex-wrap" role="group" aria-label="Loop" data-group="loop">
-                <button class="pill pill-sm on" data-v="forever">Forever</button>
-                <button class="pill pill-sm" data-v="once">Once</button>
-                <button class="pill pill-sm" data-v="n">N times</button>
-              </div>
-              <input id="loop-n" type="number" class="num-input hidden" min="2" max="100" step="1" value="3" aria-label="Number of plays" style="width:64px">
-            </div>
-
-            <div class="flex flex-col gap-2 pt-1">
-              <label class="switch"><input id="opt-dither" type="checkbox"><span>Dithering (smoother gradients, bigger file)</span></label>
-              <label class="switch"><input id="opt-perframe" type="checkbox"><span>Per-frame palette (for scene changes)</span></label>
-            </div>
-
-            <div class="stats text-gray-400 border-t border-gray-800 pt-3 leading-relaxed">
-              <div>Output <span id="sum-dims" class="text-gray-200">—</span></div>
-              <div><span id="sum-frames" class="text-gray-200">—</span> frames · <span id="sum-dur" class="text-gray-200">—</span></div>
-              <div>Estimated size <span id="sum-est" class="text-gray-200">—</span></div>
-            </div>
-
-            <div class="flex gap-2 flex-wrap">
-              <button id="make-btn" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg> Create GIF</button>
-              <button id="cancel-btn" class="btn btn-danger hidden"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg> Cancel</button>
-            </div>
-
-            <div id="progress-wrap" class="hidden" role="status" aria-live="polite">
-              <div class="flex items-center justify-between mb-1.5">
-                <span id="progress-label" class="text-xs text-gray-400">Capturing frames…</span>
-                <span id="progress-count" class="text-xs font-mono text-gray-500 tabular-nums"></span>
-              </div>
-              <div class="vg-progress-track"><div id="progress-fill" class="vg-progress-fill"></div></div>
-            </div>
+        <div id="progress-wrap" class="hidden" role="status" aria-live="polite">
+          <div class="flex items-center justify-between mb-1.5">
+            <span id="progress-label" class="field-hint">Capturing frames…</span>
+            <span id="progress-count" class="stats text-gray-500 tabular-nums"></span>
           </div>
+          <div class="vg-progress-track"><div id="progress-fill" class="vg-progress-fill"></div></div>
         </div>
+
+        <!-- Result -->
+        <section id="result" class="hidden" aria-labelledby="result-title">
+          <div class="wb-head">
+            <div class="wb-head-start">
+              <h2 id="result-title" class="pane-title">Your GIF</h2>
+              <span id="result-name" class="wb-name"></span>
+            </div>
+            <span id="result-badge" class="badge badge-done">Done</span>
+          </div>
+          <div class="stage checker vg-result">
+            <img id="result-img" alt="Generated animated GIF">
+          </div>
+          <p id="result-stats" class="wb-stats stats mt-3"></p>
+        </section>
+
+        <p class="field-hint"><kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">Enter</kbd> creates the GIF · <kbd class="kbd">Esc</kbd> cancels · <kbd class="kbd">Space</kbd> plays the clip · on a handle, <kbd class="kbd">←</kbd> / <kbd class="kbd">→</kbd> nudge 0.1 s (<kbd class="kbd">Shift</kbd> 1 s)</p>
       </div>
-
-      <!-- Result -->
-      <section id="result" class="hidden mt-8" aria-labelledby="result-title">
-        <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
-          <h2 id="result-title" class="text-lg font-semibold text-white">Your GIF</h2>
-          <button id="download-btn" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
-        </div>
-        <div class="file-card">
-          <img id="result-img" class="vg-result-img" alt="Generated animated GIF">
-          <p id="result-stats" class="stats text-gray-400 text-center mt-3"></p>
-        </div>
-      </section>
-    </section>
+    </div>
 
   </main>
 

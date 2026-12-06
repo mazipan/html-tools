@@ -15,169 +15,63 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* File-card list — rows in a vertical scroll */
-    .mp3-card {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 0.4rem 0.75rem;
-      padding: 0.65rem 0.85rem;
-      border: 1px solid #1f2937;
-      border-radius: 0.6rem;
-      background: #0b1220;
-      cursor: pointer;
-      transition: border-color 0.12s, background 0.12s;
+    /* Workbench frame (wb-): same block as image-converter / image-cropper. */
+    .wb-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 13rem; padding: 2rem 1.5rem; text-align: center; }
+    .wb-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wb-drop.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
+    .wb-drop-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+    .wb-drop-compact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+    .wb-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
+    .wb-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .wb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
+    .wb-queue { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .wb-card { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.75rem; padding: 0.55rem 0.7rem; }
+    .wb-card-main { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+    .wb-card-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; color: var(--text-muted); }
+    .wb-card-actions { display: flex; gap: 0.125rem; }
+    .wb-err { font-size: 0.75rem; color: var(--danger); }
+
+    /* Tag-editor workspace: queue | editor side by side in batch mode. */
+    .mp3-work { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+    @media (min-width: 1280px) { .mp3-work.is-batch { grid-template-columns: 20rem minmax(0, 1fr); } }
+    .mp3-queue-scroll { max-height: calc(100vh - 12rem); overflow-y: auto; padding: 2px; }
+    .mp3-card { cursor: pointer; }
+    .mp3-card.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+    .mp3-pick { min-width: 0; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+    .mp3-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+    .mp3-thumb { display: flex; align-items: center; justify-content: center; width: 3rem; aspect-ratio: 1; color: var(--text-subtle); }
+    .mp3-thumb img { object-fit: cover; }
+    .mp3-size { font-size: 0.72rem; color: var(--text-subtle); }
+
+    /* Smart-fill suggestion box (accent, or warn for low-confidence guesses). */
+    .mp3-sug { --mp3-sug-c: var(--accent); padding: 0.65rem 0.85rem; border: 1px solid color-mix(in srgb, var(--mp3-sug-c) 40%, transparent); border-radius: var(--radius); background: color-mix(in srgb, var(--mp3-sug-c) 8%, transparent); font-size: 0.78rem; }
+    .mp3-sug.is-low { --mp3-sug-c: var(--warn); }
+    .mp3-sug-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: color-mix(in srgb, var(--mp3-sug-c) 75%, var(--text-strong)); }
+    .mp3-sug-low { font-weight: 400; letter-spacing: normal; text-transform: none; }
+    .mp3-sug-items { display: flex; flex-direction: column; gap: 0.3rem; }
+    .mp3-sug-item { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; }
+    .mp3-sug-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+    .mp3-sug-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); color: var(--text); }
+    .mp3-applied { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.85rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); font-size: 0.78rem; color: var(--text-muted); }
+
+    /* Tag form rows: label · control · optional Apply-to-all (batch only). */
+    .mp3-form { display: flex; flex-direction: column; gap: 0.75rem; }
+    .mp3-row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: 0.6rem; }
+    .mp3-form.is-batch .mp3-row { grid-template-columns: 5.5rem minmax(0, 1fr) 2rem; }
+    .mp3-form.is-batch .mp3-row.no-action { grid-template-columns: 5.5rem minmax(0, 1fr); }
+    .mp3-row > .field-label { margin: 0; }
+    .mp3-comment { min-height: 4.5rem; }
+    .mp3-track { display: flex; align-items: center; gap: 0.5rem; }
+    .mp3-track .input { flex: 0 0 5rem; width: 5rem; }
+    .mp3-art { position: relative; display: flex; align-items: center; justify-content: center; width: 10rem; height: 10rem; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+    .mp3-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    @media (max-width: 1023px) { .mp3-side { order: 2; } }
+    @media (max-width: 520px) {
+      .mp3-row, .mp3-form.is-batch .mp3-row, .mp3-form.is-batch .mp3-row.no-action { grid-template-columns: minmax(0, 1fr) auto; }
+      .mp3-row > .field-label { grid-column: 1 / -1; }
+      .mp3-row.no-action > :not(.field-label) { grid-column: 1 / -1; }
+      .mp3-art { width: 8rem; height: 8rem; }
     }
-    .mp3-card:hover { border-color: #374151; }
-    .mp3-card.is-selected {
-      border-color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 8%, transparent);
-    }
-    .mp3-card-name {
-      font-size: 0.8rem;
-      font-weight: 500;
-      color: #e5e7eb;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      min-width: 0;
-    }
-    .mp3-card-meta {
-      font-size: 0.7rem;
-      color: #6b7280;
-      margin-top: 0.15rem;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      flex-wrap: wrap;
-    }
-    .mp3-card-actions { display: flex; gap: 0.4rem; align-items: center; }
-    .mp3-file-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      max-height: calc(100vh - 18rem);
-      overflow-y: auto;
-      padding-right: 0.25rem;
-    }
-    /* Suggestion chip row */
-    .sug-row {
-      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-      background: color-mix(in srgb, var(--accent) 8%, transparent);
-      border-radius: 0.6rem;
-      padding: 0.65rem 0.85rem;
-      font-size: 0.78rem;
-    }
-    .sug-row.is-low {
-      border-color: rgba(217, 119, 6, 0.4);
-      background: rgba(217, 119, 6, 0.08);
-    }
-    .sug-row-title {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--accent-h);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 0.45rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-    }
-    .sug-row.is-low .sug-row-title { color: #fbbf24; }
-    .sug-row-items { display: flex; flex-direction: column; gap: 0.3rem; }
-    .sug-item {
-      display: grid;
-      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 0.6rem;
-      font-size: 0.78rem;
-    }
-    .sug-label {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #9ca3af;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .sug-value {
-      color: #e5e7eb;
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.78rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      min-width: 0;
-    }
-    /* Applied banner */
-    .sug-applied {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.5rem 0.85rem;
-      border: 1px solid #1f2937;
-      border-radius: 0.6rem;
-      background: #0b1220;
-      font-size: 0.78rem;
-      color: #9ca3af;
-    }
-    /* Album art preview */
-    .art-preview {
-      width: 160px;
-      height: 160px;
-      border-radius: 0.5rem;
-      border: 1px solid #1f2937;
-      background: #0b1220;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      position: relative;
-    }
-    .art-preview img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .art-preview-empty {
-      font-size: 0.72rem;
-      color: #6b7280;
-      text-align: center;
-      padding: 0.5rem;
-    }
-    /* Field row with Apply-to-all (third column only in batch mode) */
-    .field-row {
-      display: grid;
-      grid-template-columns: 5.5rem minmax(0, 1fr);
-      align-items: center;
-      gap: 0.6rem;
-    }
-    #editor-form.is-batch .field-row { grid-template-columns: 5.5rem minmax(0, 1fr) 2rem; }
-    #editor-form.is-batch .field-row.no-action { grid-template-columns: 5.5rem minmax(0, 1fr); }
-    .field-row label {
-      font-size: 0.72rem;
-      color: #9ca3af;
-      font-weight: 500;
-    }
-    .editor-empty {
-      text-align: center;
-      padding: 3rem 1rem;
-      color: #6b7280;
-      font-size: 0.85rem;
-    }
-    /* Light-theme tweaks */
-    html[data-theme=light] .mp3-card { background: #f9fafb; border-color: #e5e7eb; }
-    html[data-theme=light] .mp3-card:hover { border-color: #d1d5db; }
-    html[data-theme=light] .mp3-card-name { color: #111827; }
-    html[data-theme=light] .mp3-card.is-selected {
-      background: color-mix(in srgb, var(--accent) 8%, #fff);
-    }
-    html[data-theme=light] .art-preview { background: #f3f4f6; border-color: #e5e7eb; }
-    html[data-theme=light] .sug-applied { background: #f9fafb; border-color: #e5e7eb; color: #4b5563; }
-    html[data-theme=light] .sug-value { color: #111827; }
-    html[data-theme=light] .field-row label { color: #4b5563; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -206,191 +100,177 @@
       <p class="mt-1.5 text-sm text-gray-500">Edit MP3 ID3 tags and album art entirely in your browser — smart-fills missing Artist / Title from the filename, plus an Apply-to-all shortcut for batch album re-tagging.</p>
     </header>
 
-    <!-- Drop zone -->
-    <div id="drop-zone" class="drop-zone p-8 mb-4 text-center" tabindex="0" role="button" aria-label="Drop MP3 files here, or click to choose">
-      <div id="drop-empty">
-        <div class="text-3xl mb-2" aria-hidden="true">🎵</div>
-        <p class="text-sm text-gray-300 font-medium">Drop MP3 files here, click to choose, or paste with Ctrl/Cmd+V</p>
-        <p class="text-xs text-gray-500 mt-1.5">Accepts .mp3 — files never leave your browser</p>
-      </div>
-      <div id="drop-compact" class="hidden text-xs text-gray-500">+ Drop more MP3s · click · paste</div>
-    </div>
-    <input id="file-input" type="file" accept=".mp3,audio/mpeg" multiple class="hidden">
-
-    <div id="error-bar" class="hidden error-bar mb-4" role="alert"></div>
-    <div id="warn-bar" class="hidden warn-bar mb-4" role="status"></div>
-
-    <!-- Toolbar -->
-    <div id="toolbar" class="hidden toolbar mb-4">
-      <button id="smart-fill-all-btn" class="btn btn-secondary hidden" type="button">
-        <svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg> Smart fill all <span id="smart-fill-all-count" class="text-gray-500"></span>
-      </button>
-      <label class="switch ml-1">
-        <input id="include-low-conf" type="checkbox">
-        <span>Include uncertain guesses</span>
+    <!-- Input -->
+    <section class="mb-6" aria-label="Add MP3 files">
+      <label id="drop-zone" class="drop-zone wb-drop">
+        <input id="file-input" type="file" accept=".mp3,audio/mpeg" multiple class="sr-only">
+        <span id="drop-empty" class="contents">
+          <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-file-music"/></svg></span>
+          <span class="wb-drop-title">Drop MP3 files or click to browse</span>
+          <span class="field-hint">.mp3 only · up to 100 files, 200 MB each · or paste with <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">V</kbd> · files never leave your browser</span>
+        </span>
+        <span id="drop-compact" class="wb-drop-compact hidden"><svg class="icon" aria-hidden="true"><use href="#lu-file-music"/></svg> Add more MP3s <span class="field-hint">drop, click or paste</span></span>
       </label>
-      <label class="ml-auto flex items-center gap-2 min-w-0">
-        <span class="text-xs text-gray-500 shrink-0">Save as</span>
-        <select id="filename-pattern" class="select" style="max-width:14rem">
-          <option value="overwrite">Overwrite original name</option>
-          <option value="tagged">Add "-tagged" suffix</option>
-          <option value="artist-title">{Artist} - {Title}.mp3</option>
-        </select>
-      </label>
-    </div>
+      <div id="error-bar" class="error-bar hidden mt-4" role="alert"></div>
+      <div id="warn-bar" class="warn-bar hidden mt-4" role="status"></div>
+    </section>
 
-    <!-- Main two-column layout (revealed after first drop) -->
-    <div id="app-panel" class="hidden grid gap-6 md:grid-cols-[360px_1fr]">
+    <div id="app-panel" class="layout-sidebar hidden mb-6" style="--sidebar-w: 18rem">
 
-      <!-- ── Left: File list ── -->
-      <aside class="space-y-3 border border-gray-800 rounded-xl bg-gray-900/40 p-4 self-start">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Files <span id="file-count" class="text-gray-600"></span></h2>
-          <button id="clear-btn" class="btn btn-sm btn-danger" type="button" title="Remove all files">
-            <svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg>
-          </button>
+      <!-- Options -->
+      <aside class="panel is-sticky mp3-side" aria-label="Tagging options">
+        <div class="field">
+          <span class="field-label">Smart fill</span>
+          <button id="smart-fill-all-btn" class="btn btn-secondary btn-sm self-start hidden" type="button"><svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg> Smart fill all <span id="smart-fill-all-count" class="text-gray-500"></span></button>
+          <label id="low-conf-wrap" class="switch hidden"><input id="include-low-conf" type="checkbox"><span>Include uncertain guesses</span></label>
+          <p id="smart-fill-hint" class="field-hint">Fills empty Artist, Title and Track # from file names like <code>01 - Artist - Title.mp3</code>. Existing tags are never overwritten.</p>
         </div>
-        <div id="files-list" class="mp3-file-list"></div>
+
+        <hr class="panel-divider">
+
+        <div class="field">
+          <label for="filename-pattern" class="field-label">Save as</label>
+          <select id="filename-pattern" class="select w-full">
+            <option value="overwrite">Original name</option>
+            <option value="tagged">Add "-tagged" suffix</option>
+            <option value="artist-title">{Artist} - {Title}.mp3</option>
+          </select>
+        </div>
+
+        <hr class="panel-divider">
+        <p class="field-hint">Saving writes a fresh ID3v2.3 tag with these fields; other ID3v2 frames (lyrics, extra pictures, chapters) are dropped. The audio itself is copied bit for bit.</p>
+        <button id="reset-btn" type="button" class="btn btn-secondary btn-sm self-start hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset options</button>
       </aside>
 
-      <!-- ── Right: Tag editor ── -->
-      <div class="border border-gray-800 rounded-xl bg-gray-900/40 p-5 min-w-0">
+      <!-- Queue + tag editor -->
+      <div class="min-w-0 flex flex-col gap-4">
+        <div id="work" class="mp3-work">
 
-        <div id="editor-empty" class="editor-empty">
-          <div class="text-3xl mb-2" aria-hidden="true">🎼</div>
-          <p>Select a file on the left to edit its tags.</p>
-        </div>
-
-        <div id="editor-form" class="hidden space-y-4">
-
-          <!-- Smart-fill suggestion chip row -->
-          <div id="sug-row" class="hidden sug-row">
-            <div class="sug-row-title">
-              <span>✨ Suggested from filename</span>
-              <span id="sug-conf-tag" class="hidden text-xs font-normal normal-case tracking-normal text-amber-400">— low confidence</span>
-              <span class="ml-auto flex gap-1.5">
-                <button id="sug-apply-all" class="btn btn-sm" type="button">Apply all</button>
-                <button id="sug-dismiss" class="btn-icon ghost btn-icon-sm" type="button" aria-label="Dismiss suggestions">
-                  <svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg>
-                </button>
-              </span>
+          <section id="queue-section" class="hidden" aria-labelledby="files-title">
+            <div class="wb-head">
+              <h2 id="files-title" class="pane-title">Files <span id="file-count" class="text-gray-500"></span></h2>
+              <span id="summary" class="stats text-gray-400" aria-live="polite"></span>
             </div>
-            <div id="sug-items" class="sug-row-items"></div>
-          </div>
-
-          <!-- Applied banner (with undo) -->
-          <div id="sug-applied" class="hidden sug-applied">
-            <span>✨ Applied from filename</span>
-            <button id="sug-undo" class="btn btn-sm" type="button">Undo</button>
-          </div>
-
-          <!-- Title (per-file) -->
-          <div class="field-row no-action">
-            <label for="f-title">Title</label>
-            <input id="f-title" type="text" class="input" autocomplete="off" maxlength="500">
-          </div>
-
-          <!-- Artist (shared, has Apply-to-all) -->
-          <div class="field-row">
-            <label for="f-artist">Artist</label>
-            <input id="f-artist" type="text" class="input" autocomplete="off" maxlength="500">
-            <button class="btn-icon ghost btn-icon-sm apply-all-btn" data-field="artist" type="button" title="Apply to all files" aria-label="Apply Artist to all files">
-              <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
-            </button>
-          </div>
-
-          <!-- Album -->
-          <div class="field-row">
-            <label for="f-album">Album</label>
-            <input id="f-album" type="text" class="input" autocomplete="off" maxlength="500">
-            <button class="btn-icon ghost btn-icon-sm apply-all-btn" data-field="album" type="button" title="Apply to all files" aria-label="Apply Album to all files">
-              <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
-            </button>
-          </div>
-
-          <!-- Year -->
-          <div class="field-row">
-            <label for="f-year">Year</label>
-            <input id="f-year" type="text" class="input" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="4">
-            <button class="btn-icon ghost btn-icon-sm apply-all-btn" data-field="year" type="button" title="Apply to all files" aria-label="Apply Year to all files">
-              <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
-            </button>
-          </div>
-
-          <!-- Genre -->
-          <div class="field-row">
-            <label for="f-genre">Genre</label>
-            <input id="f-genre" type="text" class="input" list="genre-list" autocomplete="off" maxlength="100">
-            <button class="btn-icon ghost btn-icon-sm apply-all-btn" data-field="genre" type="button" title="Apply to all files" aria-label="Apply Genre to all files">
-              <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
-            </button>
-          </div>
-          <datalist id="genre-list">
-            <option value="Rock"></option><option value="Pop"></option><option value="Hip-Hop"></option>
-            <option value="R&amp;B"></option><option value="Electronic"></option><option value="Dance"></option>
-            <option value="House"></option><option value="Techno"></option><option value="Trance"></option>
-            <option value="Jazz"></option><option value="Blues"></option><option value="Classical"></option>
-            <option value="Country"></option><option value="Folk"></option><option value="Metal"></option>
-            <option value="Punk"></option><option value="Reggae"></option><option value="Soul"></option>
-            <option value="Funk"></option><option value="Disco"></option><option value="Ambient"></option>
-            <option value="Indie"></option><option value="Alternative"></option><option value="Soundtrack"></option>
-            <option value="Podcast"></option><option value="Audiobook"></option><option value="Spoken Word"></option>
-          </datalist>
-
-          <!-- Track # (per-file) -->
-          <div class="field-row no-action">
-            <label for="f-track">Track #</label>
-            <div class="flex items-center gap-2">
-              <input id="f-track" type="text" class="input" style="flex:0 0 5rem" autocomplete="off" maxlength="8" placeholder="01">
-              <span class="text-xs text-gray-500">/</span>
-              <input id="f-track-total" type="text" class="input" style="flex:0 0 5rem" autocomplete="off" maxlength="8" placeholder="12">
-              <span class="text-xs text-gray-500">(optional total)</span>
+            <div class="mp3-queue-scroll">
+              <ul id="files-list" class="wb-queue" aria-label="Loaded files — ↑/↓ to move between them"></ul>
             </div>
-          </div>
+          </section>
 
-          <!-- Comment (per-file) -->
-          <div class="field-row no-action">
-            <label for="f-comment">Comment</label>
-            <textarea id="f-comment" class="textarea" rows="2" maxlength="500"></textarea>
-          </div>
-
-          <!-- Album art -->
-          <div>
-            <div class="text-xs text-gray-500 mb-2 font-medium">Album art</div>
-            <div class="flex items-start gap-4">
-              <div class="art-preview">
-                <img id="art-img" class="hidden" alt="Album art preview">
-                <div id="art-empty" class="art-preview-empty">No art</div>
+          <section class="min-w-0" aria-labelledby="editor-title">
+            <div class="wb-head">
+              <div class="wb-head-start">
+                <h2 id="editor-title" class="pane-title">Tags</h2>
+                <span id="editor-name" class="wb-name"></span>
               </div>
-              <div class="flex flex-col gap-2 self-center">
-                <button id="art-replace" class="btn btn-sm btn-secondary" type="button">
-                  Replace…
-                </button>
-                <button id="art-remove" class="btn btn-sm hidden" type="button">
-                  <svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Remove
-                </button>
-                <button class="btn btn-sm apply-all-btn" data-field="art" type="button" title="Apply album art to all files">
-                  <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg> Apply to all
-                </button>
-                <p id="art-info" class="text-xs text-gray-500 mt-1"></p>
+              <span id="editor-badge" class="badge badge-queued hidden"></span>
+            </div>
+
+            <div class="panel">
+              <div id="editor-empty" class="empty-state">
+                <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-music"/></svg>
+                <p class="empty-state-title">No file selected</p>
+                <p class="empty-state-hint">Pick a file from the list to edit its tags.</p>
+              </div>
+
+              <div id="editor-form" class="mp3-form hidden">
+
+                <!-- Smart-fill suggestions for this file -->
+                <div id="sug-row" class="mp3-sug hidden">
+                  <div class="mp3-sug-title">
+                    <svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg>
+                    <span>Suggested from filename</span>
+                    <span id="sug-conf-tag" class="mp3-sug-low hidden">— low confidence</span>
+                    <span class="ml-auto flex gap-1.5">
+                      <button id="sug-apply-all" class="btn btn-secondary btn-sm" type="button">Apply all</button>
+                      <button id="sug-dismiss" class="btn-icon ghost btn-icon-sm" type="button" aria-label="Dismiss suggestions" title="Dismiss"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+                    </span>
+                  </div>
+                  <div id="sug-items" class="mp3-sug-items"></div>
+                </div>
+
+                <div id="sug-applied" class="mp3-applied hidden" role="status">
+                  <span class="flex items-center gap-1.5"><svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg> Applied from filename</span>
+                  <button id="sug-undo" class="btn btn-secondary btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg> Undo</button>
+                </div>
+
+                <div class="mp3-row no-action">
+                  <label for="f-title" class="field-label">Title</label>
+                  <input id="f-title" type="text" class="input" autocomplete="off" maxlength="500">
+                </div>
+                <div class="mp3-row">
+                  <label for="f-artist" class="field-label">Artist</label>
+                  <input id="f-artist" type="text" class="input" autocomplete="off" maxlength="500">
+                  <button class="btn-icon ghost btn-icon-sm apply-all-btn" data-field="artist" type="button" title="Apply to all files" aria-label="Apply Artist to all files"><svg class="icon" aria-hidden="true"><use href="#lu-copy-check"/></svg></button>
+                </div>
+                <div class="mp3-row">
+                  <label for="f-album" class="field-label">Album</label>
+                  <input id="f-album" type="text" class="input" autocomplete="off" maxlength="500">
+                  <button class="btn-icon ghost btn-icon-sm apply-all-btn" data-field="album" type="button" title="Apply to all files" aria-label="Apply Album to all files"><svg class="icon" aria-hidden="true"><use href="#lu-copy-check"/></svg></button>
+                </div>
+                <div class="mp3-row">
+                  <label for="f-year" class="field-label">Year</label>
+                  <input id="f-year" type="text" class="input" autocomplete="off" inputmode="numeric" pattern="[0-9]*" maxlength="4">
+                  <button class="btn-icon ghost btn-icon-sm apply-all-btn" data-field="year" type="button" title="Apply to all files" aria-label="Apply Year to all files"><svg class="icon" aria-hidden="true"><use href="#lu-copy-check"/></svg></button>
+                </div>
+                <div class="mp3-row">
+                  <label for="f-genre" class="field-label">Genre</label>
+                  <input id="f-genre" type="text" class="input" list="genre-list" autocomplete="off" maxlength="100">
+                  <button class="btn-icon ghost btn-icon-sm apply-all-btn" data-field="genre" type="button" title="Apply to all files" aria-label="Apply Genre to all files"><svg class="icon" aria-hidden="true"><use href="#lu-copy-check"/></svg></button>
+                </div>
+                <datalist id="genre-list">
+                  <option value="Rock"></option><option value="Pop"></option><option value="Hip-Hop"></option>
+                  <option value="R&amp;B"></option><option value="Electronic"></option><option value="Dance"></option>
+                  <option value="House"></option><option value="Techno"></option><option value="Trance"></option>
+                  <option value="Jazz"></option><option value="Blues"></option><option value="Classical"></option>
+                  <option value="Country"></option><option value="Folk"></option><option value="Metal"></option>
+                  <option value="Punk"></option><option value="Reggae"></option><option value="Soul"></option>
+                  <option value="Funk"></option><option value="Disco"></option><option value="Ambient"></option>
+                  <option value="Indie"></option><option value="Alternative"></option><option value="Soundtrack"></option>
+                  <option value="Podcast"></option><option value="Audiobook"></option><option value="Spoken Word"></option>
+                </datalist>
+                <div class="mp3-row no-action">
+                  <label for="f-track" class="field-label">Track #</label>
+                  <div class="mp3-track">
+                    <input id="f-track" type="text" class="input" autocomplete="off" maxlength="8" placeholder="01">
+                    <span class="text-gray-500" aria-hidden="true">/</span>
+                    <input id="f-track-total" type="text" class="input" autocomplete="off" maxlength="8" placeholder="12" aria-label="Total tracks (optional)">
+                    <span class="field-hint">total, optional</span>
+                  </div>
+                </div>
+                <div class="mp3-row no-action">
+                  <label for="f-comment" class="field-label">Comment</label>
+                  <textarea id="f-comment" class="textarea mp3-comment" rows="2" maxlength="500"></textarea>
+                </div>
+
+                <div class="mp3-row">
+                  <span class="field-label self-start">Album art</span>
+                  <div class="flex flex-wrap items-start gap-4">
+                    <div class="mp3-art">
+                      <img id="art-img" class="hidden" alt="Album art preview">
+                      <span id="art-empty" class="field-hint">No art</span>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                      <button id="art-replace" class="btn btn-secondary btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="#lu-upload"/></svg> Replace…</button>
+                      <button id="art-remove" class="btn btn-secondary btn-sm hidden" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Remove</button>
+                      <button class="btn btn-secondary btn-sm apply-all-btn" data-field="art" type="button" title="Apply album art to all files"><svg class="icon" aria-hidden="true"><use href="#lu-copy-check"/></svg> Apply to all</button>
+                      <p id="art-info" class="field-hint"></p>
+                    </div>
+                  </div>
+                  <input id="art-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+                </div>
               </div>
             </div>
-            <input id="art-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
-          </div>
-
-          <!-- Save actions -->
-          <div class="flex flex-wrap gap-2 items-center pt-4 border-t border-gray-800">
-            <button id="save-btn" class="btn btn-primary" type="button">
-              <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Save
-            </button>
-            <button id="save-all-btn" class="btn btn-secondary" type="button">
-              <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Save all (zip)
-            </button>
-            <span id="status" class="ml-auto text-xs text-gray-600" aria-live="polite"></span>
-          </div>
-
+          </section>
         </div>
 
+        <div class="action-bar">
+          <button id="save-btn" class="btn btn-primary" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span>Save</span></button>
+          <button id="save-all-btn" class="btn btn-secondary hidden" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span>Save all (zip)</span></button>
+          <button id="cancel-btn" class="btn btn-secondary hidden" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg> Cancel</button>
+          <button id="clear-btn" class="btn btn-secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> <span>Clear</span></button>
+          <span id="status" class="field-hint ml-auto" aria-live="polite"></span>
+        </div>
+        <p class="field-hint"><kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">Enter</kbd> saves the selected file · <kbd class="kbd">↑</kbd> / <kbd class="kbd">↓</kbd> in the file list switch files · <kbd class="kbd">Esc</kbd> cancels Save all</p>
       </div>
     </div>
 
