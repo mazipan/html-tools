@@ -15,47 +15,30 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .rt-panel { border: 1px solid #1f2937; border-radius: 0.75rem; background: rgba(17, 24, 39, 0.4); padding: 1.25rem; }
-    .rt-label { display: block; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin-bottom: 0.5rem; }
-    .rt-stage {
-      position: relative; display: flex; align-items: center; justify-content: center; min-height: 280px; padding: 1rem;
-      border: 1px solid #1f2937; border-radius: 0.75rem; overflow: hidden;
-      background: repeating-conic-gradient(#111827 0% 25%, #0b1220 0% 50%) 50% / 16px 16px;
-    }
-    .rt-canvas-wrap { position: relative; display: inline-block; line-height: 0; }
-    .rt-canvas-wrap canvas { display: block; max-width: 100%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
+    /* Preview: the transformed image is drawn on a canvas inside a .stage.checker. */
+    .rt-stage { --stage-h: 20rem; padding: 1rem; }
+    .rt-canvas-wrap { position: relative; display: inline-block; line-height: 0; max-width: 100%; }
+    .rt-canvas-wrap canvas { display: block; max-width: 100%; outline: 1px solid var(--border); }
+    /* Alignment grid over the preview; difference blend keeps it visible on any photo. */
     .rt-grid {
-      position: absolute; inset: 0; pointer-events: none;
-      background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.35) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.35) 1px, transparent 1px);
+      --rt-line: rgb(255 255 255 / 0.4);
+      position: absolute; inset: 0; pointer-events: none; mix-blend-mode: difference;
+      background-image: linear-gradient(to right, var(--rt-line) 1px, transparent 1px), linear-gradient(to bottom, var(--rt-line) 1px, transparent 1px);
       background-size: calc(100% / 6) calc(100% / 6);
-      mix-blend-mode: difference;
     }
-    .rt-files { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-    .rt-file {
-      position: relative; border: 1px solid #1f2937; border-radius: 0.6rem; background: #0b1220; padding: 0.5rem;
-      cursor: pointer; transition: border-color 0.12s;
-    }
-    .rt-file:hover { border-color: #374151; }
-    .rt-file.is-selected { border-color: var(--accent-h); }
-    .rt-file-thumb { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 0.35rem; background: #111827; }
-    .rt-file-thumb img { max-width: 72%; max-height: 72%; object-fit: contain; transition: transform 0.2s; }
-    .rt-file-name { font-size: 0.72rem; color: #e5e7eb; margin-top: 0.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .rt-file-meta { font-size: 0.65rem; color: #6b7280; }
-    .rt-file-actions { position: absolute; top: 0.35rem; right: 0.35rem; display: flex; gap: 0.25rem; }
-    .rt-file-actions .btn-icon { background: rgba(11, 18, 32, 0.85); }
-
-    html[data-theme="light"] .rt-panel { background: #ffffff; border-color: #e5e7eb; }
-    html[data-theme="light"] .rt-label { color: #6b7280; }
-    html[data-theme="light"] .rt-stage { border-color: #e5e7eb; background: repeating-conic-gradient(#e5e7eb 0% 25%, #ffffff 0% 50%) 50% / 16px 16px; }
-    html[data-theme="light"] .rt-canvas-wrap canvas { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1); }
-    html[data-theme="light"] .rt-file { background: #ffffff; border-color: #e5e7eb; }
-    html[data-theme="light"] .rt-file:hover { border-color: #d1d5db; }
-    html[data-theme="light"] .rt-file.is-selected { border-color: var(--accent); }
-    html[data-theme="light"] .rt-file-thumb { background: #f3f4f6; }
-    html[data-theme="light"] .rt-file-name { color: #111827; }
-    html[data-theme="light"] .rt-file-actions .btn-icon { background: rgba(255, 255, 255, 0.9); }
+    .rt-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+    .rt-quick .btn { justify-content: center; }
+    /* Batch queue */
+    .rt-files { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+    .rt-card { position: relative; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem; cursor: pointer; }
+    .rt-card.is-selected { border-color: var(--accent); }
+    .rt-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .rt-card .thumb-box { aspect-ratio: 1 / 1; }
+    .rt-card .thumb-box img { transition: transform 0.2s; inset: 14%; width: 72%; height: 72%; }
+    .rt-card-name { font-size: 0.75rem; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rt-card-actions { position: absolute; top: 0.95rem; right: 0.95rem; display: flex; gap: 0.25rem; }
+    .rt-card-actions .btn-icon { background: var(--surface); }
+    .rt-card-err { font-size: 0.7rem; color: var(--danger); }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -85,35 +68,45 @@
       <p class="mt-1.5 text-sm text-gray-500">Rotate by 90° steps, mirror, or straighten by any angle — preview live, then apply the same transform to up to 50 images.</p>
     </header>
 
-    <div id="drop" class="drop-zone p-8 mb-5 text-center" tabindex="0" role="button" aria-label="Drop images here, or click to choose files">
-      <div id="drop-empty">
-        <div class="text-3xl mb-2 text-gray-500" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-rotate-cw-square"/></svg></div>
-        <p class="text-sm text-gray-300 font-medium">Drop image(s) here, click to choose, or paste with Ctrl/Cmd+V</p>
-        <p class="text-xs text-gray-500 mt-1.5">PNG, JPEG, WebP, AVIF, GIF, BMP — up to 50 files. Nothing is uploaded.</p>
+    <!-- Input: drop zone (large when empty, one line once images are loaded) -->
+    <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp" multiple class="sr-only" tabindex="-1" aria-label="Choose images">
+    <div id="drop" class="drop-zone px-6 py-12 mb-4 text-center">
+      <div id="drop-empty" class="flex flex-col items-center gap-2">
+        <span class="icon-tile icon-tile-lg mb-1"><svg class="icon" aria-hidden="true"><use href="#lu-image-up"/></svg></span>
+        <p class="text-base font-semibold text-gray-200">Drop images or click to browse</p>
+        <p class="field-hint">PNG, JPEG, WebP, AVIF, GIF, BMP · up to 50 files · or paste with <kbd class="kbd">Ctrl/⌘ V</kbd> · nothing is uploaded</p>
+        <div class="flex flex-wrap justify-center gap-2 mt-3">
+          <button type="button" class="btn btn-primary" data-pick><svg class="icon" aria-hidden="true"><use href="#lu-upload"/></svg> Choose images</button>
+          <button type="button" class="btn btn-secondary" id="sample-btn"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
+        </div>
       </div>
-      <div id="drop-compact" class="hidden text-xs text-gray-500">+ Drop more · click · paste</div>
+      <div id="drop-compact" class="hidden flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-gray-400">
+        <svg class="icon" aria-hidden="true"><use href="#lu-image-up"/></svg>
+        <span>Drop or paste more images</span>
+        <button type="button" class="btn btn-secondary btn-sm" data-pick><svg class="icon" aria-hidden="true"><use href="#lu-upload"/></svg> Add more</button>
+      </div>
     </div>
-    <input id="file-input" type="file" accept="image/*" multiple class="hidden">
 
-    <div id="error-bar" class="hidden error-bar mb-4" role="alert"></div>
+    <div id="error-bar" class="error-bar hidden mb-4" role="alert"></div>
 
-    <div id="app-panel" class="hidden grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+    <div id="workspace" class="layout-sidebar hidden mb-6" style="--sidebar-w: 18rem">
 
-      <aside class="rt-panel space-y-5 self-start">
-        <div>
-          <span class="rt-label">Rotate &amp; flip</span>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" class="btn btn-secondary justify-center" id="rot-left" title="Rotate 90° left (Shift+R)"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> 90° left</button>
-            <button type="button" class="btn btn-secondary justify-center" id="rot-right" title="Rotate 90° right (R)"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-cw"/></svg> 90° right</button>
-            <button type="button" class="btn btn-secondary justify-center" id="flip-h" title="Flip horizontally (H)"><svg class="icon" aria-hidden="true"><use href="#lu-flip-horizontal-2"/></svg> Flip H</button>
-            <button type="button" class="btn btn-secondary justify-center" id="flip-v" title="Flip vertically (V)"><svg class="icon" aria-hidden="true"><use href="#lu-flip-vertical-2"/></svg> Flip V</button>
-            <button type="button" class="btn btn-secondary justify-center col-span-2" id="rot-180"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-cw"/></svg> 180°</button>
+      <!-- Options -->
+      <aside class="panel is-sticky" aria-label="Transform options">
+        <div class="field">
+          <span class="field-label">Rotate &amp; flip</span>
+          <div class="rt-quick">
+            <button type="button" class="btn btn-secondary btn-sm" id="rot-left" title="Rotate 90° left (Shift+R)"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> 90° left</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="rot-right" title="Rotate 90° right (R)"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-cw"/></svg> 90° right</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="flip-h" title="Flip horizontally (H)"><svg class="icon" aria-hidden="true"><use href="#lu-flip-horizontal-2"/></svg> Flip H</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="flip-v" title="Flip vertically (V)"><svg class="icon" aria-hidden="true"><use href="#lu-flip-vertical-2"/></svg> Flip V</button>
+            <button type="button" class="btn btn-secondary btn-sm col-span-2" id="rot-180"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-cw"/></svg> 180°</button>
           </div>
-          <p class="text-xs text-gray-600 mt-2">Shortcuts: <span class="kbd">R</span> <span class="kbd">Shift</span>+<span class="kbd">R</span> <span class="kbd">H</span> <span class="kbd">V</span></p>
+          <p class="field-hint">Keys: <kbd class="kbd">R</kbd> <kbd class="kbd">Shift R</kbd> <kbd class="kbd">H</kbd> <kbd class="kbd">V</kbd></p>
         </div>
 
-        <div>
-          <span class="rt-label" id="angle-label">Free angle</span>
+        <div class="field">
+          <span class="field-label" id="angle-label">Free angle</span>
           <div class="flex items-center gap-4">
             <div class="angle-dial" id="angle-dial" role="slider" tabindex="0"
                  aria-labelledby="angle-label" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="0">
@@ -128,93 +121,674 @@
               </svg>
               <div class="angle-dial-readout" id="dial-readout">0°</div>
             </div>
-            <div class="space-y-2">
+            <div class="flex flex-col gap-2">
               <label class="flex items-center gap-2 text-sm text-gray-400">
-                <input id="angle-input" type="number" class="num-input" min="-180" max="180" step="0.5" value="0" style="width:5.5rem" aria-label="Angle in degrees">
-                °
+                <input id="angle-input" type="number" class="num-input" min="-180" max="180" step="0.5" value="0" style="width:5.5rem" aria-label="Angle in degrees"> °
               </label>
               <button type="button" class="btn btn-secondary btn-sm hidden" id="angle-reset"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg> 0°</button>
             </div>
           </div>
-          <input id="angle-range" type="range" class="range w-full mt-3" min="-45" max="45" step="0.1" value="0" aria-label="Fine angle (−45° to 45°)">
-          <p class="text-xs text-gray-600 mt-1">Drag the dial, type a value, or use the slider to straighten (±45°). Arrow keys on the dial: ±1°, Shift ±10°.</p>
+          <input id="angle-range" type="range" class="range w-full" min="-45" max="45" step="0.1" value="0" aria-label="Fine angle (−45° to 45°)">
+          <p class="field-hint">Drag the dial, type a value or use the slider (±45°). Dial keys: arrows ±1°, Shift ±10°.</p>
         </div>
 
-        <div id="fit-section" class="hidden">
-          <span class="rt-label">Canvas</span>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" class="pill on" data-fit="expand">Expand to fit</button>
-            <button type="button" class="pill" data-fit="crop">Crop to original</button>
+        <div class="field hidden" id="fit-section">
+          <span class="field-label" id="fit-label">Canvas</span>
+          <div class="field-group" role="group" aria-labelledby="fit-label">
+            <button type="button" class="pill pill-sm" data-fit="expand">Expand to fit</button>
+            <button type="button" class="pill pill-sm" data-fit="crop">Crop to original</button>
           </div>
-          <p class="text-xs text-gray-600 mt-1.5" id="fit-hint">The canvas grows so no corner is cut off.</p>
+          <p class="field-hint" id="fit-hint"></p>
         </div>
 
-        <div>
-          <span class="rt-label">Background</span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" class="pill on" data-bg="transparent">Transparent</button>
-            <button type="button" class="pill" data-bg="color">Color</button>
-            <label class="color-btn hidden" id="bg-color-btn" style="--color-btn-c:#ffffff">
-              <input id="bg-color" type="color" value="#ffffff" aria-label="Background color">
-              <span class="color-btn-swatch"></span>
-              <span class="color-btn-hex" id="bg-color-hex">FFFFFF</span>
-            </label>
-          </div>
-          <p class="text-xs text-gray-600 mt-1.5 hidden" id="jpeg-bg-note">JPEG has no transparency — empty areas are filled with the color above.</p>
-        </div>
+        <button type="button" class="btn btn-secondary btn-sm self-start hidden" id="reset-all"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg> Undo all transforms</button>
 
-        <div>
-          <span class="rt-label">Output format</span>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" class="pill on" data-format="same">Same as input</button>
-            <button type="button" class="pill" data-format="png">PNG</button>
-            <button type="button" class="pill" data-format="jpeg">JPEG</button>
-            <button type="button" class="pill" data-format="webp">WebP</button>
-          </div>
-          <div id="quality-wrap" class="mt-3">
-            <label for="quality" class="block text-xs text-gray-500 mb-1.5">Quality — <span id="quality-val">92%</span></label>
-            <input id="quality" type="range" class="range w-full" min="0.1" max="1" step="0.01" value="0.92">
-          </div>
-        </div>
+        <hr class="panel-divider">
 
-        <div class="flex flex-wrap items-center gap-3 pt-1">
-          <label class="switch">
-            <input id="grid-toggle" type="checkbox">
-            <span class="text-sm">Show grid</span>
+        <div class="field">
+          <span class="field-label" id="bg-label">Background</span>
+          <div class="field-group" role="group" aria-labelledby="bg-label">
+            <button type="button" class="pill pill-sm" data-bg="transparent">Transparent</button>
+            <button type="button" class="pill pill-sm" data-bg="color">Color</button>
+          </div>
+          <label class="color-btn hidden" id="bg-color-btn" style="--color-btn-c:#ffffff">
+            <input id="bg-color" type="color" value="#ffffff" aria-label="Background color">
+            <span class="color-btn-swatch"></span>
+            <span class="color-btn-hex" id="bg-color-hex">FFFFFF</span>
           </label>
-          <button type="button" class="btn btn-secondary btn-sm ml-auto hidden" id="reset-all"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg> Reset</button>
+          <p class="field-hint">Fills the corners a free angle leaves empty.</p>
         </div>
+
+        <div class="field">
+          <span class="field-label" id="format-label">Output format</span>
+          <div class="field-group" role="group" aria-labelledby="format-label">
+            <button type="button" class="pill pill-sm" data-format="same">Same as input</button>
+            <button type="button" class="pill pill-sm" data-format="png">PNG</button>
+            <button type="button" class="pill pill-sm" data-format="jpeg">JPEG</button>
+            <button type="button" class="pill pill-sm" data-format="webp">WebP</button>
+          </div>
+          <p class="field-hint">Images are re-encoded: EXIF metadata (camera, GPS) is not kept.</p>
+        </div>
+
+        <div class="field" id="quality-wrap">
+          <label for="quality" class="field-label flex justify-between"><span>Quality</span><span id="quality-val" class="font-mono">92%</span></label>
+          <input id="quality" type="range" class="range w-full" min="0.1" max="1" step="0.01" value="0.92">
+        </div>
+
+        <label class="switch"><input id="grid-toggle" type="checkbox"><span>Show grid</span></label>
+
+        <button type="button" class="btn btn-secondary btn-sm self-start hidden" id="reset-opts"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset options</button>
       </aside>
 
-      <div class="flex flex-col gap-4 min-w-0">
-        <div class="rt-stage" id="stage">
+      <!-- Preview, queue, actions -->
+      <div class="min-w-0 flex flex-col gap-4">
+        <div class="stage checker rt-stage" id="stage">
           <div class="rt-canvas-wrap">
             <canvas id="preview" aria-label="Preview of the transformed image" role="img"></canvas>
             <div class="rt-grid hidden" id="grid"></div>
           </div>
         </div>
-        <p class="stats text-gray-500" id="preview-info" aria-live="polite"></p>
+        <p class="stats text-gray-400" id="preview-info"></p>
+        <div id="warn-bar" class="warn-bar hidden" role="status"></div>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <button type="button" class="btn btn-primary" id="download-btn">
-            <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span id="download-label">Download</span>
-          </button>
-          <button type="button" class="btn btn-danger" id="clear-btn">
-            <svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear
-          </button>
-          <span class="text-xs text-gray-500 ml-auto" id="status" aria-live="polite"></span>
-        </div>
-
-        <section id="files-wrap" class="hidden" aria-label="Loaded images">
-          <h2 class="rt-label mt-2">Images <span id="files-count" class="normal-case font-normal tracking-normal"></span></h2>
+        <section id="files-wrap" class="hidden" aria-labelledby="files-title">
+          <div class="pane-head mb-2"><h2 class="pane-title" id="files-title">Images <span id="files-count" class="text-gray-500"></span></h2></div>
           <div class="rt-files" id="files"></div>
         </section>
+
+        <div class="action-bar">
+          <button type="button" class="btn btn-primary" id="download-btn"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+          <button type="button" class="btn btn-secondary hidden" id="cancel-btn"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg> Cancel</button>
+          <button type="button" class="btn btn-secondary" id="copy-btn"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+          <button type="button" class="btn btn-secondary" id="clear-btn"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+          <span class="stats text-gray-500 ml-auto" id="status" aria-live="polite"></span>
+        </div>
+        <p class="field-hint"><kbd class="kbd">Ctrl/⌘ Enter</kbd> downloads · <kbd class="kbd">Esc</kbd> cancels a batch</p>
       </div>
     </div>
 
   </main>
 
   <script src="image-utils.js"></script>
+  <script>
+  (() => {
+    'use strict';
+    // formatBytes, formatPct, buildStoreZip, supportsMime, sourceHasAlpha and
+    // FORMAT_INFO are classic-script globals from image-utils.js.
+    const $ = (id) => document.getElementById(id);
+
+    // ── 1. Constants & defaults ────────────────────────────────────
+    const PREFS_KEY = 'image-rotate:prefs';
+    const DEFAULTS = { fit: 'expand', bg: 'transparent', bgColor: '#ffffff', format: 'same', quality: 0.92, grid: false };
+    const MAX_FILES = 50;
+    const IMG_RE = /\.(jpe?g|png|webp|avif|gif|bmp)$/i;
+    function loadPrefs() {
+      try { const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); return p && typeof p === 'object' ? p : {}; } catch { return {}; }
+    }
+    function savePrefs() {
+      const out = {};
+      for (const k of Object.keys(DEFAULTS)) out[k] = st[k];
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(out)); } catch {}
+    }
+
+    // ── 2. State ───────────────────────────────────────────────────
+    const st = {
+      quarter: 0,          // 0..3 × 90° clockwise
+      flipH: false,        // applied after the quarter turn, in view space
+      flipV: false,
+      angle: 0,            // free angle, degrees, clockwise positive
+      ...DEFAULTS,
+      ...loadPrefs(),
+    };
+    let items = [];        // { id, file, name, url, w, h, mime, orientation, status, out?: {name, blob}, error }
+    let selectedId = null;
+    let nextId = 1;
+    let previewBmp = null, previewFor = null;
+    let running = false, cancelled = false;
+
+    // ── 3. Elements ────────────────────────────────────────────────
+    const dropEl = $('drop'), fileInput = $('file-input'), canvas = $('preview');
+    const downloadBtn = $('download-btn'), copyBtn = $('copy-btn'), cancelBtn = $('cancel-btn'), statusEl = $('status');
+    const dial = $('angle-dial'), dialHand = $('dial-hand'), dialKnob = $('dial-knob'), dialReadout = $('dial-readout');
+    const angleInput = $('angle-input'), angleRange = $('angle-range'), bgColor = $('bg-color'), quality = $('quality');
+
+    // ── 4. Pure logic ──────────────────────────────────────────────
+    // EXIF orientation (JPEG only) — informational; decoding already honours it.
+    async function readOrientation(file) {
+      if (!/jpe?g$/i.test(file.type) && !/\.jpe?g$/i.test(file.name)) return 1;
+      const b = new Uint8Array(await file.slice(0, 128 * 1024).arrayBuffer());
+      if (b[0] !== 0xff || b[1] !== 0xd8) return 1;
+      let i = 2;
+      while (i + 4 < b.length && b[i] === 0xff) {
+        const m = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+        if (m === 0xda) break;
+        if (m === 0xe1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66) {
+          const t = i + 10;
+          if (t + 8 > b.length) return 1;
+          const dv = new DataView(b.buffer);
+          const le = dv.getUint16(t) === 0x4949;
+          const ifd = t + dv.getUint32(t + 4, le);
+          if (ifd + 2 > b.length) return 1;
+          const n = dv.getUint16(ifd, le);
+          for (let k = 0; k < n; k++) {
+            const e = ifd + 2 + k * 12;
+            if (e + 12 > b.length) break;
+            if (dv.getUint16(e, le) === 0x0112) return dv.getUint16(e + 8, le) || 1;
+          }
+          return 1;
+        }
+        i += 2 + len;
+      }
+      return 1;
+    }
+    const decode = (file) => createImageBitmap(file, { imageOrientation: 'from-image' });
+    const isIdentity = () => st.quarter === 0 && !st.flipH && !st.flipV && st.angle === 0;
+    const isDefaultOpts = () => Object.keys(DEFAULTS).every((k) => st[k] === DEFAULTS[k]);
+    function outputSize(w, h) {
+      const odd = st.quarter % 2 === 1;
+      const bw = odd ? h : w, bh = odd ? w : h;
+      if (st.angle === 0 || st.fit === 'crop') return { w: bw, h: bh };
+      const t = (st.angle * Math.PI) / 180;
+      const c = Math.abs(Math.cos(t)), s = Math.abs(Math.sin(t));
+      return { w: Math.max(1, Math.round(bw * c + bh * s)), h: Math.max(1, Math.round(bw * s + bh * c)) };
+    }
+    function resolveFormat(item) {
+      let key = st.format;
+      if (key === 'same') {
+        const m = item.mime;
+        key = m === 'image/jpeg' ? 'jpeg' : m === 'image/webp' ? 'webp' : m === 'image/avif' && supportsMime('image/avif') ? 'avif' : 'png';
+      }
+      return FORMAT_INFO[key];
+    }
+    const needsFill = (fmt) => st.bg === 'color' || fmt.mime === 'image/jpeg';
+    // Draw `bmp` transformed into a W × H context. `scale` maps output px → context px.
+    function drawTransformed(ctx, bmp, W, H, scale, fill) {
+      ctx.save();
+      ctx.scale(scale, scale);
+      if (fill) { ctx.fillStyle = st.bgColor; ctx.fillRect(0, 0, W, H); }
+      ctx.translate(W / 2, H / 2);
+      ctx.rotate((st.angle * Math.PI) / 180);
+      ctx.scale(st.flipH ? -1 : 1, st.flipV ? -1 : 1);
+      ctx.rotate((st.quarter * Math.PI) / 2);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+      ctx.restore();
+    }
+    function describe() {
+      const parts = [];
+      if (st.quarter) parts.push(`rotated ${st.quarter * 90}° CW`);
+      if (st.flipH) parts.push('flipped H');
+      if (st.flipV) parts.push('flipped V');
+      if (st.angle) parts.push(`${st.angle > 0 ? '+' : ''}${st.angle}°`);
+      return parts.length ? parts.join(' · ') : 'no change';
+    }
+    const stemOf = (name) => { const d = name.lastIndexOf('.'); return (d > 0 ? name.slice(0, d) : name) || 'image-rotate'; };
+    const deltaHtml = (after, before) => {
+      const cls = after < before ? 'delta-good' : after > before ? 'delta-bad' : 'delta-neutral';
+      return `<span class="${cls}">(${formatPct(after, before)})</span>`;
+    };
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    // ── 5. Render ──────────────────────────────────────────────────
+    function setPressed(attr, value) {
+      document.querySelectorAll(`[data-${attr}]`).forEach((b) => {
+        const on = b.dataset[attr] === value;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    }
+    let raf = 0;
+    function update() {
+      $('fit-section').classList.toggle('hidden', st.angle === 0);
+      $('fit-hint').textContent = st.fit === 'expand' ? 'The canvas grows so no corner is cut off.' : 'Keeps the original size; corners outside are cropped.';
+      $('angle-reset').classList.toggle('hidden', st.angle === 0);
+      $('reset-all').classList.toggle('hidden', isIdentity());
+      $('reset-opts').classList.toggle('hidden', isDefaultOpts());
+      setPressed('fit', st.fit); setPressed('bg', st.bg); setPressed('format', st.format);
+      $('grid').classList.toggle('hidden', !st.grid);
+      $('grid-toggle').checked = st.grid;
+      quality.value = st.quality;
+      $('quality-val').textContent = `${Math.round(st.quality * 100)}%`;
+      bgColor.value = st.bgColor;
+      $('bg-color-btn').style.setProperty('--color-btn-c', st.bgColor);
+      $('bg-color-hex').textContent = st.bgColor.slice(1).toUpperCase();
+      const sel = items.find((x) => x.id === selectedId);
+      const fmt = sel ? resolveFormat(sel) : FORMAT_INFO.png;
+      const anyJpeg = items.some((it) => resolveFormat(it).mime === 'image/jpeg');
+      $('quality-wrap').classList.toggle('hidden', items.length ? items.every((it) => resolveFormat(it).lossless) : fmt.lossless);
+      // JPEG always needs a fill colour, so the picker shows for it too.
+      $('bg-color-btn').classList.toggle('hidden', st.bg !== 'color' && !anyJpeg);
+      renderWarnings(anyJpeg);
+      updateThumbs();
+      if (!items.length) return;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(renderPreview);
+    }
+    function renderWarnings(anyJpeg) {
+      const w = [];
+      const emptyCorners = st.angle !== 0 && st.angle % 90 !== 0;
+      const alphaJpeg = items.some((it) => resolveFormat(it).mime === 'image/jpeg' && sourceHasAlpha(it.mime));
+      if (anyJpeg && st.bg !== 'color' && (emptyCorners || alphaJpeg)) w.push(`JPEG has no transparency: ${emptyCorners ? 'empty corners' : 'transparent areas'} are filled with ${st.bgColor.toUpperCase()}.`);
+      if (items.some((it) => it.mime === 'image/gif')) w.push('Animated GIFs are flattened to their first frame.');
+      $('warn-bar').textContent = w.join(' ');
+      $('warn-bar').classList.toggle('hidden', !w.length);
+    }
+    async function ensurePreviewBitmap() {
+      if (previewFor === selectedId && previewBmp) return previewBmp;
+      const it = items.find((x) => x.id === selectedId);
+      if (!it) return null;
+      const id = selectedId;
+      const bmp = await decode(it.file);
+      if (id !== selectedId) { bmp.close(); return null; }
+      if (previewBmp) previewBmp.close();
+      previewBmp = bmp; previewFor = id;
+      return bmp;
+    }
+    async function renderPreview() {
+      const it = items.find((x) => x.id === selectedId);
+      if (!it) return;
+      let bmp;
+      try { bmp = await ensurePreviewBitmap(); } catch (err) { $('preview-info').textContent = `Can’t decode ${it.name}: ${err.message}`; return; }
+      if (!bmp) return;
+      const { w: W, h: H } = outputSize(bmp.width, bmp.height);
+      const stage = $('stage');
+      const maxW = stage.clientWidth - 34;
+      const maxH = Math.max(240, Math.min(window.innerHeight * 0.62, 720));
+      const s = Math.min(1, maxW / W, maxH / H);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(W * s * dpr));
+      canvas.height = Math.max(1, Math.round(H * s * dpr));
+      canvas.style.width = `${Math.round(W * s)}px`;
+      canvas.style.height = `${Math.round(H * s)}px`;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const fmt = resolveFormat(it);
+      drawTransformed(ctx, bmp, W, H, s * dpr, needsFill(fmt));
+      const size = it.out
+        ? `${formatBytes(it.file.size)} → ${formatBytes(it.out.blob.size)} ${deltaHtml(it.out.blob.size, it.file.size)}`
+        : formatBytes(it.file.size);
+      $('preview-info').innerHTML = `${esc(it.name)} · ${bmp.width} × ${bmp.height} → ${W} × ${H} · ${size} · ${fmt.ext.toUpperCase()} · ${describe()}`;
+    }
+    function thumbTransform() {
+      return `rotate(${st.angle}deg) scale(${st.flipH ? -1 : 1}, ${st.flipV ? -1 : 1}) rotate(${st.quarter * 90}deg)`;
+    }
+    function badgeHtml(it) {
+      const map = { queued: ['badge-queued', 'Queued'], working: ['badge-working', 'Working…'], done: ['badge-done', 'Done'], error: ['badge-error', 'Error'] };
+      const [cls, label] = map[it.status] || map.queued;
+      return `<span class="badge ${cls}">${label}</span>`;
+    }
+    function cardMeta(it) {
+      const o = outputSize(it.w, it.h);
+      const size = it.out ? `${formatBytes(it.file.size)} → ${formatBytes(it.out.blob.size)} ${deltaHtml(it.out.blob.size, it.file.size)}` : formatBytes(it.file.size);
+      return `${it.w}×${it.h} → ${o.w}×${o.h}<br>${size}`;
+    }
+    function updateThumbs() {
+      const t = thumbTransform();
+      document.querySelectorAll('.rt-card').forEach((card) => {
+        const it = items.find((x) => x.id === Number(card.dataset.id));
+        if (!it) return;
+        card.querySelector('img').style.transform = t;
+        card.querySelector('.rt-card-meta').innerHTML = cardMeta(it);
+        card.querySelector('.rt-card-badge').innerHTML = badgeHtml(it) + (it.orientation > 1 ? ' <span class="badge badge-working" title="The EXIF orientation flag was applied when loading">EXIF</span>' : '');
+        const err = card.querySelector('.rt-card-err');
+        err.textContent = it.error || '';
+        err.classList.toggle('hidden', !it.error);
+      });
+    }
+    function renderFiles() {
+      const n = items.length;
+      $('workspace').classList.toggle('hidden', n === 0);
+      $('drop-empty').classList.toggle('hidden', n > 0);
+      $('drop-compact').classList.toggle('hidden', n === 0);
+      dropEl.classList.toggle('compact', n > 0);
+      dropEl.classList.toggle('py-12', n === 0);
+      $('files-wrap').classList.toggle('hidden', n < 2);
+      copyBtn.classList.toggle('hidden', n !== 1);
+      $('files-count').textContent = `(${n})`;
+      setDownloadLabel();
+      $('files').innerHTML = n < 2 ? '' : items.map((it) => `
+        <div class="file-card rt-card${it.id === selectedId ? ' is-selected' : ''}" data-id="${it.id}" tabindex="0" role="button" aria-pressed="${it.id === selectedId}" aria-label="Preview ${esc(it.name)}">
+          <div class="thumb-box"><img src="${it.url}" alt=""></div>
+          <div class="rt-card-name" title="${esc(it.name)}">${esc(it.name)}</div>
+          <div class="stats text-gray-500 rt-card-meta"></div>
+          <div class="rt-card-badge"></div>
+          <div class="rt-card-err hidden"></div>
+          <div class="rt-card-actions">
+            <button type="button" class="btn-icon ghost btn-icon-sm" data-action="download" aria-label="Download ${esc(it.name)}" title="Download"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg></button>
+            <button type="button" class="btn-icon ghost btn-icon-sm" data-action="remove" aria-label="Remove ${esc(it.name)}" title="Remove"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+          </div>
+        </div>`).join('');
+      update();
+    }
+    function setDownloadLabel(text) {
+      const n = items.length;
+      const label = text || (n >= 2 ? `Download all ${n} (zip)` : 'Download');
+      downloadBtn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> ${label}`;
+    }
+    function showError(msg) { $('error-bar').textContent = msg; $('error-bar').classList.toggle('hidden', !msg); }
+
+    // Any change to the transform or the output options makes earlier results stale.
+    function invalidate() {
+      if (running) return;
+      for (const it of items) { it.out = null; it.status = 'queued'; it.error = null; }
+    }
+    function changed() { invalidate(); update(); }
+
+    // ── 6. Events ──────────────────────────────────────────────────
+    function normalize() {
+      st.quarter = ((st.quarter % 4) + 4) % 4;
+      if (st.flipH && st.flipV) { st.flipH = st.flipV = false; st.quarter = (st.quarter + 2) % 4; }
+    }
+    function rotateQuarter(dir) {
+      // Flips live in view space, so a single mirror reverses the turn direction.
+      st.quarter += st.flipH !== st.flipV ? -dir : dir;
+      normalize();
+      changed();
+    }
+    function flip(axis) {
+      if (axis === 'h') st.flipH = !st.flipH; else st.flipV = !st.flipV;
+      normalize();
+      changed();
+    }
+    function setAngle(deg, from) {
+      if (!Number.isFinite(deg)) return;
+      deg = Math.max(-180, Math.min(180, Math.round(deg * 10) / 10));
+      st.angle = deg === 0 ? 0 : deg;
+      const rad = (deg * Math.PI) / 180;
+      const kx = (32 + 23 * Math.sin(rad)).toFixed(2), ky = (32 - 23 * Math.cos(rad)).toFixed(2);
+      dialHand.setAttribute('x2', kx); dialHand.setAttribute('y2', ky);
+      dialKnob.setAttribute('cx', kx); dialKnob.setAttribute('cy', ky);
+      dialReadout.textContent = `${Math.round(deg)}°`;
+      dial.setAttribute('aria-valuenow', String(st.angle));
+      if (from !== 'input') angleInput.value = String(st.angle);
+      if (from !== 'range') angleRange.value = String(Math.max(-45, Math.min(45, st.angle)));
+      changed();
+    }
+    const dialSvg = dial.querySelector('svg');
+    const dialAngle = (e) => {
+      const r = dialSvg.getBoundingClientRect();
+      return (Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180) / Math.PI;
+    };
+    dialSvg.style.touchAction = 'none';
+    dialSvg.addEventListener('pointerdown', (e) => { dialSvg.setPointerCapture(e.pointerId); setAngle(Math.round(dialAngle(e))); e.preventDefault(); });
+    dialSvg.addEventListener('pointermove', (e) => { if (dialSvg.hasPointerCapture(e.pointerId)) setAngle(Math.round(dialAngle(e))); });
+    dial.addEventListener('keydown', (e) => {
+      let d = 0;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') d = e.shiftKey ? 10 : 1;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') d = e.shiftKey ? -10 : -1;
+      if (!d) return;
+      e.preventDefault();
+      setAngle(st.angle + d);
+    });
+    angleInput.addEventListener('input', () => { const v = parseFloat(angleInput.value); if (Number.isFinite(v)) setAngle(v, 'input'); });
+    angleInput.addEventListener('change', () => { angleInput.value = String(st.angle); });
+    angleRange.addEventListener('input', () => setAngle(parseFloat(angleRange.value), 'range'));
+    $('angle-reset').addEventListener('click', () => setAngle(0));
+    $('rot-left').addEventListener('click', () => rotateQuarter(-1));
+    $('rot-right').addEventListener('click', () => rotateQuarter(1));
+    $('rot-180').addEventListener('click', () => { st.quarter += 2; normalize(); changed(); });
+    $('flip-h').addEventListener('click', () => flip('h'));
+    $('flip-v').addEventListener('click', () => flip('v'));
+    $('reset-all').addEventListener('click', () => { st.quarter = 0; st.flipH = st.flipV = false; setAngle(0); });
+
+    for (const [attr, key] of [['fit', 'fit'], ['bg', 'bg'], ['format', 'format']]) {
+      document.querySelectorAll(`[data-${attr}]`).forEach((btn) => btn.addEventListener('click', () => {
+        st[key] = btn.dataset[attr];
+        savePrefs();
+        changed();
+      }));
+    }
+    bgColor.addEventListener('input', () => { st.bgColor = bgColor.value; changed(); });
+    bgColor.addEventListener('change', savePrefs);
+    quality.addEventListener('input', () => { st.quality = parseFloat(quality.value); changed(); });
+    quality.addEventListener('change', savePrefs);
+    $('grid-toggle').addEventListener('change', (e) => { st.grid = e.target.checked; savePrefs(); update(); });
+    $('reset-opts').addEventListener('click', () => { Object.assign(st, DEFAULTS); savePrefs(); changed(); });
+
+    // Queue: select / download / remove.
+    function select(id) {
+      if (selectedId === id) return;
+      selectedId = id;
+      document.querySelectorAll('.rt-card').forEach((c) => {
+        const on = Number(c.dataset.id) === id;
+        c.classList.toggle('is-selected', on);
+        c.setAttribute('aria-pressed', String(on));
+      });
+      update();
+    }
+    $('files').addEventListener('click', (e) => {
+      const card = e.target.closest('.rt-card');
+      if (!card) return;
+      const id = Number(card.dataset.id);
+      const action = e.target.closest('[data-action]')?.dataset.action;
+      if (action === 'download') { const it = items.find((x) => x.id === id); if (it && !running) downloadOne(it); return; }
+      if (action === 'remove') { removeItem(id); return; }
+      select(id);
+    });
+    $('files').addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rt-card')) { e.preventDefault(); select(Number(e.target.dataset.id)); }
+    });
+    function removeItem(id) {
+      if (running) return;
+      const it = items.find((x) => x.id === id);
+      if (!it) return;
+      URL.revokeObjectURL(it.url);
+      items = items.filter((x) => x.id !== id);
+      if (selectedId === id) selectedId = items[0]?.id ?? null;
+      renderFiles();
+    }
+
+    // Loading.
+    async function handleFiles(files) {
+      showError('');
+      const errors = [];
+      const images = files.filter((f) => f.type.startsWith('image/') || IMG_RE.test(f.name));
+      if (images.length < files.length) errors.push(`${files.length - images.length} non-image file(s) skipped.`);
+      const room = MAX_FILES - items.length;
+      if (images.length > room) errors.push(`Only ${MAX_FILES} images at a time — ${images.length - Math.max(room, 0)} skipped.`);
+      for (const file of images.slice(0, Math.max(room, 0))) {
+        const url = URL.createObjectURL(file);
+        try {
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+          const name = file.name || `pasted-${nextId}.${(file.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`;
+          items.push({ id: nextId++, file, name, url, w: img.naturalWidth, h: img.naturalHeight, mime: file.type, orientation: await readOrientation(file), status: 'queued', out: null, error: null });
+          if (selectedId == null) selectedId = items[items.length - 1].id;
+        } catch {
+          URL.revokeObjectURL(url);
+          errors.push(`${file.name}: your browser can’t decode this image.`);
+        }
+      }
+      if (errors.length) showError(errors.join(' '));
+      renderFiles();
+    }
+    async function loadSample() {
+      // A landscape scene saved sideways, so there's something to fix.
+      const W = 1500, H = 1000;
+      const scene = document.createElement('canvas');
+      scene.width = W; scene.height = H;
+      const x = scene.getContext('2d');
+      const sky = x.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#0ea5e9'); sky.addColorStop(1, '#bae6fd');
+      x.fillStyle = sky; x.fillRect(0, 0, W, H);
+      x.fillStyle = '#fde047'; x.beginPath(); x.arc(1180, 230, 110, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#475569'; x.beginPath(); x.moveTo(0, 760); x.lineTo(420, 330); x.lineTo(760, 700); x.lineTo(1060, 420); x.lineTo(W, 760); x.lineTo(W, H); x.lineTo(0, H); x.fill();
+      x.fillStyle = '#15803d'; x.fillRect(0, 780, W, H - 780);
+      x.fillStyle = '#ffffff'; x.font = 'bold 72px sans-serif'; x.fillText('Sample ↑', 60, 140);
+      const c = document.createElement('canvas');
+      c.width = H; c.height = W;
+      const y = c.getContext('2d');
+      y.translate(H, 0); y.rotate(Math.PI / 2); y.drawImage(scene, 0, 0);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+      handleFiles([new File([blob], 'sample-sideways.jpg', { type: 'image/jpeg' })]);
+    }
+
+    // Export.
+    async function exportItem(it) {
+      const bmp = await decode(it.file);
+      try {
+        const { w: W, h: H } = outputSize(bmp.width, bmp.height);
+        let fmt = resolveFormat(it);
+        const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
+        drawTransformed(c.getContext('2d'), bmp, W, H, 1, needsFill(fmt));
+        const q = fmt.lossless ? undefined : st.quality;
+        const blob = c.convertToBlob ? await c.convertToBlob({ type: fmt.mime, quality: q }) : await new Promise((res) => c.toBlob(res, fmt.mime, q));
+        if (blob.type !== fmt.mime) fmt = FORMAT_INFO.png; // encoder unavailable → browser fell back to PNG
+        return { name: `${stemOf(it.name)}-rotated.${fmt.ext}`, blob };
+      } finally {
+        bmp.close();
+      }
+    }
+    async function process(it) {
+      if (it.out) return it.out;
+      it.status = 'working'; it.error = null; updateThumbs();
+      try {
+        it.out = await exportItem(it);
+        it.status = 'done';
+        return it.out;
+      } catch (err) {
+        it.status = 'error'; it.error = err.message || String(err);
+        throw err;
+      } finally {
+        updateThumbs();
+        if (it.id === selectedId) renderPreview();
+      }
+    }
+    function downloadBlob(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'), { href: url, download: name });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+    async function downloadOne(it) {
+      try {
+        const { name, blob } = await process(it);
+        downloadBlob(blob, name);
+        statusEl.textContent = `Saved ${name}`;
+      } catch (err) {
+        showError(`${it.name}: ${err.message}`);
+      }
+    }
+    function setRunning(on) {
+      running = on;
+      downloadBtn.disabled = on;
+      copyBtn.disabled = on;
+      $('clear-btn').disabled = on;
+      cancelBtn.classList.toggle('hidden', !on || items.length < 2);
+      if (on) setDownloadLabel('Working…'); else setDownloadLabel();
+    }
+    async function runPrimary() {
+      if (running || !items.length) return;
+      showError('');
+      if (items.length === 1) {
+        setRunning(true);
+        try { await downloadOne(items[0]); } finally { setRunning(false); }
+        return;
+      }
+      cancelled = false;
+      setRunning(true);
+      const entries = [], used = new Set(), failed = [];
+      try {
+        for (let i = 0; i < items.length; i++) {
+          if (cancelled) break;
+          statusEl.textContent = `Processing ${i + 1} / ${items.length}…`;
+          try {
+            const e = await process(items[i]);
+            let name = e.name, k = 2;
+            while (used.has(name)) name = e.name.replace(/(\.[^.]+)$/, `-${k++}$1`);
+            used.add(name);
+            entries.push({ name, blob: e.blob });
+          } catch { failed.push(items[i].name); }
+        }
+        if (cancelled) { statusEl.textContent = `Cancelled — ${entries.length} of ${items.length} processed.`; return; }
+        statusEl.textContent = 'Zipping…';
+        const zip = await buildStoreZip(entries);
+        downloadBlob(zip, 'rotated-images.zip');
+        statusEl.textContent = `${entries.length} image${entries.length === 1 ? '' : 's'} · ${formatBytes(zip.size)}`;
+        if (failed.length) showError(`Couldn’t process: ${failed.join(', ')}`);
+      } finally {
+        setRunning(false);
+      }
+    }
+    downloadBtn.addEventListener('click', runPrimary);
+    cancelBtn.addEventListener('click', () => { cancelled = true; });
+    copyBtn.addEventListener('click', async () => {
+      const it = items[0];
+      if (!it || running) return;
+      const orig = copyBtn.innerHTML;
+      copyBtn.disabled = true;
+      copyBtn.textContent = 'Working…';
+      try {
+        // The clipboard reliably takes PNG only, so copy a PNG render of the result.
+        const bmp = await decode(it.file);
+        const { w: W, h: H } = outputSize(bmp.width, bmp.height);
+        const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
+        drawTransformed(c.getContext('2d'), bmp, W, H, 1, st.bg === 'color');
+        bmp.close();
+        const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        copyBtn.textContent = '✓ Copied!';
+        setTimeout(() => { copyBtn.innerHTML = orig; }, 1500);
+      } catch (err) {
+        copyBtn.innerHTML = orig;
+        showError(`Copy failed — try Download instead. (${err.message || err})`);
+      } finally {
+        copyBtn.disabled = false;
+      }
+    });
+    $('clear-btn').addEventListener('click', () => {
+      if (running) return;
+      items.forEach((it) => URL.revokeObjectURL(it.url));
+      items = []; selectedId = null;
+      if (previewBmp) { previewBmp.close(); previewBmp = null; previewFor = null; }
+      statusEl.textContent = '';
+      showError('');
+      renderFiles();
+    });
+
+    // Keyboard: R / Shift+R / H / V transform; Ctrl/⌘+Enter downloads; Esc cancels.
+    document.addEventListener('keydown', (e) => {
+      if (!items.length) return;
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runPrimary(); return; }
+      if (e.key === 'Escape' && running) { cancelled = true; return; }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'r') { e.preventDefault(); rotateQuarter(e.shiftKey ? -1 : 1); }
+      else if (k === 'h') { e.preventDefault(); flip('h'); }
+      else if (k === 'v') { e.preventDefault(); flip('v'); }
+    });
+
+    // Input: drop zone, buttons, page-wide drop, paste.
+    const pick = () => fileInput.click();
+    dropEl.addEventListener('click', (e) => { if (!e.target.closest('button')) pick(); });
+    document.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', pick));
+    $('sample-btn').addEventListener('click', loadSample);
+    fileInput.addEventListener('change', () => { if (fileInput.files?.length) handleFiles([...fileInput.files]); fileInput.value = ''; });
+    let dragDepth = 0;
+    window.addEventListener('dragenter', (e) => { if (e.dataTransfer?.types?.includes('Files')) { dragDepth++; dropEl.classList.add('dragover'); } });
+    window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; dropEl.classList.remove('dragover'); } });
+    window.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
+    window.addEventListener('drop', (e) => {
+      if (!e.dataTransfer?.files?.length) return;
+      e.preventDefault();
+      dragDepth = 0;
+      dropEl.classList.remove('dragover');
+      handleFiles([...e.dataTransfer.files]);
+    });
+    document.addEventListener('paste', (e) => {
+      if (!e.clipboardData?.files?.length || e.target.closest?.('input, textarea')) return;
+      handleFiles([...e.clipboardData.files]);
+    });
+    let resizeT = 0;
+    window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => items.length && update(), 120); });
+
+    // ── 7. Init ────────────────────────────────────────────────────
+    update();
+  })();
+  </script>
 
   <include src="_partials/footer-script.html"></include>
 
@@ -385,460 +959,6 @@
       <div><a href="https://baca-quran.id" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Baca Quran</a> · <a href="https://games.mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Games</a></div>
   </footer>
 
-  <script>
-    // formatBytes, buildStoreZip, supportsMime, FORMAT_INFO are classic-script globals from image-utils.js
-
-    const MAX_FILES = 50;
-    const $ = id => document.getElementById(id);
-    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-    const st = {
-      quarter: 0,          // 0..3 × 90° clockwise
-      flipH: false,        // applied after the quarter turn, in view space
-      flipV: false,
-      angle: 0,            // free angle, degrees, clockwise positive
-      fit: 'expand',
-      bg: 'transparent',
-      bgColor: '#ffffff',
-      format: 'same',
-      quality: 0.92,
-    };
-    let items = [];        // { id, file, name, url, w, h, mime, orientation }
-    let selectedId = null;
-    let nextId = 1;
-    let previewBmp = null; // decoded bitmap of the selected image
-    let previewFor = null;
-
-    // ── EXIF orientation (JPEG only) — informational; decoding already honors it
-    async function readOrientation(file) {
-      if (!/jpe?g$/i.test(file.type) && !/\.jpe?g$/i.test(file.name)) return 1;
-      const b = new Uint8Array(await file.slice(0, 128 * 1024).arrayBuffer());
-      if (b[0] !== 0xff || b[1] !== 0xd8) return 1;
-      let i = 2;
-      while (i + 4 < b.length && b[i] === 0xff) {
-        const m = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
-        if (m === 0xda) break;
-        if (m === 0xe1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66) {
-          const t = i + 10;
-          if (t + 8 > b.length) return 1;
-          const dv = new DataView(b.buffer);
-          const le = dv.getUint16(t) === 0x4949;
-          const ifd = t + dv.getUint32(t + 4, le);
-          if (ifd + 2 > b.length) return 1;
-          const n = dv.getUint16(ifd, le);
-          for (let k = 0; k < n; k++) {
-            const e = ifd + 2 + k * 12;
-            if (e + 12 > b.length) break;
-            if (dv.getUint16(e, le) === 0x0112) return dv.getUint16(e + 8, le) || 1;
-          }
-          return 1;
-        }
-        i += 2 + len;
-      }
-      return 1;
-    }
-
-    const decode = file => createImageBitmap(file, { imageOrientation: 'from-image' });
-
-    // ── Geometry ────────────────────────────────────────────────────
-    const isIdentity = () => st.quarter === 0 && !st.flipH && !st.flipV && st.angle === 0;
-    function outputSize(w, h) {
-      const odd = st.quarter % 2 === 1;
-      const bw = odd ? h : w, bh = odd ? w : h;
-      if (st.angle === 0 || st.fit === 'crop') return { w: bw, h: bh };
-      const t = (st.angle * Math.PI) / 180;
-      const c = Math.abs(Math.cos(t)), s = Math.abs(Math.sin(t));
-      return { w: Math.max(1, Math.round(bw * c + bh * s)), h: Math.max(1, Math.round(bw * s + bh * c)) };
-    }
-
-    function resolveFormat(item) {
-      let key = st.format;
-      if (key === 'same') {
-        const m = item.mime;
-        key = m === 'image/jpeg' ? 'jpeg' : m === 'image/webp' ? 'webp' : m === 'image/avif' && supportsMime('image/avif') ? 'avif' : 'png';
-      }
-      return FORMAT_INFO[key];
-    }
-    const needsFill = fmt => st.bg === 'color' || fmt.mime === 'image/jpeg';
-
-    // Draw `bmp` (w × h) transformed into a W × H context. `scale` maps output px → context px.
-    function drawTransformed(ctx, bmp, W, H, scale, fill) {
-      ctx.save();
-      ctx.scale(scale, scale);
-      if (fill) { ctx.fillStyle = st.bgColor; ctx.fillRect(0, 0, W, H); }
-      ctx.translate(W / 2, H / 2);
-      ctx.rotate((st.angle * Math.PI) / 180);
-      ctx.scale(st.flipH ? -1 : 1, st.flipV ? -1 : 1);
-      ctx.rotate((st.quarter * Math.PI) / 2);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
-      ctx.restore();
-    }
-
-    function describe() {
-      const parts = [];
-      if (st.quarter) parts.push(`rotated ${st.quarter * 90}° CW`);
-      if (st.flipH) parts.push('flipped horizontally');
-      if (st.flipV) parts.push('flipped vertically');
-      if (st.angle) parts.push(`${st.angle > 0 ? '+' : ''}${st.angle}°`);
-      return parts.length ? parts.join(' · ') : 'no change';
-    }
-
-    // ── Transform actions ───────────────────────────────────────────
-    function normalize() {
-      st.quarter = ((st.quarter % 4) + 4) % 4;
-      if (st.flipH && st.flipV) { st.flipH = st.flipV = false; st.quarter = (st.quarter + 2) % 4; }
-    }
-    function rotateQuarter(dir) {
-      // Flips live in view space, so a single mirror reverses the turn direction.
-      st.quarter += st.flipH !== st.flipV ? -dir : dir;
-      normalize();
-      update();
-    }
-    function flip(axis) {
-      if (axis === 'h') st.flipH = !st.flipH; else st.flipV = !st.flipV;
-      normalize();
-      update();
-    }
-
-    // ── Angle dial ──────────────────────────────────────────────────
-    const dial = $('angle-dial'), dialHand = $('dial-hand'), dialKnob = $('dial-knob'), dialReadout = $('dial-readout');
-    const angleInput = $('angle-input'), angleRange = $('angle-range');
-    function setAngle(deg, from) {
-      if (!isFinite(deg)) return;
-      deg = Math.max(-180, Math.min(180, Math.round(deg * 10) / 10));
-      st.angle = deg === -0 ? 0 : deg;
-      const rad = (deg * Math.PI) / 180;
-      const kx = (32 + 23 * Math.sin(rad)).toFixed(2), ky = (32 - 23 * Math.cos(rad)).toFixed(2);
-      dialHand.setAttribute('x2', kx); dialHand.setAttribute('y2', ky);
-      dialKnob.setAttribute('cx', kx); dialKnob.setAttribute('cy', ky);
-      dialReadout.textContent = `${Math.round(deg)}°`;
-      dial.setAttribute('aria-valuenow', String(st.angle));
-      if (from !== 'input') angleInput.value = String(st.angle);
-      if (from !== 'range') angleRange.value = String(Math.max(-45, Math.min(45, st.angle)));
-      update();
-    }
-    function dialAngle(e) {
-      const r = dial.querySelector('svg').getBoundingClientRect();
-      return (Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180) / Math.PI;
-    }
-    const dialSvg = dial.querySelector('svg');
-    dialSvg.style.touchAction = 'none';
-    dialSvg.addEventListener('pointerdown', e => {
-      dialSvg.setPointerCapture(e.pointerId);
-      setAngle(Math.round(dialAngle(e)));
-      e.preventDefault();
-    });
-    dialSvg.addEventListener('pointermove', e => { if (dialSvg.hasPointerCapture(e.pointerId)) setAngle(Math.round(dialAngle(e))); });
-    dial.addEventListener('keydown', e => {
-      let d = 0;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') d = e.shiftKey ? 10 : 1;
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') d = e.shiftKey ? -10 : -1;
-      if (!d) return;
-      e.preventDefault();
-      setAngle(st.angle + d);
-    });
-    angleInput.addEventListener('input', () => { const v = parseFloat(angleInput.value); if (isFinite(v)) setAngle(v, 'input'); });
-    angleInput.addEventListener('change', () => { angleInput.value = String(st.angle); });
-    angleRange.addEventListener('input', () => setAngle(parseFloat(angleRange.value), 'range'));
-    $('angle-reset').addEventListener('click', () => setAngle(0));
-
-    // ── Other controls ──────────────────────────────────────────────
-    $('rot-left').addEventListener('click', () => rotateQuarter(-1));
-    $('rot-right').addEventListener('click', () => rotateQuarter(1));
-    $('rot-180').addEventListener('click', () => { st.quarter += 2; normalize(); update(); });
-    $('flip-h').addEventListener('click', () => flip('h'));
-    $('flip-v').addEventListener('click', () => flip('v'));
-    $('reset-all').addEventListener('click', () => { st.quarter = 0; st.flipH = st.flipV = false; setAngle(0); });
-
-    const pillGroup = (attr, key) => document.querySelectorAll(`[data-${attr}]`).forEach(btn => {
-      btn.addEventListener('click', () => {
-        st[key] = btn.dataset[attr];
-        document.querySelectorAll(`[data-${attr}]`).forEach(b => b.classList.toggle('on', b === btn));
-        update();
-      });
-    });
-    pillGroup('fit', 'fit');
-    pillGroup('bg', 'bg');
-    pillGroup('format', 'format');
-
-    const bgColor = $('bg-color');
-    bgColor.addEventListener('input', () => {
-      st.bgColor = bgColor.value;
-      $('bg-color-btn').style.setProperty('--color-btn-c', st.bgColor);
-      $('bg-color-hex').textContent = st.bgColor.slice(1).toUpperCase();
-      update();
-    });
-    const quality = $('quality');
-    quality.addEventListener('input', () => {
-      st.quality = parseFloat(quality.value);
-      $('quality-val').textContent = `${Math.round(st.quality * 100)}%`;
-    });
-    $('grid-toggle').addEventListener('change', e => $('grid').classList.toggle('hidden', !e.target.checked));
-
-    document.addEventListener('keydown', e => {
-      if (!items.length || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target.closest('input, textarea, select, [contenteditable]')) return;
-      const k = e.key.toLowerCase();
-      if (k === 'r') { e.preventDefault(); rotateQuarter(e.shiftKey ? -1 : 1); }
-      else if (k === 'h') { e.preventDefault(); flip('h'); }
-      else if (k === 'v') { e.preventDefault(); flip('v'); }
-    });
-
-    // ── Rendering ───────────────────────────────────────────────────
-    const canvas = $('preview');
-    let raf = 0;
-    function update() {
-      const any = items.length > 0;
-      $('fit-section').classList.toggle('hidden', st.angle === 0);
-      $('fit-hint').textContent = st.fit === 'expand' ? 'The canvas grows so no corner is cut off.' : 'Output keeps the original size; corners outside are cropped.';
-      $('bg-color-btn').classList.toggle('hidden', st.bg !== 'color');
-      $('angle-reset').classList.toggle('hidden', st.angle === 0);
-      $('reset-all').classList.toggle('hidden', isIdentity());
-      const sel = items.find(x => x.id === selectedId);
-      const fmt = sel ? resolveFormat(sel) : FORMAT_INFO.png;
-      $('quality-wrap').classList.toggle('hidden', fmt.lossless);
-      // Color picker is also needed when JPEG forces a fill.
-      const jpegForced = fmt.mime === 'image/jpeg' && st.bg !== 'color';
-      $('jpeg-bg-note').classList.toggle('hidden', !jpegForced);
-      if (jpegForced) $('bg-color-btn').classList.remove('hidden');
-      updateThumbs();
-      if (!any) return;
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(renderPreview);
-    }
-
-    async function ensurePreviewBitmap() {
-      if (previewFor === selectedId && previewBmp) return previewBmp;
-      const it = items.find(x => x.id === selectedId);
-      if (!it) return null;
-      const id = selectedId;
-      const bmp = await decode(it.file);
-      if (id !== selectedId) { bmp.close(); return null; }
-      if (previewBmp) previewBmp.close();
-      previewBmp = bmp; previewFor = id;
-      return bmp;
-    }
-
-    async function renderPreview() {
-      const it = items.find(x => x.id === selectedId);
-      if (!it) return;
-      let bmp;
-      try { bmp = await ensurePreviewBitmap(); } catch (err) { $('preview-info').textContent = `Can’t decode ${it.name}: ${err.message}`; return; }
-      if (!bmp) return;
-      const { w: W, h: H } = outputSize(bmp.width, bmp.height);
-      const stage = $('stage');
-      const maxW = stage.clientWidth - 32;
-      const maxH = Math.max(240, Math.min(window.innerHeight * 0.62, 720));
-      const s = Math.min(1, maxW / W, maxH / H);
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.round(W * s * dpr));
-      canvas.height = Math.max(1, Math.round(H * s * dpr));
-      canvas.style.width = `${Math.round(W * s)}px`;
-      canvas.style.height = `${Math.round(H * s)}px`;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const fmt = resolveFormat(it);
-      drawTransformed(ctx, bmp, W, H, s * dpr, needsFill(fmt));
-      $('preview-info').textContent = `${it.name} · ${bmp.width} × ${bmp.height} → ${W} × ${H} px · ${fmt.ext.toUpperCase()} · ${describe()}`;
-    }
-
-    function thumbTransform() {
-      return `rotate(${st.angle}deg) scale(${st.flipH ? -1 : 1}, ${st.flipV ? -1 : 1}) rotate(${st.quarter * 90}deg)`;
-    }
-    function updateThumbs() {
-      const t = thumbTransform();
-      document.querySelectorAll('.rt-file-thumb img').forEach(img => { img.style.transform = t; });
-      document.querySelectorAll('.rt-file').forEach(card => {
-        const it = items.find(x => x.id === Number(card.dataset.id));
-        if (!it) return;
-        const o = outputSize(it.w, it.h);
-        card.querySelector('.rt-file-meta').textContent = `${it.w}×${it.h} → ${o.w}×${o.h}`;
-      });
-    }
-
-    function renderFiles() {
-      const n = items.length;
-      $('app-panel').classList.toggle('hidden', n === 0);
-      $('drop-empty').classList.toggle('hidden', n > 0);
-      $('drop-compact').classList.toggle('hidden', n === 0);
-      $('drop').classList.toggle('compact', n > 0);
-      $('drop').classList.toggle('p-8', n === 0);
-      $('files-wrap').classList.toggle('hidden', n < 2);
-      $('download-label').textContent = n >= 2 ? `Download all ${n} (zip)` : 'Download';
-      $('files-count').textContent = `(${n})`;
-      $('files').innerHTML = n < 2 ? '' : items.map(it => `
-        <div class="rt-file${it.id === selectedId ? ' is-selected' : ''}" data-id="${it.id}" tabindex="0" role="button" aria-pressed="${it.id === selectedId}" aria-label="Preview ${esc(it.name)}">
-          <div class="rt-file-thumb"><img src="${it.url}" alt=""></div>
-          <div class="rt-file-name" title="${esc(it.name)}">${esc(it.name)}</div>
-          <div class="rt-file-meta"></div>
-          ${it.orientation > 1 ? '<span class="badge badge-working mt-1" title="The EXIF orientation flag was applied when loading">EXIF rotation applied</span>' : ''}
-          <div class="rt-file-actions">
-            <button type="button" class="btn-icon ghost btn-icon-sm" data-action="download" aria-label="Download ${esc(it.name)}" title="Download"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg></button>
-            <button type="button" class="btn-icon ghost btn-icon-sm" data-action="remove" aria-label="Remove ${esc(it.name)}" title="Remove"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
-          </div>
-        </div>`).join('');
-      update();
-    }
-
-    function select(id) {
-      if (selectedId === id) return;
-      selectedId = id;
-      document.querySelectorAll('.rt-file').forEach(c => {
-        const on = Number(c.dataset.id) === id;
-        c.classList.toggle('is-selected', on);
-        c.setAttribute('aria-pressed', String(on));
-      });
-      update();
-    }
-
-    $('files').addEventListener('click', e => {
-      const card = e.target.closest('.rt-file');
-      if (!card) return;
-      const id = Number(card.dataset.id);
-      const action = e.target.closest('[data-action]')?.dataset.action;
-      if (action === 'download') { const it = items.find(x => x.id === id); if (it) downloadOne(it); return; }
-      if (action === 'remove') { removeItem(id); return; }
-      select(id);
-    });
-    $('files').addEventListener('keydown', e => {
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rt-file')) { e.preventDefault(); select(Number(e.target.dataset.id)); }
-    });
-
-    function removeItem(id) {
-      const it = items.find(x => x.id === id);
-      if (!it) return;
-      URL.revokeObjectURL(it.url);
-      items = items.filter(x => x.id !== id);
-      if (selectedId === id) selectedId = items[0]?.id ?? null;
-      renderFiles();
-    }
-
-    // ── Loading ─────────────────────────────────────────────────────
-    function showError(msg) { $('error-bar').textContent = msg; $('error-bar').classList.toggle('hidden', !msg); }
-
-    async function handleFiles(files) {
-      showError('');
-      const errors = [];
-      const images = files.filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|avif|gif|bmp)$/i.test(f.name));
-      if (images.length < files.length) errors.push(`${files.length - images.length} non-image file(s) skipped.`);
-      const room = MAX_FILES - items.length;
-      if (images.length > room) errors.push(`Only ${MAX_FILES} images at a time — ${images.length - Math.max(room, 0)} skipped.`);
-      for (const file of images.slice(0, Math.max(room, 0))) {
-        const url = URL.createObjectURL(file);
-        try {
-          const img = new Image();
-          img.src = url;
-          await img.decode();
-          const name = file.name || `pasted-${nextId}.${(file.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`;
-          items.push({ id: nextId++, file, name, url, w: img.naturalWidth, h: img.naturalHeight, mime: file.type, orientation: await readOrientation(file) });
-          if (selectedId == null) selectedId = items[items.length - 1].id;
-        } catch (_) {
-          URL.revokeObjectURL(url);
-          errors.push(`${file.name}: your browser can’t decode this image.`);
-        }
-      }
-      if (errors.length) showError(errors.join(' '));
-      renderFiles();
-    }
-
-    // ── Export ──────────────────────────────────────────────────────
-    async function exportItem(it) {
-      const bmp = await decode(it.file);
-      try {
-        const { w: W, h: H } = outputSize(bmp.width, bmp.height);
-        let fmt = resolveFormat(it);
-        const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
-        const ctx = c.getContext('2d');
-        drawTransformed(ctx, bmp, W, H, 1, needsFill(fmt));
-        const q = fmt.lossless ? undefined : st.quality;
-        let blob = c.convertToBlob
-          ? await c.convertToBlob({ type: fmt.mime, quality: q })
-          : await new Promise(res => c.toBlob(res, fmt.mime, q));
-        if (blob.type !== fmt.mime) fmt = FORMAT_INFO.png; // encoder unavailable → browser fell back to PNG
-        const dot = it.name.lastIndexOf('.');
-        const stem = dot > 0 ? it.name.slice(0, dot) : it.name;
-        return { name: `${stem}-rotated.${fmt.ext}`, blob };
-      } finally {
-        bmp.close();
-      }
-    }
-
-    function downloadBlob(blob, name) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-    }
-
-    async function downloadOne(it) {
-      $('status').textContent = `Processing ${it.name}…`;
-      try {
-        const { name, blob } = await exportItem(it);
-        downloadBlob(blob, name);
-        $('status').textContent = `${name} · ${formatBytes(blob.size)}`;
-      } catch (err) {
-        $('status').textContent = '';
-        showError(`${it.name}: ${err.message}`);
-      }
-    }
-
-    const downloadBtn = $('download-btn');
-    downloadBtn.addEventListener('click', async () => {
-      if (items.length === 1) return downloadOne(items[0]);
-      downloadBtn.disabled = true;
-      const entries = [], used = new Set(), failed = [];
-      try {
-        for (let i = 0; i < items.length; i++) {
-          $('status').textContent = `Processing ${i + 1} / ${items.length}…`;
-          try {
-            const e = await exportItem(items[i]);
-            let name = e.name, k = 2;
-            while (used.has(name)) name = e.name.replace(/(\.[^.]+)$/, `-${k++}$1`);
-            used.add(name);
-            entries.push({ name, blob: e.blob });
-          } catch (_) { failed.push(items[i].name); }
-        }
-        $('status').textContent = 'Zipping…';
-        const zip = await buildStoreZip(entries);
-        downloadBlob(zip, 'rotated-images.zip');
-        $('status').textContent = `${entries.length} image${entries.length === 1 ? '' : 's'} · ${formatBytes(zip.size)}`;
-        if (failed.length) showError(`Couldn’t process: ${failed.join(', ')}`);
-      } finally {
-        downloadBtn.disabled = false;
-      }
-    });
-
-    $('clear-btn').addEventListener('click', () => {
-      items.forEach(it => URL.revokeObjectURL(it.url));
-      items = []; selectedId = null;
-      if (previewBmp) { previewBmp.close(); previewBmp = null; previewFor = null; }
-      $('status').textContent = '';
-      showError('');
-      renderFiles();
-    });
-
-    // ── Drop / pick / paste ─────────────────────────────────────────
-    const dropEl = $('drop'), fileInput = $('file-input');
-    dropEl.addEventListener('click', () => fileInput.click());
-    dropEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
-    fileInput.addEventListener('change', () => { if (fileInput.files?.length) handleFiles([...fileInput.files]); fileInput.value = ''; });
-    dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('dragover'); });
-    dropEl.addEventListener('dragleave', () => dropEl.classList.remove('dragover'));
-    dropEl.addEventListener('drop', e => {
-      e.preventDefault();
-      dropEl.classList.remove('dragover');
-      if (e.dataTransfer?.files?.length) handleFiles([...e.dataTransfer.files]);
-    });
-    document.addEventListener('paste', e => {
-      if (!e.clipboardData?.files?.length) return;
-      handleFiles([...e.clipboardData.files]);
-    });
-    let resizeT = 0;
-    window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => items.length && update(), 120); });
-  </script>
 
 </body>
 </html>
