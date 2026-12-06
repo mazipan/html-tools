@@ -87,6 +87,23 @@
       '</div>';
   }
 
+  // Remember recently opened tools for the homepage "Recently used" shelf.
+  // Stores slugs only; the homepage ignores slugs it has no card for.
+  (function trackRecent() {
+    var slug = location.pathname.replace(/^.*\//, '').replace(/\.html$/, '');
+    if (!slug || slug === 'index' || slug === 'design-system') return;
+    try {
+      var list = JSON.parse(localStorage.getItem('htmltools-recent') || '[]');
+      if (!Array.isArray(list)) list = [];
+      list = [slug].concat(
+        list.filter(function (s) {
+          return s !== slug;
+        }),
+      );
+      localStorage.setItem('htmltools-recent', JSON.stringify(list.slice(0, 12)));
+    } catch (e) {}
+  })();
+
   document.addEventListener('DOMContentLoaded', function () {
     var panel = document.createElement('div');
     panel.id = 'tweaks-panel';

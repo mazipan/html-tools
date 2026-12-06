@@ -60,6 +60,10 @@ Exception: **transient disabled states during async work** (e.g. a Save button w
 
 ## Emoji conventions
 
+**Prefer SVG icons over emoji.** Tool identity icons (page `<h1>`, breadcrumb, homepage cards, category headings) come from the generated Lucide sprite `src/_partials/icons-lucide.html` (`#lu-NAME`, names set via `svgIcon` in `tools.json`, rebuilt with `bun run generate:icons`). Generic UI icons come from `src/_partials/icons.html` (`#icon-NAME`). Reach for an emoji only when no SVG fits — and if you'd use it in more than one place, add the icon to a sprite instead. The brand mark lives in `src/logo.svg`.
+
+The rules below still apply to the emoji that remain in the tool UIs (button labels, sample chips, disclosures) until they're migrated.
+
 Emojis remain part of the site's visual language, but the **SVG sprite takes priority for action buttons**.
 
 ### Action buttons — SVG first, emoji fallback
@@ -80,7 +84,7 @@ Emojis remain part of the site's visual language, but the **SVG sprite takes pri
 
 ### Other emoji rules
 
-- **Breadcrumbs and `<h1>`s** lead with the tool's icon (matches `tools.json` → `icon`).
+- **Breadcrumbs and `<h1>`s** lead with the tool's SVG icon (`tools.json` → `svgIcon`, from the Lucide sprite) — the `<h1>` wraps it in `.icon-tile.icon-tile-lg`.
 - **Disclosure summaries** with a clear "verb" use an emoji prefix (🔍 Explain, 📋 Copy as code, 📖 Cheat sheet). FAQ entries are body copy and stay plain.
 - **Sample chips** use category emojis (📧 Email, 🌐 IPv4, 🎨 Hex color, etc.).
 - **Don't strip emojis when refactoring.** Tabs, tiny segmented controls (e.g. `CSS` / `TW`), single-letter pills (regex flags `g i m s u …`), direction buttons whose label is already an arrow (`JSON → CSV`, `A → Z`), and the dynamically-generated `CSS` / `TW` / `PNG` chips in the gradients grid are intentionally text-only — leave them alone.

@@ -82,7 +82,7 @@ function moreToolsInnerLines(current) {
     if (!list.length) return [];
     const links = list.map(
       (t) =>
-        `        <a href="/${t.slug}" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">${t.icon} ${escHtml(t.name)}</a>`,
+        `        <a href="/${t.slug}" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5">${t.svgIcon ? `<svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-${t.svgIcon}"/></svg>` : t.icon} ${escHtml(t.name)}</a>`,
     );
     return [
       `    <div>`,

@@ -45,19 +45,20 @@
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
 
   <include src="_partials/icons.html"></include>
+  <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
     <nav aria-label="Breadcrumb" class="max-w-[1400px] mx-auto flex items-center gap-3">
-      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors">HTML Tools</a>
+      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">HTML Tools</a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page">💧 PDF Watermark</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-droplet"/></svg> PDF Watermark</span>
     </nav>
   </header>
 
   <main class="max-w-[1400px] mx-auto w-full flex-1 py-8 px-6">
 
     <header class="mb-7">
-      <h1 class="text-3xl font-bold text-white flex items-center gap-3">💧 PDF Watermark</h1>
+      <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-droplet"/></svg></span>PDF Watermark</h1>
       <p class="mt-1.5 text-sm text-gray-500">Stamp a text or image watermark onto one or more PDFs — control position, opacity, rotation, and tiling. Files never leave your browser.</p>
     </header>
 
@@ -268,88 +269,88 @@
       <div>
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">JSON</h3>
         <div class="flex flex-wrap gap-x-5 gap-y-2">
-          <a href="/json-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🗂️ JSON Formatter</a>
-          <a href="/json-to-ts" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🔷 JSON to TypeScript</a>
-          <a href="/json-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🔍 JSON Diff</a>
-          <a href="/json-sort" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🔤 JSON Sort</a>
-          <a href="/csv-to-json" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📊 JSON ↔ CSV</a>
-          <a href="/json-to-yaml" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📝 JSON ↔ YAML</a>
-          <a href="/json-to-schema" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🛡️ JSON to Validator Schema</a>
+          <a href="/json-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-braces"/></svg> JSON Formatter</a>
+          <a href="/json-to-ts" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-type"/></svg> JSON to TypeScript</a>
+          <a href="/json-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-git-compare"/></svg> JSON Diff</a>
+          <a href="/json-sort" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-arrow-down-a-z"/></svg> JSON Sort</a>
+          <a href="/csv-to-json" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-sheet"/></svg> JSON ↔ CSV</a>
+          <a href="/json-to-yaml" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-code"/></svg> JSON ↔ YAML</a>
+          <a href="/json-to-schema" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shield-check"/></svg> JSON to Validator Schema</a>
         </div>
       </div>
       <div>
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Code</h3>
         <div class="flex flex-wrap gap-x-5 gap-y-2">
-          <a href="/regex-tester" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🧪 Regex Tester</a>
-          <a href="/svg-to-jsx" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">⚛️ SVG to JSX</a>
-          <a href="/svg-rasterizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📷 SVG to Raster</a>
-          <a href="/cron-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">⏱️ Cron Decoder</a>
-          <a href="/snippet-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📸 Code Snippet to Image</a>
-          <a href="/text-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📄 Text Diff</a>
-          <a href="/markdown-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📝 Markdown Preview</a>
-          <a href="/semver-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🏷️ SemVer Checker</a>
-          <a href="/jwt-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🔑 JWT Decoder</a>
+          <a href="/regex-tester" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-regex"/></svg> Regex Tester</a>
+          <a href="/svg-to-jsx" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-atom"/></svg> SVG to JSX</a>
+          <a href="/svg-rasterizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-image-down"/></svg> SVG to Raster</a>
+          <a href="/cron-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-clock"/></svg> Cron Decoder</a>
+          <a href="/snippet-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-code-xml"/></svg> Code Snippet to Image</a>
+          <a href="/text-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-diff"/></svg> Text Diff</a>
+          <a href="/markdown-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-pen-line"/></svg> Markdown Preview</a>
+          <a href="/semver-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-tag"/></svg> SemVer Checker</a>
+          <a href="/jwt-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-key-round"/></svg> JWT Decoder</a>
         </div>
       </div>
       <div>
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Ornaments</h3>
         <div class="flex flex-wrap gap-x-5 gap-y-2">
-          <a href="/gradients" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🎨 Gradients</a>
-          <a href="/blob" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🫧 Blob Generator</a>
-          <a href="/waves" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">〰️ Wave Generator</a>
+          <a href="/gradients" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-palette"/></svg> Gradients</a>
+          <a href="/blob" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shapes"/></svg> Blob Generator</a>
+          <a href="/waves" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-waves"/></svg> Wave Generator</a>
         </div>
       </div>
       <div>
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Image</h3>
         <div class="flex flex-wrap gap-x-5 gap-y-2">
-          <a href="/image-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🗜️ Image Compressor</a>
-          <a href="/image-resizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📐 Image Resizer</a>
-          <a href="/image-cropper" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">✂️ Image Cropper</a>
-          <a href="/image-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🖼️ Image Format Converter</a>
-          <a href="/image-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🔏 Image Watermark</a>
+          <a href="/image-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shrink"/></svg> Image Compressor</a>
+          <a href="/image-resizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-scaling"/></svg> Image Resizer</a>
+          <a href="/image-cropper" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crop"/></svg> Image Cropper</a>
+          <a href="/image-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-repeat"/></svg> Image Format Converter</a>
+          <a href="/image-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-stamp"/></svg> Image Watermark</a>
         </div>
       </div>
       <div>
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Audio</h3>
         <div class="flex flex-wrap gap-x-5 gap-y-2">
-          <a href="/mp3-tag-editor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🎵 MP3 Tag Editor</a>
+          <a href="/mp3-tag-editor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-music"/></svg> MP3 Tag Editor</a>
         </div>
       </div>
       <div>
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Web / SEO</h3>
         <div class="flex flex-wrap gap-x-5 gap-y-2">
-          <a href="/meta-tag-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🔍 Meta Tag Preview</a>
-          <a href="/user-agent-parser" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🕵️ User Agent Parser</a>
-          <a href="/og-image-builder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🖼️ OG Image Builder</a>
+          <a href="/meta-tag-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-app-window"/></svg> Meta Tag Preview</a>
+          <a href="/user-agent-parser" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-monitor-smartphone"/></svg> User Agent Parser</a>
+          <a href="/og-image-builder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layout-template"/></svg> OG Image Builder</a>
         </div>
       </div>
       <div>
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Generators</h3>
         <div class="flex flex-wrap gap-x-5 gap-y-2">
-          <a href="/qr-code-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📱 QR Code Generator</a>
-          <a href="/lorem-ipsum" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📜 Lorem Ipsum Generator</a>
-          <a href="/avatar-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">👤 Avatar Generator</a>
-          <a href="/favicon-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">⭐ Favicon Generator</a>
-          <a href="/uuid-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🪪 UUID Generator</a>
-          <a href="/wheel-of-names" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🎡 Wheel of Names</a>
+          <a href="/qr-code-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-qr-code"/></svg> QR Code Generator</a>
+          <a href="/lorem-ipsum" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pilcrow"/></svg> Lorem Ipsum Generator</a>
+          <a href="/avatar-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-circle-user-round"/></svg> Avatar Generator</a>
+          <a href="/favicon-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-star"/></svg> Favicon Generator</a>
+          <a href="/uuid-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-fingerprint"/></svg> UUID Generator</a>
+          <a href="/wheel-of-names" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ferris-wheel"/></svg> Wheel of Names</a>
         </div>
       </div>
       <div>
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">PDF</h3>
         <div class="flex flex-wrap gap-x-5 gap-y-2">
-          <a href="/pdf-merger" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📄 PDF Merger</a>
-          <a href="/image-to-pdf" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">📑 Image to PDF</a>
-          <a href="/pdf-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🤏 PDF Compressor</a>
-          <a href="/pdf-splitter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">✂️ PDF Splitter</a>
-          <a href="/pdf-page-manager" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🗂️ PDF Page Manager</a>
-          <a href="/pdf-signature" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">✍️ PDF Signature</a>
-          <a href="/pdf-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🖼️ PDF to Image</a>
+          <a href="/pdf-merger" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-combine"/></svg> PDF Merger</a>
+          <a href="/image-to-pdf" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-image"/></svg> Image to PDF</a>
+          <a href="/pdf-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-archive"/></svg> PDF Compressor</a>
+          <a href="/pdf-splitter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-split"/></svg> PDF Splitter</a>
+          <a href="/pdf-page-manager" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layers"/></svg> PDF Page Manager</a>
+          <a href="/pdf-signature" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-signature"/></svg> PDF Signature</a>
+          <a href="/pdf-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-images"/></svg> PDF to Image</a>
         </div>
       </div>
       <div>
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Time</h3>
         <div class="flex flex-wrap gap-x-5 gap-y-2">
-          <a href="/pomodoro-timer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline">🍅 Pomodoro Timer</a>
+          <a href="/pomodoro-timer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-timer"/></svg> Pomodoro Timer</a>
         </div>
       </div>
     </div>

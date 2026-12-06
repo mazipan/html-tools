@@ -11,9 +11,151 @@
     <meta name="twitter:title" content="HTML Tools — Browser-native utilities" />
     <meta name="twitter:description" content="Free, browser-based developer tools — format JSON, test regex, compress images, generate gradients, and more. No installs, no servers, no tracking." />
     <include src="_partials/meta-social.html"></include>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
     <include src="_partials/head-fonts.html"></include>
     <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* ── Homepage only ─────────────────────────────────────────── */
+      .home-hero { margin-bottom: 2.5rem; }
+      .home-eyebrow {
+        display: inline-flex; align-items: center; gap: 0.4rem;
+        padding: 0.3rem 0.8rem; margin-bottom: 1.5rem;
+        border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+        background: color-mix(in srgb, var(--accent) 10%, transparent);
+        color: var(--accent-h); border-radius: 999px; font-size: 0.75rem; font-weight: 500;
+      }
+      .home-eyebrow-sep { opacity: 0.5; }
+      .home-eyebrow-logo { width: 1.125rem; height: 1.125rem; border-radius: 0.3rem; margin-left: -0.35rem; }
+      .home-title {
+        font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+        font-size: clamp(2.5rem, 6.5vw, 4.75rem);
+        font-weight: 700; line-height: 1.02; letter-spacing: -0.035em;
+        color: #f9fafb; max-width: 15ch;
+      }
+      .home-title .gradient-text { display: block; padding-bottom: 0.08em; }
+      .home-sub { margin-top: 1.25rem; max-width: 36rem; font-size: 1.05rem; line-height: 1.65; color: #9ca3af; }
+
+      .home-search { position: relative; margin-top: 2rem; max-width: 36rem; }
+      .home-search-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #6b7280; font-size: 1.1rem; pointer-events: none; }
+      .home-search-input {
+        width: 100%; height: 3.25rem; padding: 0 3.25rem 0 2.85rem;
+        border: 1px solid #1f2937; border-radius: 0.875rem;
+        background: rgba(17, 24, 39, 0.75); color: #f3f4f6;
+        font: inherit; font-size: 0.95rem; outline: none;
+        box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      .home-search-input::placeholder { color: #6b7280; }
+      .home-search-input:focus { border-color: var(--accent-h); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
+      .home-search-input::-webkit-search-cancel-button { cursor: pointer; }
+      .home-search-hint { position: absolute; right: 0.9rem; top: 50%; transform: translateY(-50%); pointer-events: none; }
+      .home-search:focus-within .home-search-hint { display: none; }
+
+      .home-trust { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 1.25rem; font-size: 0.75rem; color: #6b7280; }
+      .home-trust li { display: inline-flex; align-items: center; gap: 0.4rem; }
+      .home-trust .icon { color: var(--accent-h); font-size: 0.9rem; }
+
+      /* Icon tile shared by cards, popular items, section titles, and "Why" rows */
+      .tool-card-icon, .popular-icon, .tool-section-glyph, .why-glyph {
+        display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        color: var(--accent-h);
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+      }
+      .tool-section-glyph { width: 2rem; height: 2rem; border-radius: 0.6rem; font-size: 1rem; margin-right: 0.6rem; vertical-align: -0.2rem; }
+      .why-glyph { width: 2.25rem; height: 2.25rem; border-radius: 0.65rem; font-size: 1.1rem; }
+      .cat-chip .icon { font-size: 0.9rem; color: var(--accent-h); }
+
+      /* Sticky category chips */
+      .cat-nav {
+        position: sticky; top: 0; z-index: 20; margin: 0 -1.5rem 2rem; padding: 0.75rem 1.5rem;
+        border-bottom: 1px solid transparent; transition: border-color 0.15s, background-color 0.15s;
+      }
+      .cat-nav.is-stuck {
+        border-bottom-color: #1f2937; background: color-mix(in srgb, #030712 82%, transparent);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      }
+      .cat-nav-inner { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; }
+      .cat-nav-inner::-webkit-scrollbar { display: none; }
+      .cat-chip { flex-shrink: 0; text-decoration: none; white-space: nowrap; }
+      .cat-chip-count { color: #6b7280; font-size: 0.7rem; }
+      .cat-chip.on .cat-chip-count { color: inherit; opacity: 0.75; }
+
+      /* Sections */
+      .tool-section { margin-bottom: 3rem; scroll-margin-top: 4.5rem; }
+      .tool-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.35rem; }
+      .tool-section-title { font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.025em; color: #f3f4f6; display: flex; align-items: center; }
+      .tool-section-count { font-size: 0.7rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
+      .tool-section-desc { font-size: 0.8rem; color: #6b7280; margin-bottom: 1.1rem; max-width: 40rem; }
+      .home-shelf .tool-section-head { margin-bottom: 1rem; }
+      .tool-section-action { font: inherit; font-size: 0.7rem; color: #6b7280; background: none; border: 0; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; }
+      .tool-section-action:hover { color: var(--accent-h); }
+
+      .tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.875rem; }
+
+      /* Tool card: whole surface is the link; pin button floats top-right */
+      .tool-card {
+        position: relative; border: 1px solid #1f2937; border-radius: 0.875rem; background: #0b1220;
+        transition: border-color 0.15s, transform 0.15s;
+      }
+      .tool-card:hover { transform: translateY(-2px); border-color: var(--accent-h); }
+      .tool-card[hidden], .tool-section[hidden], .cat-nav[hidden] { display: none; }
+      .tool-card-link { display: block; height: 100%; padding: 1.25rem 1.25rem 1.35rem; text-decoration: none; border-radius: inherit; }
+      .tool-card-link:focus-visible { outline: 2px solid var(--accent-h); outline-offset: 2px; }
+      .tool-card-icon { width: 2.5rem; height: 2.5rem; border-radius: 0.7rem; font-size: 1.25rem; margin-bottom: 0.95rem; transition: background-color 0.15s, color 0.15s; }
+      .tool-card:hover .tool-card-icon { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .tool-card-title { font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; color: #f3f4f6; margin-bottom: 0.3rem; padding-right: 1.5rem; }
+      .tool-card-desc { font-size: 0.75rem; line-height: 1.6; color: #6b7280; }
+      .tool-card-pin { position: absolute; top: 0.6rem; right: 0.6rem; opacity: 0; transition: opacity 0.15s, color 0.15s; }
+      .tool-card:hover .tool-card-pin, .tool-card-pin:focus-visible, .tool-card-pin[aria-pressed="true"] { opacity: 1; }
+      .tool-card-pin[aria-pressed="true"] { color: #facc15; --icon-fill: currentColor; }
+      @media (hover: none) {
+        .tool-card-pin { opacity: 1; }
+        .home-search-hint { display: none; }
+      }
+
+      /* Popular shelf */
+      .popular-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.625rem; }
+      .popular-item {
+        display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem;
+        border: 1px solid #1f2937; border-radius: 0.75rem; text-decoration: none;
+        background: rgba(255, 255, 255, 0.02); transition: border-color 0.15s, background-color 0.15s;
+      }
+      .popular-item:hover { border-color: var(--accent-h); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+      .popular-icon { width: 2rem; height: 2rem; border-radius: 0.55rem; font-size: 1rem; }
+      .popular-text { display: flex; flex-direction: column; min-width: 0; }
+      .popular-name { font-size: 0.85rem; font-weight: 600; color: #e5e7eb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .popular-cat { font-size: 0.65rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.08em; }
+
+      .search-empty { padding: 3rem 1rem; text-align: center; color: #9ca3af; font-size: 0.9rem; }
+
+      /* Light theme */
+      html[data-theme="light"] .home-title,
+      html[data-theme="light"] .tool-section-title,
+      html[data-theme="light"] .tool-card-title { color: #111827; }
+      html[data-theme="light"] .home-sub { color: #4b5563; }
+      html[data-theme="light"] .home-search-input { background: #ffffff; border-color: #e5e7eb; color: #111827; box-shadow: 0 10px 30px -16px rgba(17, 24, 39, 0.25); }
+      html[data-theme="light"] .cat-nav.is-stuck { border-bottom-color: #e5e7eb; background: color-mix(in srgb, #f9fafb 85%, transparent); }
+      html[data-theme="light"] .tool-card-pin[aria-pressed="true"] { color: #eab308; }
+      html[data-theme="light"] .tool-card { background: #ffffff; border-color: #e5e7eb; }
+      html[data-theme="light"] .tool-card:hover { border-color: var(--accent); }
+      html[data-theme="light"] .popular-item { background: #ffffff; border-color: #e5e7eb; }
+      html[data-theme="light"] .popular-item:hover { border-color: var(--accent); }
+      html[data-theme="light"] .popular-name { color: #111827; }
+      html[data-theme="light"] .search-empty { color: #4b5563; }
+      html[data-theme="light"] .tool-card-icon,
+      html[data-theme="light"] .popular-icon,
+      html[data-theme="light"] .tool-section-glyph,
+      html[data-theme="light"] .why-glyph,
+      html[data-theme="light"] .cat-chip .icon,
+      html[data-theme="light"] .home-trust .icon { color: var(--accent); }
+      html[data-theme="light"] .tool-card:hover .tool-card-icon { color: #fff; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .tool-card, .tool-card:hover { transition: none; transform: none; }
+      }
+    </style>
     <include src="_partials/head-theme.html"></include>
     <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"HTML Tools","url":"https://tools.mazipan.space/","description":"Free, browser-based developer tools — format JSON, test regex, compress images, generate gradients, and more. No installs, no servers, no tracking.","publisher":{"@type":"Person","name":"Irfan Maulana","url":"https://mazipan.space/"}}</script>
@@ -21,617 +163,582 @@
 
   </head>
   <body class="page-bg text-gray-200 min-h-screen flex flex-col px-6">
-    <main class="max-w-3xl mx-auto w-full flex-1 py-20">
+    <include src="_partials/icons.html"></include>
+    <include src="_partials/icons-lucide.html"></include>
+    <main class="max-w-5xl mx-auto w-full flex-1 pt-16 pb-20 max-sm:pt-10">
 
       <!-- Hero -->
-      <header class="relative text-center mb-20 overflow-hidden">
-        <!-- Background ornaments -->
-        <div class="absolute inset-0 pointer-events-none select-none" aria-hidden="true">
-          <div class="absolute top-4 left-6 w-10 h-10 border border-indigo-500/20 rotate-[15deg]"></div>
-          <div class="absolute top-0 left-1/4 w-4 h-4 border border-purple-400/25 rotate-45"></div>
-          <div class="absolute top-8 right-8 w-8 h-8 border border-blue-400/20 rotate-[28deg]"></div>
-          <div class="absolute top-0 right-1/4 w-3 h-3 bg-indigo-400/20 rotate-45"></div>
-          <div class="absolute top-16 left-0 w-5 h-5 border border-purple-500/15 rotate-[-12deg]"></div>
-          <div class="absolute top-14 right-2 w-6 h-6 bg-blue-500/10 border border-blue-400/15 rotate-[20deg]"></div>
-          <div class="absolute bottom-6 left-10 w-7 h-7 border border-indigo-400/20 rotate-[10deg]"></div>
-          <div class="absolute bottom-2 left-1/3 w-2 h-2 bg-purple-400/30 rotate-45"></div>
-          <div class="absolute bottom-8 right-6 w-9 h-9 border border-purple-400/15 rotate-[-20deg]"></div>
-          <div class="absolute bottom-0 right-1/3 w-3 h-3 border border-blue-400/20 rotate-45"></div>
-          <div class="absolute top-6 left-2/5 w-1.5 h-1.5 bg-indigo-300/25 rotate-45"></div>
-          <div class="absolute bottom-10 right-1/4 w-12 h-12 border border-indigo-500/10 rotate-[35deg]"></div>
+      <header class="home-hero">
+        <p class="home-eyebrow"><img src="logo.svg" alt="" width="18" height="18" class="home-eyebrow-logo"> HTML Tools <span class="home-eyebrow-sep" aria-hidden="true">·</span> <span data-tool-count>43</span> free utilities</p>
+        <h1 class="home-title">
+          Small tools for everyday&nbsp;work.
+          <span class="gradient-text">Right in your browser.</span>
+        </h1>
+        <p class="home-sub">
+          Format JSON, compress images, merge PDFs, test regex, and more. Fast, focused,
+          and private: nothing you drop in ever leaves your device.
+        </p>
+
+        <div class="home-search" role="search">
+          <svg class="icon home-search-icon" aria-hidden="true"><use href="#icon-search"/></svg>
+          <input
+            id="tool-search"
+            type="search"
+            class="home-search-input"
+            placeholder="Search tools: pdf, json, resize…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search tools"
+            aria-controls="tool-results"
+          />
+          <span class="home-search-hint" aria-hidden="true"><kbd class="kbd">/</kbd></span>
         </div>
 
-        <div
-          class="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-medium px-3 py-1 rounded-full mb-6"
-        >
-          Browser-native utilities
-        </div>
-        <h1 class="text-6xl font-bold tracking-tight leading-tight gradient-text">
-          HTML Tools
-        </h1>
-        <p class="mt-5 text-lg text-gray-400 max-w-md mx-auto leading-relaxed">
-          Simple, focused utilities that run entirely in your browser — no
-          installs, no servers, no tracking.
-        </p>
+        <ul class="home-trust">
+          <li><svg class="icon" aria-hidden="true"><use href="#lu-lock"/></svg> Nothing uploaded</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#lu-zap"/></svg> Instant &amp; offline-ready</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#lu-badge-check"/></svg> Free, no account</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#lu-layout-grid"/></svg> <span data-category-count>9</span> categories</li>
+        </ul>
       </header>
 
+      <div id="tool-results">
+      <p id="search-empty" class="search-empty" role="status" hidden>
+        No tools match “<span data-query></span>”.
+        <a href="https://github.com/mazipan/html-tools/issues/new" rel="noreferrer noopener" target="_blank" class="text-blue-400">Suggest one →</a>
+      </p>
+      <p id="search-status" class="sr-only" role="status" aria-live="polite"></p>
+
       <!-- BEGIN:tool-grid generated by scripts/generate-index.mjs — re-run after editing tools.json -->
-      <section class="mb-12">
-        <div class="flex items-center gap-3 mb-4">
-          <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">JSON</span>
-          <div class="flex-1 h-px bg-gray-800"></div>
+      <nav class="cat-nav" aria-label="Tool categories">
+        <div class="cat-nav-inner">
+          <a href="#cat-json" class="chip cat-chip" data-cat-link="cat-json"><svg class="icon" aria-hidden="true"><use href="#lu-braces"/></svg> JSON <span class="cat-chip-count">7</span></a>
+          <a href="#cat-code" class="chip cat-chip" data-cat-link="cat-code"><svg class="icon" aria-hidden="true"><use href="#lu-code"/></svg> Code <span class="cat-chip-count">9</span></a>
+          <a href="#cat-ornaments" class="chip cat-chip" data-cat-link="cat-ornaments"><svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg> Ornaments <span class="cat-chip-count">3</span></a>
+          <a href="#cat-image" class="chip cat-chip" data-cat-link="cat-image"><svg class="icon" aria-hidden="true"><use href="#lu-image"/></svg> Image <span class="cat-chip-count">5</span></a>
+          <a href="#cat-audio" class="chip cat-chip" data-cat-link="cat-audio"><svg class="icon" aria-hidden="true"><use href="#lu-audio-lines"/></svg> Audio <span class="cat-chip-count">1</span></a>
+          <a href="#cat-web-seo" class="chip cat-chip" data-cat-link="cat-web-seo"><svg class="icon" aria-hidden="true"><use href="#lu-globe"/></svg> Web / SEO <span class="cat-chip-count">3</span></a>
+          <a href="#cat-generators" class="chip cat-chip" data-cat-link="cat-generators"><svg class="icon" aria-hidden="true"><use href="#lu-wand-sparkles"/></svg> Generators <span class="cat-chip-count">6</span></a>
+          <a href="#cat-pdf" class="chip cat-chip" data-cat-link="cat-pdf"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg> PDF <span class="cat-chip-count">8</span></a>
+          <a href="#cat-time" class="chip cat-chip" data-cat-link="cat-time"><svg class="icon" aria-hidden="true"><use href="#lu-hourglass"/></svg> Time <span class="cat-chip-count">1</span></a>
         </div>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-          <a
-            href="/json-formatter"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🗂️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">JSON Formatter</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Prettify, minify, and validate JSON with syntax highlighting.
-            </p>
-          </a>
+      </nav>
 
-          <a
-            href="/json-to-ts"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🔷</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">JSON to TypeScript</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Convert JSON objects into TypeScript interface definitions.
-            </p>
-          </a>
+      <section id="pinned" class="tool-section home-shelf" aria-labelledby="pinned-title" hidden>
+        <div class="tool-section-head">
+          <h2 id="pinned-title" class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></span>Pinned</h2>
+          <span class="tool-section-count">Saved on this device</span>
+        </div>
+        <div class="tool-grid" data-shelf="pinned"></div>
+      </section>
 
-          <a
-            href="/json-diff"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🔍</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">JSON Diff</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Compare two JSON objects and highlight the differences.
-            </p>
-          </a>
+      <section id="recent" class="tool-section home-shelf" aria-labelledby="recent-title" hidden>
+        <div class="tool-section-head">
+          <h2 id="recent-title" class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-history"/></svg></span>Recently used</h2>
+          <button type="button" class="tool-section-action" data-clear-recent>Clear</button>
+        </div>
+        <div class="tool-grid" data-shelf="recent"></div>
+      </section>
 
-          <a
-            href="/json-sort"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🔤</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">JSON Sort</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Sort JSON keys alphabetically or by preset (package.json, tsconfig, composer).
-            </p>
+      <section id="popular" class="tool-section home-shelf" aria-labelledby="popular-title">
+        <div class="tool-section-head">
+          <h2 id="popular-title" class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-flame"/></svg></span>Popular</h2>
+          <span class="tool-section-count">Hand-picked</span>
+        </div>
+        <div class="popular-grid">
+          <a href="/json-formatter" class="popular-item">
+            <span class="popular-icon"><svg class="icon" aria-hidden="true"><use href="#lu-braces"/></svg></span>
+            <span class="popular-text"><span class="popular-name">JSON Formatter</span><span class="popular-cat">JSON</span></span>
           </a>
-
-          <a
-            href="/csv-to-json"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📊</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">JSON ↔ CSV</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Round-trip JSON and CSV with smart type inference and delimiter detection.
-            </p>
+          <a href="/regex-tester" class="popular-item">
+            <span class="popular-icon"><svg class="icon" aria-hidden="true"><use href="#lu-regex"/></svg></span>
+            <span class="popular-text"><span class="popular-name">Regex Tester</span><span class="popular-cat">Code</span></span>
           </a>
-
-          <a
-            href="/json-to-yaml"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📝</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">JSON ↔ YAML</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Round-trip JSON and YAML with anchor resolution and multi-document support.
-            </p>
+          <a href="/image-compressor" class="popular-item">
+            <span class="popular-icon"><svg class="icon" aria-hidden="true"><use href="#lu-shrink"/></svg></span>
+            <span class="popular-text"><span class="popular-name">Image Compressor</span><span class="popular-cat">Image</span></span>
           </a>
-
-          <a
-            href="/json-to-schema"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🛡️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">JSON to Validator Schema</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Generate Zod, Valibot, or Yup schemas from a JSON sample.
-            </p>
+          <a href="/image-converter" class="popular-item">
+            <span class="popular-icon"><svg class="icon" aria-hidden="true"><use href="#lu-repeat"/></svg></span>
+            <span class="popular-text"><span class="popular-name">Image Format Converter</span><span class="popular-cat">Image</span></span>
+          </a>
+          <a href="/qr-code-generator" class="popular-item">
+            <span class="popular-icon"><svg class="icon" aria-hidden="true"><use href="#lu-qr-code"/></svg></span>
+            <span class="popular-text"><span class="popular-name">QR Code Generator</span><span class="popular-cat">Generators</span></span>
+          </a>
+          <a href="/pdf-merger" class="popular-item">
+            <span class="popular-icon"><svg class="icon" aria-hidden="true"><use href="#lu-combine"/></svg></span>
+            <span class="popular-text"><span class="popular-name">PDF Merger</span><span class="popular-cat">PDF</span></span>
           </a>
         </div>
       </section>
 
-      <section class="mb-12">
-        <div class="flex items-center gap-3 mb-4">
-          <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">Code</span>
-          <div class="flex-1 h-px bg-gray-800"></div>
+      <section id="cat-json" class="tool-section" data-category="JSON">
+        <div class="tool-section-head">
+          <h2 class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-braces"/></svg></span>JSON</h2>
+          <span class="tool-section-count">7 tools</span>
         </div>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-          <a
-            href="/regex-tester"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🧪</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Regex Tester</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Test JavaScript regular expressions live with capture-group breakdown.
-            </p>
-          </a>
-
-          <a
-            href="/svg-to-jsx"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">⚛️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">SVG to JSX</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Convert SVG markup into React JSX-compatible component code.
-            </p>
-          </a>
-
-          <a
-            href="/svg-rasterizer"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📷</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">SVG to Raster</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Rasterize an SVG to PNG, JPEG, or WebP at any pixel size — preset sizes, aspect lock.
-            </p>
-          </a>
-
-          <a
-            href="/cron-decoder"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">⏱️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Cron Decoder</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Decode a cron expression into plain English and preview the next 10 run times.
-            </p>
-          </a>
-
-          <a
-            href="/snippet-to-image"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📸</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Code Snippet to Image</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Turn code into a sharable PNG card with VS Code-grade syntax highlighting.
-            </p>
-          </a>
-
-          <a
-            href="/text-diff"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📄</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Text Diff</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Compare two plain-text blocks line-by-line with word-level inline highlighting.
-            </p>
-          </a>
-
-          <a
-            href="/markdown-preview"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📝</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Markdown Preview</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Live Markdown editor with GFM support — tables, task lists, strikethrough.
-            </p>
-          </a>
-
-          <a
-            href="/semver-checker"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🏷️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">SemVer Checker</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Check if a version satisfies a range — ^, ~, hyphen, wildcard, and more.
-            </p>
-          </a>
-
-          <a
-            href="/jwt-decoder"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🔑</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">JWT Decoder</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Decode JWT header, payload, and signature — timestamps shown as human-readable dates.
-            </p>
-          </a>
+        <p class="tool-section-desc">Format, diff, sort, and convert JSON — plus TypeScript and schema generation.</p>
+        <div class="tool-grid">
+          <article class="tool-card" data-tool="json-formatter" data-search="json formatter prettify, minify, and validate json with syntax highlighting. json json formatter">
+            <a href="/json-formatter" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-braces"/></svg></span>
+              <h3 class="tool-card-title">JSON Formatter</h3>
+              <p class="tool-card-desc">Prettify, minify, and validate JSON with syntax highlighting.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="json-formatter" aria-pressed="false" aria-label="Pin JSON Formatter" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="json-to-ts" data-search="json to typescript convert json objects into typescript interface definitions. json json to ts">
+            <a href="/json-to-ts" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-file-type"/></svg></span>
+              <h3 class="tool-card-title">JSON to TypeScript</h3>
+              <p class="tool-card-desc">Convert JSON objects into TypeScript interface definitions.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="json-to-ts" aria-pressed="false" aria-label="Pin JSON to TypeScript" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="json-diff" data-search="json diff compare two json objects and highlight the differences. json json diff">
+            <a href="/json-diff" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-git-compare"/></svg></span>
+              <h3 class="tool-card-title">JSON Diff</h3>
+              <p class="tool-card-desc">Compare two JSON objects and highlight the differences.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="json-diff" aria-pressed="false" aria-label="Pin JSON Diff" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="json-sort" data-search="json sort sort json keys alphabetically or by preset (package.json, tsconfig, composer). json json sort">
+            <a href="/json-sort" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-arrow-down-a-z"/></svg></span>
+              <h3 class="tool-card-title">JSON Sort</h3>
+              <p class="tool-card-desc">Sort JSON keys alphabetically or by preset (package.json, tsconfig, composer).</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="json-sort" aria-pressed="false" aria-label="Pin JSON Sort" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="csv-to-json" data-search="json ↔ csv round-trip json and csv with smart type inference and delimiter detection. json csv to json">
+            <a href="/csv-to-json" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-sheet"/></svg></span>
+              <h3 class="tool-card-title">JSON ↔ CSV</h3>
+              <p class="tool-card-desc">Round-trip JSON and CSV with smart type inference and delimiter detection.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="csv-to-json" aria-pressed="false" aria-label="Pin JSON ↔ CSV" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="json-to-yaml" data-search="json ↔ yaml round-trip json and yaml with anchor resolution and multi-document support. json json to yaml">
+            <a href="/json-to-yaml" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-file-code"/></svg></span>
+              <h3 class="tool-card-title">JSON ↔ YAML</h3>
+              <p class="tool-card-desc">Round-trip JSON and YAML with anchor resolution and multi-document support.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="json-to-yaml" aria-pressed="false" aria-label="Pin JSON ↔ YAML" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="json-to-schema" data-search="json to validator schema generate zod, valibot, or yup schemas from a json sample. json json to schema">
+            <a href="/json-to-schema" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-shield-check"/></svg></span>
+              <h3 class="tool-card-title">JSON to Validator Schema</h3>
+              <p class="tool-card-desc">Generate Zod, Valibot, or Yup schemas from a JSON sample.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="json-to-schema" aria-pressed="false" aria-label="Pin JSON to Validator Schema" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
         </div>
       </section>
 
-      <section class="mb-12">
-        <div class="flex items-center gap-3 mb-4">
-          <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">Ornaments</span>
-          <div class="flex-1 h-px bg-gray-800"></div>
+      <section id="cat-code" class="tool-section" data-category="Code">
+        <div class="tool-section-head">
+          <h2 class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-code"/></svg></span>Code</h2>
+          <span class="tool-section-count">9 tools</span>
         </div>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-          <a
-            href="/gradients"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🎨</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Gradients</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Curated gradient collection — copy CSS, Tailwind, or export PNG.
-            </p>
-          </a>
-
-          <a
-            href="/blob"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🫧</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Blob Generator</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Generate organic blob shapes — CSS border-radius or SVG path.
-            </p>
-          </a>
-
-          <a
-            href="/waves"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">〰️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Wave Generator</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Generate SVG wave dividers — single wave or stacked layers.
-            </p>
-          </a>
-        </div>
-      </section>
-
-      <section class="mb-12">
-        <div class="flex items-center gap-3 mb-4">
-          <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">Image</span>
-          <div class="flex-1 h-px bg-gray-800"></div>
-        </div>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-          <a
-            href="/image-compressor"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🗜️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Image Compressor</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Compress PNG, JPEG, WebP, and AVIF images — quality presets or target size in KB.
-            </p>
-          </a>
-
-          <a
-            href="/image-resizer"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📐</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Image Resizer</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Batch-resize images by percentage, exact size, or max dimensions — social-card presets.
-            </p>
-          </a>
-
-          <a
-            href="/image-cropper"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">✂️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Image Cropper</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Crop a region — rectangle or circle, drag the box, lock an aspect ratio.
-            </p>
-          </a>
-
-          <a
-            href="/image-converter"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🖼️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Image Format Converter</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Convert images between PNG, JPEG, WebP, and AVIF with a quality slider and before/after diff.
-            </p>
-          </a>
-
-          <a
-            href="/image-watermark"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🔏</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Image Watermark</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Stamp a text or image watermark onto photos — position, opacity, rotation, tiling.
-            </p>
-          </a>
+        <p class="tool-section-desc">Developer helpers: regex, cron, JWT, semver, diffs, Markdown, SVG, and code screenshots.</p>
+        <div class="tool-grid">
+          <article class="tool-card" data-tool="regex-tester" data-search="regex tester test javascript regular expressions live with capture-group breakdown. code regex tester">
+            <a href="/regex-tester" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-regex"/></svg></span>
+              <h3 class="tool-card-title">Regex Tester</h3>
+              <p class="tool-card-desc">Test JavaScript regular expressions live with capture-group breakdown.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="regex-tester" aria-pressed="false" aria-label="Pin Regex Tester" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="svg-to-jsx" data-search="svg to jsx convert svg markup into react jsx-compatible component code. code svg to jsx">
+            <a href="/svg-to-jsx" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-atom"/></svg></span>
+              <h3 class="tool-card-title">SVG to JSX</h3>
+              <p class="tool-card-desc">Convert SVG markup into React JSX-compatible component code.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="svg-to-jsx" aria-pressed="false" aria-label="Pin SVG to JSX" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="svg-rasterizer" data-search="svg to raster rasterize an svg to png, jpeg, or webp at any pixel size — preset sizes, aspect lock. code svg rasterizer">
+            <a href="/svg-rasterizer" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-image-down"/></svg></span>
+              <h3 class="tool-card-title">SVG to Raster</h3>
+              <p class="tool-card-desc">Rasterize an SVG to PNG, JPEG, or WebP at any pixel size — preset sizes, aspect lock.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="svg-rasterizer" aria-pressed="false" aria-label="Pin SVG to Raster" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="cron-decoder" data-search="cron decoder decode a cron expression into plain english and preview the next 10 run times. code cron decoder">
+            <a href="/cron-decoder" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-clock"/></svg></span>
+              <h3 class="tool-card-title">Cron Decoder</h3>
+              <p class="tool-card-desc">Decode a cron expression into plain English and preview the next 10 run times.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="cron-decoder" aria-pressed="false" aria-label="Pin Cron Decoder" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="snippet-to-image" data-search="code snippet to image turn code into a sharable png card with vs code-grade syntax highlighting. code snippet to image">
+            <a href="/snippet-to-image" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-code-xml"/></svg></span>
+              <h3 class="tool-card-title">Code Snippet to Image</h3>
+              <p class="tool-card-desc">Turn code into a sharable PNG card with VS Code-grade syntax highlighting.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="snippet-to-image" aria-pressed="false" aria-label="Pin Code Snippet to Image" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="text-diff" data-search="text diff compare two plain-text blocks line-by-line with word-level inline highlighting. code text diff">
+            <a href="/text-diff" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-diff"/></svg></span>
+              <h3 class="tool-card-title">Text Diff</h3>
+              <p class="tool-card-desc">Compare two plain-text blocks line-by-line with word-level inline highlighting.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="text-diff" aria-pressed="false" aria-label="Pin Text Diff" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="markdown-preview" data-search="markdown preview live markdown editor with gfm support — tables, task lists, strikethrough. code markdown preview">
+            <a href="/markdown-preview" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-file-pen-line"/></svg></span>
+              <h3 class="tool-card-title">Markdown Preview</h3>
+              <p class="tool-card-desc">Live Markdown editor with GFM support — tables, task lists, strikethrough.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="markdown-preview" aria-pressed="false" aria-label="Pin Markdown Preview" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="semver-checker" data-search="semver checker check if a version satisfies a range — ^, ~, hyphen, wildcard, and more. code semver checker">
+            <a href="/semver-checker" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-tag"/></svg></span>
+              <h3 class="tool-card-title">SemVer Checker</h3>
+              <p class="tool-card-desc">Check if a version satisfies a range — ^, ~, hyphen, wildcard, and more.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="semver-checker" aria-pressed="false" aria-label="Pin SemVer Checker" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="jwt-decoder" data-search="jwt decoder decode jwt header, payload, and signature — timestamps shown as human-readable dates. code jwt decoder">
+            <a href="/jwt-decoder" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-key-round"/></svg></span>
+              <h3 class="tool-card-title">JWT Decoder</h3>
+              <p class="tool-card-desc">Decode JWT header, payload, and signature — timestamps shown as human-readable dates.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="jwt-decoder" aria-pressed="false" aria-label="Pin JWT Decoder" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
         </div>
       </section>
 
-      <section class="mb-12">
-        <div class="flex items-center gap-3 mb-4">
-          <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">Audio</span>
-          <div class="flex-1 h-px bg-gray-800"></div>
+      <section id="cat-ornaments" class="tool-section" data-category="Ornaments">
+        <div class="tool-section-head">
+          <h2 class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg></span>Ornaments</h2>
+          <span class="tool-section-count">3 tools</span>
         </div>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-          <a
-            href="/mp3-tag-editor"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🎵</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">MP3 Tag Editor</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Edit MP3 tags and album art — smart-fills Artist/Title from the filename.
-            </p>
-          </a>
-        </div>
-      </section>
-
-      <section class="mb-12">
-        <div class="flex items-center gap-3 mb-4">
-          <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">Web / SEO</span>
-          <div class="flex-1 h-px bg-gray-800"></div>
-        </div>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-          <a
-            href="/meta-tag-preview"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🔍</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Meta Tag Preview</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              See how your URL looks as a Twitter, Facebook, LinkedIn, and Google card.
-            </p>
-          </a>
-
-          <a
-            href="/user-agent-parser"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🕵️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">User Agent Parser</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Break a UA string down into browser, engine, OS, device type, and CPU.
-            </p>
-          </a>
-
-          <a
-            href="/og-image-builder"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🖼️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">OG Image Builder</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Design a 1200×630 social card — title, subtitle, gradient, logo — export as PNG.
-            </p>
-          </a>
+        <p class="tool-section-desc">Decorative CSS and SVG assets — gradients, blobs, and waves.</p>
+        <div class="tool-grid">
+          <article class="tool-card" data-tool="gradients" data-search="gradients curated gradient collection — copy css, tailwind, or export png. ornaments gradients">
+            <a href="/gradients" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-palette"/></svg></span>
+              <h3 class="tool-card-title">Gradients</h3>
+              <p class="tool-card-desc">Curated gradient collection — copy CSS, Tailwind, or export PNG.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="gradients" aria-pressed="false" aria-label="Pin Gradients" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="blob" data-search="blob generator generate organic blob shapes — css border-radius or svg path. ornaments blob">
+            <a href="/blob" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-shapes"/></svg></span>
+              <h3 class="tool-card-title">Blob Generator</h3>
+              <p class="tool-card-desc">Generate organic blob shapes — CSS border-radius or SVG path.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="blob" aria-pressed="false" aria-label="Pin Blob Generator" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="waves" data-search="wave generator generate svg wave dividers — single wave or stacked layers. ornaments waves">
+            <a href="/waves" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-waves"/></svg></span>
+              <h3 class="tool-card-title">Wave Generator</h3>
+              <p class="tool-card-desc">Generate SVG wave dividers — single wave or stacked layers.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="waves" aria-pressed="false" aria-label="Pin Wave Generator" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
         </div>
       </section>
 
-      <section class="mb-12">
-        <div class="flex items-center gap-3 mb-4">
-          <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">Generators</span>
-          <div class="flex-1 h-px bg-gray-800"></div>
+      <section id="cat-image" class="tool-section" data-category="Image">
+        <div class="tool-section-head">
+          <h2 class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-image"/></svg></span>Image</h2>
+          <span class="tool-section-count">5 tools</span>
         </div>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-          <a
-            href="/qr-code-generator"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📱</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">QR Code Generator</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Turn any text, URL, WiFi config, or vCard into a QR code — export as SVG or PNG.
-            </p>
-          </a>
-
-          <a
-            href="/lorem-ipsum"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📜</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Lorem Ipsum Generator</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Generate placeholder text — paragraphs, sentences, words, or list items, with flavored dictionaries.
-            </p>
-          </a>
-
-          <a
-            href="/avatar-generator"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">👤</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Avatar Generator</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Generate an initial-based avatar from a name — choose shape, style, and export as PNG.
-            </p>
-          </a>
-
-          <a
-            href="/favicon-generator"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">⭐</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Favicon Generator</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Drop an image or pick an emoji to generate a full favicon set — PNG, ICO, maskable, manifest.
-            </p>
-          </a>
-
-          <a
-            href="/uuid-generator"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🪪</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">UUID Generator</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Generate UUID v4 (random) or v7 (time-ordered) in bulk — copy individually or as a list.
-            </p>
-          </a>
-
-          <a
-            href="/wheel-of-names"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🎡</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Wheel of Names</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Add names, spin the wheel, and let chance decide — remove winners for elimination-style draws.
-            </p>
-          </a>
+        <p class="tool-section-desc">Convert, resize, compress, crop, and watermark images without uploading them.</p>
+        <div class="tool-grid">
+          <article class="tool-card" data-tool="image-compressor" data-search="image compressor compress png, jpeg, webp, and avif images — quality presets or target size in kb. image image compressor">
+            <a href="/image-compressor" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-shrink"/></svg></span>
+              <h3 class="tool-card-title">Image Compressor</h3>
+              <p class="tool-card-desc">Compress PNG, JPEG, WebP, and AVIF images — quality presets or target size in KB.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="image-compressor" aria-pressed="false" aria-label="Pin Image Compressor" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="image-resizer" data-search="image resizer batch-resize images by percentage, exact size, or max dimensions — social-card presets. image image resizer">
+            <a href="/image-resizer" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-scaling"/></svg></span>
+              <h3 class="tool-card-title">Image Resizer</h3>
+              <p class="tool-card-desc">Batch-resize images by percentage, exact size, or max dimensions — social-card presets.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="image-resizer" aria-pressed="false" aria-label="Pin Image Resizer" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="image-cropper" data-search="image cropper crop a region — rectangle or circle, drag the box, lock an aspect ratio. image image cropper">
+            <a href="/image-cropper" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-crop"/></svg></span>
+              <h3 class="tool-card-title">Image Cropper</h3>
+              <p class="tool-card-desc">Crop a region — rectangle or circle, drag the box, lock an aspect ratio.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="image-cropper" aria-pressed="false" aria-label="Pin Image Cropper" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="image-converter" data-search="image format converter convert images between png, jpeg, webp, and avif with a quality slider and before/after diff. image image converter">
+            <a href="/image-converter" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-repeat"/></svg></span>
+              <h3 class="tool-card-title">Image Format Converter</h3>
+              <p class="tool-card-desc">Convert images between PNG, JPEG, WebP, and AVIF with a quality slider and before/after diff.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="image-converter" aria-pressed="false" aria-label="Pin Image Format Converter" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="image-watermark" data-search="image watermark stamp a text or image watermark onto photos — position, opacity, rotation, tiling. image image watermark">
+            <a href="/image-watermark" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-stamp"/></svg></span>
+              <h3 class="tool-card-title">Image Watermark</h3>
+              <p class="tool-card-desc">Stamp a text or image watermark onto photos — position, opacity, rotation, tiling.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="image-watermark" aria-pressed="false" aria-label="Pin Image Watermark" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
         </div>
       </section>
 
-      <section class="mb-12">
-        <div class="flex items-center gap-3 mb-4">
-          <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">PDF</span>
-          <div class="flex-1 h-px bg-gray-800"></div>
+      <section id="cat-audio" class="tool-section" data-category="Audio">
+        <div class="tool-section-head">
+          <h2 class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-audio-lines"/></svg></span>Audio</h2>
+          <span class="tool-section-count">1 tool</span>
         </div>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-          <a
-            href="/pdf-merger"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📄</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">PDF Merger</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Combine multiple PDFs into one — reorder pages, pick page ranges, add bookmarks.
-            </p>
-          </a>
-
-          <a
-            href="/image-to-pdf"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">📑</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Image to PDF</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Combine PNG, JPEG, or WebP images into a single PDF — page size, fit, margin, drag-to-reorder.
-            </p>
-          </a>
-
-          <a
-            href="/pdf-compressor"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🤏</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">PDF Compressor</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Shrink PDFs in-browser by re-encoding embedded JPEG images — text stays selectable.
-            </p>
-          </a>
-
-          <a
-            href="/pdf-splitter"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">✂️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">PDF Splitter</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Extract selected pages into one PDF or split to per-page files as a zip.
-            </p>
-          </a>
-
-          <a
-            href="/pdf-page-manager"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🗂️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">PDF Page Manager</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Reorder, rotate, and delete PDF pages — text stays selectable, undo/redo included.
-            </p>
-          </a>
-
-          <a
-            href="/pdf-watermark"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">💧</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">PDF Watermark</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Stamp a text or image watermark onto PDF pages — position, opacity, rotation, tiling.
-            </p>
-          </a>
-
-          <a
-            href="/pdf-signature"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">✍️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">PDF Signature</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Draw, type, or upload a signature and stamp it onto any page of a PDF.
-            </p>
-          </a>
-
-          <a
-            href="/pdf-to-image"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🖼️</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">PDF to Image</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Rasterise PDF pages to PNG, JPEG, or WebP at 72–300 DPI — select pages, download individually or as a zip.
-            </p>
-          </a>
+        <p class="tool-section-desc">Edit audio file metadata locally.</p>
+        <div class="tool-grid">
+          <article class="tool-card" data-tool="mp3-tag-editor" data-search="mp3 tag editor edit mp3 tags and album art — smart-fills artist/title from the filename. audio mp3 tag editor">
+            <a href="/mp3-tag-editor" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-music"/></svg></span>
+              <h3 class="tool-card-title">MP3 Tag Editor</h3>
+              <p class="tool-card-desc">Edit MP3 tags and album art — smart-fills Artist/Title from the filename.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="mp3-tag-editor" aria-pressed="false" aria-label="Pin MP3 Tag Editor" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
         </div>
       </section>
 
-      <section class="mb-20">
-        <div class="flex items-center gap-3 mb-4">
-          <span class="text-xs font-semibold text-gray-500 uppercase tracking-widest">Time</span>
-          <div class="flex-1 h-px bg-gray-800"></div>
+      <section id="cat-web-seo" class="tool-section" data-category="Web / SEO">
+        <div class="tool-section-head">
+          <h2 class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-globe"/></svg></span>Web / SEO</h2>
+          <span class="tool-section-count">3 tools</span>
         </div>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-          <a
-            href="/pomodoro-timer"
-            class="card card-lift p-6"
-          >
-            <div class="text-3xl mb-3">🍅</div>
-            <h2 class="text-sm font-semibold text-gray-200 mb-1.5">Pomodoro Timer</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-              Focus timer that cycles work and breaks — configurable durations, sound, and desktop alerts.
-            </p>
-          </a>
+        <p class="tool-section-desc">Preview link cards, build OG images, and parse user-agent strings.</p>
+        <div class="tool-grid">
+          <article class="tool-card" data-tool="meta-tag-preview" data-search="meta tag preview see how your url looks as a twitter, facebook, linkedin, and google card. web / seo meta tag preview">
+            <a href="/meta-tag-preview" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-app-window"/></svg></span>
+              <h3 class="tool-card-title">Meta Tag Preview</h3>
+              <p class="tool-card-desc">See how your URL looks as a Twitter, Facebook, LinkedIn, and Google card.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="meta-tag-preview" aria-pressed="false" aria-label="Pin Meta Tag Preview" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="user-agent-parser" data-search="user agent parser break a ua string down into browser, engine, os, device type, and cpu. web / seo user agent parser">
+            <a href="/user-agent-parser" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-monitor-smartphone"/></svg></span>
+              <h3 class="tool-card-title">User Agent Parser</h3>
+              <p class="tool-card-desc">Break a UA string down into browser, engine, OS, device type, and CPU.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="user-agent-parser" aria-pressed="false" aria-label="Pin User Agent Parser" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="og-image-builder" data-search="og image builder design a 1200×630 social card — title, subtitle, gradient, logo — export as png. web / seo og image builder">
+            <a href="/og-image-builder" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-layout-template"/></svg></span>
+              <h3 class="tool-card-title">OG Image Builder</h3>
+              <p class="tool-card-desc">Design a 1200×630 social card — title, subtitle, gradient, logo — export as PNG.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="og-image-builder" aria-pressed="false" aria-label="Pin OG Image Builder" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+        </div>
+      </section>
+
+      <section id="cat-generators" class="tool-section" data-category="Generators">
+        <div class="tool-section-head">
+          <h2 class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-wand-sparkles"/></svg></span>Generators</h2>
+          <span class="tool-section-count">6 tools</span>
+        </div>
+        <p class="tool-section-desc">QR codes, placeholder text, avatars, favicons, UUIDs, and random picks.</p>
+        <div class="tool-grid">
+          <article class="tool-card" data-tool="qr-code-generator" data-search="qr code generator turn any text, url, wifi config, or vcard into a qr code — export as svg or png. generators qr code generator">
+            <a href="/qr-code-generator" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-qr-code"/></svg></span>
+              <h3 class="tool-card-title">QR Code Generator</h3>
+              <p class="tool-card-desc">Turn any text, URL, WiFi config, or vCard into a QR code — export as SVG or PNG.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="qr-code-generator" aria-pressed="false" aria-label="Pin QR Code Generator" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="lorem-ipsum" data-search="lorem ipsum generator generate placeholder text — paragraphs, sentences, words, or list items, with flavored dictionaries. generators lorem ipsum">
+            <a href="/lorem-ipsum" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-pilcrow"/></svg></span>
+              <h3 class="tool-card-title">Lorem Ipsum Generator</h3>
+              <p class="tool-card-desc">Generate placeholder text — paragraphs, sentences, words, or list items, with flavored dictionaries.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="lorem-ipsum" aria-pressed="false" aria-label="Pin Lorem Ipsum Generator" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="avatar-generator" data-search="avatar generator generate an initial-based avatar from a name — choose shape, style, and export as png. generators avatar generator">
+            <a href="/avatar-generator" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-circle-user-round"/></svg></span>
+              <h3 class="tool-card-title">Avatar Generator</h3>
+              <p class="tool-card-desc">Generate an initial-based avatar from a name — choose shape, style, and export as PNG.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="avatar-generator" aria-pressed="false" aria-label="Pin Avatar Generator" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="favicon-generator" data-search="favicon generator drop an image or pick an emoji to generate a full favicon set — png, ico, maskable, manifest. generators favicon generator">
+            <a href="/favicon-generator" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-star"/></svg></span>
+              <h3 class="tool-card-title">Favicon Generator</h3>
+              <p class="tool-card-desc">Drop an image or pick an emoji to generate a full favicon set — PNG, ICO, maskable, manifest.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="favicon-generator" aria-pressed="false" aria-label="Pin Favicon Generator" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="uuid-generator" data-search="uuid generator generate uuid v4 (random) or v7 (time-ordered) in bulk — copy individually or as a list. generators uuid generator">
+            <a href="/uuid-generator" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-fingerprint"/></svg></span>
+              <h3 class="tool-card-title">UUID Generator</h3>
+              <p class="tool-card-desc">Generate UUID v4 (random) or v7 (time-ordered) in bulk — copy individually or as a list.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="uuid-generator" aria-pressed="false" aria-label="Pin UUID Generator" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="wheel-of-names" data-search="wheel of names add names, spin the wheel, and let chance decide — remove winners for elimination-style draws. generators wheel of names">
+            <a href="/wheel-of-names" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-ferris-wheel"/></svg></span>
+              <h3 class="tool-card-title">Wheel of Names</h3>
+              <p class="tool-card-desc">Add names, spin the wheel, and let chance decide — remove winners for elimination-style draws.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="wheel-of-names" aria-pressed="false" aria-label="Pin Wheel of Names" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+        </div>
+      </section>
+
+      <section id="cat-pdf" class="tool-section" data-category="PDF">
+        <div class="tool-section-head">
+          <h2 class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></span>PDF</h2>
+          <span class="tool-section-count">8 tools</span>
+        </div>
+        <p class="tool-section-desc">Merge, split, compress, sign, and convert PDFs — all on your device.</p>
+        <div class="tool-grid">
+          <article class="tool-card" data-tool="pdf-merger" data-search="pdf merger combine multiple pdfs into one — reorder pages, pick page ranges, add bookmarks. pdf pdf merger">
+            <a href="/pdf-merger" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-combine"/></svg></span>
+              <h3 class="tool-card-title">PDF Merger</h3>
+              <p class="tool-card-desc">Combine multiple PDFs into one — reorder pages, pick page ranges, add bookmarks.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="pdf-merger" aria-pressed="false" aria-label="Pin PDF Merger" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="image-to-pdf" data-search="image to pdf combine png, jpeg, or webp images into a single pdf — page size, fit, margin, drag-to-reorder. pdf image to pdf">
+            <a href="/image-to-pdf" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-file-image"/></svg></span>
+              <h3 class="tool-card-title">Image to PDF</h3>
+              <p class="tool-card-desc">Combine PNG, JPEG, or WebP images into a single PDF — page size, fit, margin, drag-to-reorder.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="image-to-pdf" aria-pressed="false" aria-label="Pin Image to PDF" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="pdf-compressor" data-search="pdf compressor shrink pdfs in-browser by re-encoding embedded jpeg images — text stays selectable. pdf pdf compressor">
+            <a href="/pdf-compressor" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-file-archive"/></svg></span>
+              <h3 class="tool-card-title">PDF Compressor</h3>
+              <p class="tool-card-desc">Shrink PDFs in-browser by re-encoding embedded JPEG images — text stays selectable.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="pdf-compressor" aria-pressed="false" aria-label="Pin PDF Compressor" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="pdf-splitter" data-search="pdf splitter extract selected pages into one pdf or split to per-page files as a zip. pdf pdf splitter">
+            <a href="/pdf-splitter" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-split"/></svg></span>
+              <h3 class="tool-card-title">PDF Splitter</h3>
+              <p class="tool-card-desc">Extract selected pages into one PDF or split to per-page files as a zip.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="pdf-splitter" aria-pressed="false" aria-label="Pin PDF Splitter" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="pdf-page-manager" data-search="pdf page manager reorder, rotate, and delete pdf pages — text stays selectable, undo/redo included. pdf pdf page manager">
+            <a href="/pdf-page-manager" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-layers"/></svg></span>
+              <h3 class="tool-card-title">PDF Page Manager</h3>
+              <p class="tool-card-desc">Reorder, rotate, and delete PDF pages — text stays selectable, undo/redo included.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="pdf-page-manager" aria-pressed="false" aria-label="Pin PDF Page Manager" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="pdf-watermark" data-search="pdf watermark stamp a text or image watermark onto pdf pages — position, opacity, rotation, tiling. pdf pdf watermark">
+            <a href="/pdf-watermark" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-droplet"/></svg></span>
+              <h3 class="tool-card-title">PDF Watermark</h3>
+              <p class="tool-card-desc">Stamp a text or image watermark onto PDF pages — position, opacity, rotation, tiling.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="pdf-watermark" aria-pressed="false" aria-label="Pin PDF Watermark" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="pdf-signature" data-search="pdf signature draw, type, or upload a signature and stamp it onto any page of a pdf. pdf pdf signature">
+            <a href="/pdf-signature" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-signature"/></svg></span>
+              <h3 class="tool-card-title">PDF Signature</h3>
+              <p class="tool-card-desc">Draw, type, or upload a signature and stamp it onto any page of a PDF.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="pdf-signature" aria-pressed="false" aria-label="Pin PDF Signature" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+          <article class="tool-card" data-tool="pdf-to-image" data-search="pdf to image rasterise pdf pages to png, jpeg, or webp at 72–300 dpi — select pages, download individually or as a zip. pdf pdf to image">
+            <a href="/pdf-to-image" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-images"/></svg></span>
+              <h3 class="tool-card-title">PDF to Image</h3>
+              <p class="tool-card-desc">Rasterise PDF pages to PNG, JPEG, or WebP at 72–300 DPI — select pages, download individually or as a zip.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="pdf-to-image" aria-pressed="false" aria-label="Pin PDF to Image" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
+        </div>
+      </section>
+
+      <section id="cat-time" class="tool-section" data-category="Time">
+        <div class="tool-section-head">
+          <h2 class="tool-section-title"><span class="tool-section-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-hourglass"/></svg></span>Time</h2>
+          <span class="tool-section-count">1 tool</span>
+        </div>
+        <p class="tool-section-desc">Stay focused and on schedule.</p>
+        <div class="tool-grid">
+          <article class="tool-card" data-tool="pomodoro-timer" data-search="pomodoro timer focus timer that cycles work and breaks — configurable durations, sound, and desktop alerts. time pomodoro timer">
+            <a href="/pomodoro-timer" class="tool-card-link">
+              <span class="tool-card-icon"><svg class="icon" aria-hidden="true"><use href="#lu-timer"/></svg></span>
+              <h3 class="tool-card-title">Pomodoro Timer</h3>
+              <p class="tool-card-desc">Focus timer that cycles work and breaks — configurable durations, sound, and desktop alerts.</p>
+            </a>
+            <button type="button" class="btn-icon btn-icon-sm ghost tool-card-pin" data-pin="pomodoro-timer" aria-pressed="false" aria-label="Pin Pomodoro Timer" title="Pin to top"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg></button>
+          </article>
         </div>
       </section>
       <!-- END:tool-grid -->
+      </div>
 
       <!-- Why section -->
       <section class="border border-gray-800 rounded-2xl overflow-hidden" style="background: rgba(255,255,255,0.02);">
         <div class="px-8 pt-8 pb-6 border-b border-gray-800">
           <p class="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1">Why HTML Tools</p>
-          <p class="text-base font-semibold text-gray-300">Built for speed, privacy, and simplicity.</p>
+          <h2 class="font-display text-2xl font-bold tracking-tight text-gray-200">Built for speed, privacy, and simplicity.</h2>
         </div>
         <div class="grid grid-cols-2 max-sm:grid-cols-1">
           <div class="flex items-start gap-4 px-8 py-6">
-            <span class="text-xl mt-0.5 shrink-0">🔒</span>
+            <span class="why-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-lock"/></svg></span>
             <div>
               <h3 class="text-sm font-semibold text-gray-300 mb-1">Privacy first</h3>
               <p class="text-xs text-gray-500 leading-relaxed">Nothing leaves your device. Your data is processed locally — never sent to any server.</p>
             </div>
           </div>
           <div class="flex items-start gap-4 px-8 py-6 border-l border-gray-800">
-            <span class="text-xl mt-0.5 shrink-0">⚡️</span>
+            <span class="why-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-zap"/></svg></span>
             <div>
               <h3 class="text-sm font-semibold text-gray-300 mb-1">Instant results</h3>
               <p class="text-xs text-gray-500 leading-relaxed">No round trips, no loading spinners. Everything runs at native browser speed, offline-capable.</p>
             </div>
           </div>
           <div class="flex items-start gap-4 px-8 py-6 border-t border-gray-800">
-            <span class="text-xl mt-0.5 shrink-0">📦</span>
+            <span class="why-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-package"/></svg></span>
             <div>
               <h3 class="text-sm font-semibold text-gray-300 mb-1">Zero install</h3>
               <p class="text-xs text-gray-500 leading-relaxed">Open a URL, start working. No npm, no Docker, no account — just a browser.</p>
             </div>
           </div>
           <div class="flex items-start gap-4 px-8 py-6 border-t border-l border-gray-800">
-            <span class="text-xl mt-0.5 shrink-0">🎯</span>
+            <span class="why-glyph"><svg class="icon" aria-hidden="true"><use href="#lu-target"/></svg></span>
             <div>
               <h3 class="text-sm font-semibold text-gray-300 mb-1">Focused tools</h3>
               <p class="text-xs text-gray-500 leading-relaxed">Each tool does one thing well. No bloat, no distractions — just the feature you need.</p>
@@ -643,7 +750,7 @@
     </main>
 
     <footer
-      class="max-w-3xl mx-auto w-full py-8 border-t border-gray-800 text-center text-sm text-gray-600 space-y-1.5"
+      class="max-w-5xl mx-auto w-full py-8 border-t border-gray-800 text-center text-sm text-gray-600 space-y-1.5"
     >
       <div>&copy; <span id="year"></span> <a href="https://mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Irfan Maulana</a> &amp; Claude</div>
       <div><span id="deploy-time"></span></div>
@@ -653,5 +760,171 @@
     </footer>
 
     <include src="_partials/footer-script.html"></include>
+    <script>
+      (function () {
+        var PIN_KEY = 'htmltools-pinned';
+        var RECENT_KEY = 'htmltools-recent';
+        var RECENT_SHOWN = 4;
+
+        function read(key) {
+          try {
+            var v = JSON.parse(localStorage.getItem(key) || '[]');
+            return Array.isArray(v) ? v : [];
+          } catch (e) {
+            return [];
+          }
+        }
+        function write(key, v) {
+          try {
+            localStorage.setItem(key, JSON.stringify(v));
+          } catch (e) {}
+        }
+
+        var search = document.getElementById('tool-search');
+        var empty = document.getElementById('search-empty');
+        var status = document.getElementById('search-status');
+        var nav = document.querySelector('.cat-nav');
+        var catSections = Array.prototype.slice.call(document.querySelectorAll('.tool-section[data-category]'));
+        var shelves = Array.prototype.slice.call(document.querySelectorAll('.home-shelf'));
+        var sourceCards = {};
+        catSections.forEach(function (sec) {
+          sec.querySelectorAll('.tool-card').forEach(function (c) {
+            sourceCards[c.dataset.tool] = c;
+          });
+        });
+
+        // ── Pinned + Recent shelves ───────────────────────────────
+        function fillShelf(name, slugs) {
+          var grid = document.querySelector('[data-shelf="' + name + '"]');
+          if (!grid) return;
+          grid.textContent = '';
+          slugs.forEach(function (slug) {
+            var src = sourceCards[slug];
+            if (src) grid.appendChild(src.cloneNode(true));
+          });
+          grid.closest('section').dataset.hasItems = grid.children.length ? '1' : '';
+        }
+        function syncPins() {
+          var pins = read(PIN_KEY);
+          document.querySelectorAll('[data-pin]').forEach(function (btn) {
+            var on = pins.indexOf(btn.dataset.pin) !== -1;
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            var name = btn.getAttribute('aria-label').replace(/^(Pin|Unpin) /, '');
+            btn.setAttribute('aria-label', (on ? 'Unpin ' : 'Pin ') + name);
+            btn.title = on ? 'Unpin' : 'Pin to top';
+          });
+        }
+        function renderShelves() {
+          var pins = read(PIN_KEY);
+          var recent = read(RECENT_KEY).filter(function (s) {
+            return sourceCards[s];
+          });
+          fillShelf('pinned', pins);
+          fillShelf('recent', recent.slice(0, RECENT_SHOWN));
+          syncPins();
+          applyFilter();
+        }
+
+        document.addEventListener('click', function (e) {
+          var pinBtn = e.target.closest('[data-pin]');
+          if (pinBtn) {
+            var slug = pinBtn.dataset.pin;
+            var pins = read(PIN_KEY);
+            var i = pins.indexOf(slug);
+            if (i === -1) pins.push(slug);
+            else pins.splice(i, 1);
+            write(PIN_KEY, pins);
+            renderShelves();
+            return;
+          }
+          if (e.target.closest('[data-clear-recent]')) {
+            write(RECENT_KEY, []);
+            renderShelves();
+          }
+        });
+
+        // ── Search ────────────────────────────────────────────────
+        function applyFilter() {
+          var q = search.value.trim().toLowerCase();
+          var tokens = q ? q.split(/\s+/) : [];
+          var total = 0;
+          catSections.forEach(function (sec) {
+            var visible = 0;
+            sec.querySelectorAll('.tool-card').forEach(function (card) {
+              var hay = card.dataset.search;
+              var match = tokens.every(function (t) {
+                return hay.indexOf(t) !== -1;
+              });
+              card.hidden = !match;
+              if (match) visible++;
+            });
+            sec.hidden = visible === 0;
+            total += visible;
+          });
+          shelves.forEach(function (sec) {
+            sec.hidden = !!q || (sec.id !== 'popular' && !sec.dataset.hasItems);
+          });
+          nav.hidden = !!q;
+          empty.hidden = !q || total > 0;
+          empty.querySelector('[data-query]').textContent = search.value.trim();
+          status.textContent = q ? total + ' tool' + (total === 1 ? '' : 's') + ' found' : '';
+        }
+        search.addEventListener('input', applyFilter);
+        search.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            var first = document.querySelector('.tool-section[data-category]:not([hidden]) .tool-card:not([hidden]) a');
+            if (first && search.value.trim()) window.location.href = first.href;
+          } else if (e.key === 'Escape') {
+            search.value = '';
+            applyFilter();
+            search.blur();
+          }
+        });
+        document.addEventListener('keydown', function (e) {
+          var el = document.activeElement;
+          var typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+          if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) {
+            e.preventDefault();
+            search.focus();
+            search.select();
+          }
+        });
+
+        // ── Sticky nav: stuck border + active category ────────────
+        var sentinel = document.createElement('div');
+        nav.parentNode.insertBefore(sentinel, nav);
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(function (entries) {
+            nav.classList.toggle('is-stuck', !entries[0].isIntersecting);
+          }).observe(sentinel);
+
+          var links = {};
+          nav.querySelectorAll('[data-cat-link]').forEach(function (a) {
+            links[a.dataset.catLink] = a;
+          });
+          var spy = new IntersectionObserver(
+            function (entries) {
+              entries.forEach(function (en) {
+                if (!en.isIntersecting) return;
+                Object.keys(links).forEach(function (id) {
+                  links[id].classList.toggle('on', id === en.target.id);
+                });
+                var a = links[en.target.id];
+                var inner = nav.firstElementChild;
+                if (a && (a.offsetLeft < inner.scrollLeft || a.offsetLeft + a.offsetWidth > inner.scrollLeft + inner.clientWidth)) {
+                  inner.scrollTo({ left: a.offsetLeft - 24, behavior: 'smooth' });
+                }
+              });
+            },
+            { rootMargin: '-30% 0px -65% 0px' },
+          );
+          catSections.forEach(function (sec) {
+            spy.observe(sec);
+          });
+        }
+
+        renderShelves();
+      })();
+    </script>
 </body>
 </html>
