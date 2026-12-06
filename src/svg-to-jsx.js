@@ -182,7 +182,17 @@ function styleEntries(css, dropped) {
       key = camel(prop.slice(1).toLowerCase()).replace(/^./, (c) => c.toUpperCase());
     else key = camel(prop.toLowerCase());
     const num = /^-?\d*\.?\d+$/.test(value) && !/^0\d/.test(value) ? value : null;
-    entries.push([key, num ?? `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r/g, '\\r').replace(/\n/g, '\\n').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')}'`]);
+    entries.push([
+      key,
+      num ??
+        `'${value
+          .replace(/\\/g, '\\\\')
+          .replace(/'/g, "\\'")
+          .replace(/\r/g, '\\r')
+          .replace(/\n/g, '\\n')
+          .replace(/\u2028/g, '\\u2028')
+          .replace(/\u2029/g, '\\u2029')}'`,
+    ]);
   }
   return entries;
 }
