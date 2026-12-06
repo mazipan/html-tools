@@ -127,6 +127,7 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | Tool | Description |
 |------|-------------|
 | 🎵 [MP3 Tag Editor](src/mp3-tag-editor.html) | Edit MP3 tags and album art — smart-fills Artist/Title from the filename. |
+| ✂️ [Audio Trimmer](src/audio-trimmer.html) | Trim or cut audio on a zoomable waveform — fades, normalise, mono, export WAV. |
 
 ### Time
 
