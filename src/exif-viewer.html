@@ -15,69 +15,52 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Workspace: file list (batch only) + detail panel */
-    .ex-workspace { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
-    @media (min-width: 900px) {
-      .ex-workspace.is-batch { grid-template-columns: 280px minmax(0, 1fr); }
-    }
-    .ex-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 75vh; overflow-y: auto; }
-    .ex-item {
-      display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: center;
-      width: 100%; text-align: left; cursor: pointer; padding: 0.5rem 0.6rem;
-      border: 1px solid #1f2937; border-radius: 0.6rem; background: #0b1220; color: inherit; font: inherit;
-      transition: border-color 0.12s, background-color 0.12s;
-    }
-    .ex-item:hover { border-color: #374151; }
-    .ex-item.is-selected { border-color: var(--accent-h); background: color-mix(in srgb, var(--accent) 10%, #0b1220); }
-    .ex-item img { width: 2.5rem; height: 2.5rem; object-fit: cover; border-radius: 0.35rem; background: #111827; }
-    .ex-item-name { font-size: 0.8rem; font-weight: 500; color: #e5e7eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ex-item-meta { font-size: 0.68rem; color: #6b7280; margin-top: 0.1rem; }
+    /* Drop zone: big empty state, one-line bar once files are loaded. */
+    .ex-drop { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 2.5rem 1.5rem; text-align: center; }
+    .ex-drop.compact { flex-direction: row; justify-content: center; padding: 0.75rem 1rem; }
+    .ex-drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    .ex-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-    @media (min-width: 640px) { .ex-summary { grid-template-columns: 180px minmax(0, 1fr); } }
-    .ex-thumb {
-      width: 100%; aspect-ratio: 1 / 1; border: 1px solid #1f2937; border-radius: 0.6rem; overflow: hidden;
-      display: flex; align-items: center; justify-content: center;
-      background: repeating-conic-gradient(#111827 0% 25%, #0b1220 0% 50%) 50% / 16px 16px;
-    }
-    @media (max-width: 639px) { .ex-thumb { aspect-ratio: auto; max-height: 220px; } }
-    .ex-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+    /* File queue (batch): selectable cards with per-file actions. */
+    .ex-queue { display: flex; flex-direction: column; gap: 0.5rem; max-height: 22rem; overflow-y: auto; padding: 2px; }
+    .ex-card { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; }
+    .ex-card.is-selected { border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: -1px; }
+    .ex-card-pick { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 0.65rem; align-items: center; flex: 1; min-width: 0; cursor: pointer; border-radius: var(--radius-sm); }
+    .ex-card-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .ex-card-thumb { width: 2.5rem; height: 2.5rem; object-fit: cover; border-radius: var(--radius-sm); background: var(--surface-2); }
+    .ex-card-name { font-size: 0.8rem; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ex-card-meta { font-size: 0.7rem; color: var(--text-subtle); margin-top: 0.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ex-card-err { font-size: 0.7rem; color: var(--danger); margin-top: 0.1rem; }
 
-    .ex-group { margin-top: 1.25rem; }
-    .ex-group h2 { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #9ca3af; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.5rem; }
-    .ex-group h2 .ex-count { font-weight: 400; color: #6b7280; letter-spacing: 0; text-transform: none; }
-    .ex-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; border: 1px solid #1f2937; border-radius: 0.6rem; overflow: hidden; }
-    .ex-table th, .ex-table td { text-align: left; padding: 0.4rem 0.7rem; border-top: 1px solid #1f2937; vertical-align: top; }
-    .ex-table tr:first-child th, .ex-table tr:first-child td { border-top: 0; }
-    .ex-table th { width: 38%; font-weight: 500; color: #9ca3af; }
-    .ex-table td { color: #e5e7eb; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.76rem; overflow-wrap: anywhere; white-space: pre-wrap; }
-    .ex-table tr.is-sensitive th::after { content: ''; display: inline-block; width: 0.4rem; height: 0.4rem; border-radius: 999px; background: #f59e0b; margin-left: 0.4rem; vertical-align: middle; }
-    .ex-table td img { max-width: 160px; max-height: 120px; display: block; margin-top: 0.35rem; border-radius: 0.3rem; border: 1px solid #1f2937; }
+    /* Selected file: preview + summary. */
+    .ex-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+    @media (min-width: 640px) { .ex-summary { grid-template-columns: 13rem minmax(0, 1fr); } }
+    .ex-stage { padding: 0.5rem; aspect-ratio: 1; }
+    .ex-stage img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+    @media (max-width: 639px) { .ex-stage { aspect-ratio: auto; max-height: 14rem; } .ex-stage img { max-height: 13rem; } }
+
+    /* Metadata: one framed surface, a section per group. */
+    .ex-meta { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    .ex-group + .ex-group { border-top: 1px solid var(--border); }
+    .ex-group-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.9rem 0.25rem; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .ex-group-head .ex-count { font-weight: 400; color: var(--text-subtle); letter-spacing: 0; }
+    .ex-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-bottom: 0.35rem; }
+    .ex-table th, .ex-table td { text-align: left; padding: 0.35rem 0.9rem; vertical-align: top; }
+    .ex-table tr + tr th, .ex-table tr + tr td { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+    .ex-table th { width: 38%; font-weight: 500; color: var(--text-muted); }
+    .ex-table td { color: var(--text); font-family: var(--font-mono); font-size: 0.76rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .ex-table tr.is-sensitive th::after, .ex-dot { content: ''; display: inline-block; width: 0.45rem; height: 0.45rem; border-radius: 999px; background: var(--warn); margin-left: 0.4rem; vertical-align: middle; }
+    .ex-dot { margin: 0 0.3rem 0 0; }
+    .ex-table td img { max-width: 160px; max-height: 120px; display: block; margin-top: 0.35rem; border-radius: var(--radius-sm); border: 1px solid var(--border); }
     @media (max-width: 520px) {
       .ex-table th { width: 42%; padding-right: 0.4rem; }
-      .ex-table th, .ex-table td { padding-left: 0.5rem; }
+      .ex-table th, .ex-table td { padding-left: 0.6rem; }
     }
 
     .ex-blocks { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
-    .ex-blocks td { padding: 0.35rem 0.4rem; border-top: 1px solid #1f2937; vertical-align: middle; }
+    .ex-blocks td { padding: 0.35rem 0.4rem; border-top: 1px solid var(--border); vertical-align: middle; }
     .ex-blocks tr:first-child td { border-top: 0; }
-    .ex-blocks td.num { text-align: right; font-family: 'IBM Plex Mono', ui-monospace, monospace; color: #9ca3af; white-space: nowrap; }
-    .ex-xmp { max-height: 320px; overflow: auto; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.72rem; white-space: pre-wrap; overflow-wrap: anywhere; color: #d1d5db; }
-
-    html[data-theme="light"] .ex-item { background: #ffffff; border-color: #e5e7eb; }
-    html[data-theme="light"] .ex-item:hover { border-color: #d1d5db; }
-    html[data-theme="light"] .ex-item.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, #ffffff); }
-    html[data-theme="light"] .ex-item img { background: #f3f4f6; }
-    html[data-theme="light"] .ex-item-name { color: #111827; }
-    html[data-theme="light"] .ex-thumb { border-color: #e5e7eb; background: repeating-conic-gradient(#f3f4f6 0% 25%, #ffffff 0% 50%) 50% / 16px 16px; }
-    html[data-theme="light"] .ex-group h2 { color: #4b5563; }
-    html[data-theme="light"] .ex-table { border-color: #e5e7eb; }
-    html[data-theme="light"] .ex-table th, html[data-theme="light"] .ex-table td,
-    html[data-theme="light"] .ex-blocks td { border-color: #e5e7eb; }
-    html[data-theme="light"] .ex-table th { color: #4b5563; }
-    html[data-theme="light"] .ex-table td { color: #111827; }
-    html[data-theme="light"] .ex-table td img { border-color: #e5e7eb; }
-    html[data-theme="light"] .ex-xmp { color: #374151; }
+    .ex-blocks td.num { text-align: right; font-family: var(--font-mono); color: var(--text-muted); white-space: nowrap; }
+    .ex-xmp { --editor-h: 0; max-height: 20rem; font-size: 0.72rem; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -107,43 +90,55 @@
       <p class="mt-1.5 text-sm text-gray-500">See the camera, exposure, date, and GPS metadata hidden in your photos — then strip it byte-for-byte, without re-encoding a single pixel.</p>
     </header>
 
-    <div id="drop" class="drop-zone p-8 mb-5 text-center" tabindex="0" role="button" aria-label="Drop images here, or click to choose files">
-      <div id="drop-empty">
-        <div class="text-3xl mb-2 text-gray-500" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-scan-eye"/></svg></div>
-        <p class="text-sm text-gray-300 font-medium">Drop photos here, click to choose, or paste with Ctrl/Cmd+V</p>
-        <p class="text-xs text-gray-500 mt-1.5">JPEG, PNG, WebP — up to 50 files. Nothing is uploaded.</p>
-      </div>
-      <div id="drop-compact" class="hidden text-xs text-gray-500">+ Drop more · click · paste</div>
-    </div>
     <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple class="hidden">
+    <div id="drop" class="drop-zone ex-drop mb-4" tabindex="0" role="button" aria-label="Drop photos here, or click to choose files">
+      <div id="drop-empty" class="contents">
+        <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-scan-eye"/></svg></span>
+        <p class="text-sm text-gray-300 font-medium">Drop photos or click to browse</p>
+        <p class="field-hint">JPEG, PNG, WebP · up to 50 files · or paste with <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">V</kbd> · nothing is uploaded</p>
+        <button id="sample-btn" type="button" class="btn btn-secondary btn-sm mt-2"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
+      </div>
+      <div id="drop-compact" class="hidden contents">
+        <span class="text-sm text-gray-400 inline-flex items-center gap-2"><svg class="icon" aria-hidden="true"><use href="#lu-image-plus"/></svg> Add more photos — drop, click or paste</span>
+      </div>
+    </div>
 
     <div id="error-bar" class="hidden error-bar mb-4" role="alert"></div>
 
-    <div id="app-panel" class="hidden">
-      <div class="toolbar mb-5">
-        <label class="switch">
-          <input id="keep-icc" type="checkbox" checked>
-          <span class="text-sm">Keep color profile</span>
-        </label>
-        <span class="tooltip" tabindex="0">
-          <span class="tooltip-trigger" aria-hidden="true">i</span>
-          <span class="tooltip-text" role="tooltip">The ICC profile tells viewers how to render colors (e.g. Display P3 on iPhone photos). It holds no personal data — removing it can make colors look duller.</span>
-        </span>
-        <div class="flex flex-wrap gap-2 items-center ml-auto">
-          <button id="zip-btn" class="btn btn-secondary hidden" type="button">
-            <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span id="zip-btn-label">Remove all (zip)</span>
-          </button>
-          <button id="clear-btn" class="btn btn-danger" type="button">
-            <svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear
-          </button>
+    <div id="workspace" class="layout-sidebar hidden mb-6" style="--sidebar-w: 18rem">
+      <aside class="panel is-sticky" aria-label="Options">
+        <div class="field">
+          <span class="field-label">Remove metadata</span>
+          <div class="flex items-center gap-2">
+            <label class="switch text-sm">
+              <input id="keep-icc" type="checkbox" checked>
+              <span>Keep color profile</span>
+            </label>
+            <span class="tooltip" tabindex="0">
+              <span class="tooltip-trigger" aria-hidden="true">i</span>
+              <span class="tooltip-text" role="tooltip">The ICC profile tells viewers how to render colors (e.g. Display P3 on iPhone photos). It holds no personal data — removing it can make colors look duller.</span>
+            </span>
+          </div>
+          <p class="field-hint">Everything else — EXIF, GPS, XMP, comments, text chunks and data after the image end — is dropped. Pixels are never re-encoded.</p>
         </div>
-      </div>
+        <hr class="panel-divider">
+        <div class="field">
+          <span class="field-label">Files</span>
+          <p id="files-summary" class="text-sm text-gray-300" aria-live="polite"></p>
+          <div class="field-group mt-1">
+            <button id="clear-btn" class="btn btn-secondary btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear all</button>
+          </div>
+        </div>
+        <p class="field-hint"><span class="ex-dot" aria-hidden="true"></span>marks fields that can identify you, your device, or where you were. <kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Enter</kbd> downloads the clean copy.</p>
+        <button id="reset-btn" type="button" class="btn btn-secondary btn-sm self-start hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
+      </aside>
 
-      <div id="workspace" class="ex-workspace">
-        <aside id="list-wrap" class="hidden" aria-label="Loaded files">
-          <div id="file-list" class="ex-list"></div>
-        </aside>
-        <section id="detail" class="min-w-0" aria-live="polite"></section>
+      <div class="min-w-0 flex flex-col gap-4">
+        <section id="queue-wrap" class="hidden" aria-labelledby="h-queue">
+          <div class="pane-head"><h2 id="h-queue" class="pane-title">Files</h2><span id="queue-count" class="stats text-gray-500"></span></div>
+          <div id="file-list" class="ex-queue" aria-label="Loaded files — select one to see its metadata"></div>
+        </section>
+        <section id="detail" class="min-w-0 flex flex-col gap-4" aria-live="polite"></section>
       </div>
     </div>
 
@@ -994,10 +989,19 @@
     // ════════════════════════════════════════════════════════════════
     const $ = id => document.getElementById(id);
     const dropEl = $('drop'), fileInput = $('file-input'), errorBar = $('error-bar');
-    const appPanel = $('app-panel'), workspace = $('workspace'), listWrap = $('list-wrap'), fileList = $('file-list'), detail = $('detail');
-    const keepIccEl = $('keep-icc'), zipBtn = $('zip-btn'), zipLabel = $('zip-btn-label'), clearBtn = $('clear-btn');
+    const workspace = $('workspace'), queueWrap = $('queue-wrap'), fileList = $('file-list'), detail = $('detail');
+    const keepIccEl = $('keep-icc'), clearBtn = $('clear-btn'), resetBtn = $('reset-btn');
 
-    let items = [];
+    const PREFS_KEY = 'exif-viewer:prefs';
+    const DEFAULTS = { keepIcc: true };
+    function loadPrefs() {
+      try { const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); return { ...DEFAULTS, ...(typeof p.keepIcc === 'boolean' ? { keepIcc: p.keepIcc } : {}) }; }
+      catch { return { ...DEFAULTS }; }
+    }
+    function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify({ keepIcc: keepIccEl.checked })); } catch {} }
+    keepIccEl.checked = loadPrefs().keepIcc;
+
+    let items = [];       // { id, name, size, bytes?, format?, url?, info?, clean?, error? }
     let selectedId = null;
     let nextId = 1;
 
@@ -1031,84 +1035,145 @@
 
     async function handleFiles(files) {
       showError('');
-      const errors = [];
-      let room = MAX_FILES - items.length;
-      if (files.length > room) errors.push(`Only ${MAX_FILES} files at a time — ${files.length - Math.max(room, 0)} skipped.`);
+      const room = MAX_FILES - items.length;
+      if (files.length > room) showError(`Only ${MAX_FILES} files at a time — ${files.length - Math.max(room, 0)} skipped.`);
+      let firstNew = null;
       for (const file of files.slice(0, Math.max(room, 0))) {
+        const name = file.name || 'pasted-image';
         const bytes = new Uint8Array(await file.arrayBuffer());
         const format = detectFormat(bytes);
+        const item = { id: nextId++, name, size: bytes.length };
+        firstNew = firstNew || item.id;
         if (!format || !STRIP[format]) {
-          errors.push(`${file.name}: ${format === 'heic' ? 'HEIC/HEIF isn’t supported — export as JPEG first.' : format === 'avif' ? 'AVIF isn’t supported yet.' : 'not a JPEG, PNG, or WebP file.'}`);
+          // Unsupported files still get a card, with the reason inline.
+          item.error = format === 'heic' ? 'HEIC/HEIF isn’t supported — export as JPEG first.' : format === 'avif' ? 'AVIF isn’t supported yet.' : 'Not a JPEG, PNG, or WebP file.';
+          items.push(item);
           continue;
         }
-        const item = { id: nextId++, name: file.name || `pasted.${format === 'jpeg' ? 'jpg' : format}`, size: bytes.length, bytes, format, url: URL.createObjectURL(file) };
+        Object.assign(item, { name: file.name || `pasted.${format === 'jpeg' ? 'jpg' : format}`, bytes, format, url: URL.createObjectURL(file) });
         try {
           item.info = await analyze(bytes, format);
         } catch (err) {
-          errors.push(`${item.name}: ${err.message}`);
-          URL.revokeObjectURL(item.url);
+          item.error = `Couldn’t read the file: ${err.message}`;
+          items.push(item);
           continue;
         }
         await computeClean(item);
         items.push(item);
-        if (!selectedId) selectedId = item.id;
       }
-      if (errors.length) showError(errors.join(' '));
+      if (firstNew && (!selectedId || items.length === 1 || files.length === 1)) selectedId = firstNew;
       render();
     }
 
-    function hasRemovable(item) { return item.clean && !item.clean.error && item.clean.removed > 0; }
+    const hasRemovable = item => !!(item.clean && !item.clean.error && item.clean.removed > 0);
+    const selected = () => items.find(x => x.id === selectedId) || items[0];
 
     function render() {
       const n = items.length;
-      appPanel.classList.toggle('hidden', n === 0);
+      workspace.classList.toggle('hidden', n === 0);
       $('drop-empty').classList.toggle('hidden', n > 0);
       $('drop-compact').classList.toggle('hidden', n === 0);
       dropEl.classList.toggle('compact', n > 0);
-      dropEl.classList.toggle('p-8', n === 0);
       const batch = n >= 2;
-      workspace.classList.toggle('is-batch', batch);
-      listWrap.classList.toggle('hidden', !batch);
+      queueWrap.classList.toggle('hidden', !batch);
+      resetBtn.classList.toggle('hidden', keepIccEl.checked === DEFAULTS.keepIcc);
+      const ok = items.filter(it => !it.error);
+      const gps = ok.filter(it => it.info.gps).length;
       const removable = items.filter(hasRemovable).length;
-      zipBtn.classList.toggle('hidden', !batch || removable === 0);
-      zipLabel.textContent = `Remove from ${removable} file${removable === 1 ? '' : 's'} (zip)`;
+      $('files-summary').textContent = n
+        ? `${n} file${n === 1 ? '' : 's'} · ${removable} with metadata to remove${gps ? ` · ${gps} with GPS` : ''}${n - ok.length ? ` · ${n - ok.length} unreadable` : ''}`
+        : '';
+      $('queue-count').textContent = `${n} / ${MAX_FILES}`;
       if (batch) renderList();
       renderDetail();
     }
 
     function itemMeta(it) {
+      if (it.error) return formatBytes(it.size);
       const parts = [LABEL[it.format], formatBytes(it.size)];
       if (it.info.tagCount) parts.push(`${it.info.tagCount} EXIF tags`);
       return parts.join(' · ');
     }
+    function statusBadge(it) {
+      if (it.error || it.clean?.error) return '<span class="badge badge-error">Error</span>';
+      if (it.info.gps) return '<span class="badge badge-warn">GPS</span>';
+      if (hasRemovable(it)) return '<span class="badge badge-queued">Metadata</span>';
+      return '<span class="badge badge-done">Clean</span>';
+    }
+    function sizeDelta(it) {
+      if (!hasRemovable(it)) return '';
+      return `${formatBytes(it.size)} → ${formatBytes(it.clean.bytes.length)} <span class="delta-good">(−${formatBytes(it.clean.removed)})</span>`;
+    }
 
     function renderList() {
       fileList.innerHTML = items.map(it => {
-        const badge = it.info.gps ? '<span class="badge badge-warn">GPS</span>'
-          : hasRemovable(it) ? '<span class="badge badge-queued">Metadata</span>'
-          : '<span class="badge badge-done">Clean</span>';
-        return `<button type="button" class="ex-item${it.id === selectedId ? ' is-selected' : ''}" data-id="${it.id}" aria-pressed="${it.id === selectedId}">
-          <img src="${it.url}" alt="">
-          <span class="min-w-0"><span class="ex-item-name block">${esc(it.name)}</span><span class="ex-item-meta block">${esc(itemMeta(it))}</span></span>
-          ${badge}
-        </button>`;
+        const on = it.id === selectedId;
+        return `<div class="file-card ex-card${on ? ' is-selected' : ''}" data-id="${it.id}">
+          <div class="ex-card-pick" role="button" tabindex="0" aria-pressed="${on}" data-act="select">
+            ${it.url ? `<img class="ex-card-thumb" src="${it.url}" alt="">` : '<span class="ex-card-thumb flex items-center justify-center text-gray-500"><svg class="icon" aria-hidden="true"><use href="#lu-file-x"/></svg></span>'}
+            <span class="min-w-0">
+              <span class="ex-card-name block">${esc(it.name)}</span>
+              ${it.error || it.clean?.error ? `<span class="ex-card-err block">${esc(it.error || `Can’t strip: ${it.clean.error}`)}</span>` : `<span class="ex-card-meta block stats">${hasRemovable(it) ? sizeDelta(it) : esc(itemMeta(it))}</span>`}
+            </span>
+          </div>
+          ${statusBadge(it)}
+          ${hasRemovable(it) ? `<button type="button" class="btn-icon ghost btn-icon-sm" data-act="download" title="Download clean copy of ${esc(it.name)}" aria-label="Download clean copy of ${esc(it.name)}"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg></button>` : ''}
+          <button type="button" class="btn-icon ghost btn-icon-sm" data-act="remove" title="Remove ${esc(it.name)}" aria-label="Remove ${esc(it.name)}"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+        </div>`;
       }).join('');
     }
 
-    fileList.addEventListener('click', e => {
-      const btn = e.target.closest('.ex-item');
-      if (!btn) return;
-      selectedId = Number(btn.dataset.id);
+    function selectItem(id, focus) {
+      selectedId = id;
       renderList();
       renderDetail();
+      if (focus) fileList.querySelector(`[data-id="${id}"] .ex-card-pick`)?.focus();
+    }
+
+    function removeItem(id) {
+      const i = items.findIndex(x => x.id === id);
+      if (i < 0) return;
+      const [it] = items.splice(i, 1);
+      if (it.url) URL.revokeObjectURL(it.url);
+      it.info?.urls.forEach(u => URL.revokeObjectURL(u));
+      if (selectedId === id) selectedId = (items[i] || items[i - 1])?.id ?? null;
+      render();
+      if (!items.length) dropEl.focus();
+    }
+
+    fileList.addEventListener('click', e => {
+      const card = e.target.closest('.ex-card');
+      if (!card) return;
+      const id = Number(card.dataset.id);
+      const act = e.target.closest('[data-act]')?.dataset.act;
+      if (act === 'remove') removeItem(id);
+      else if (act === 'download') downloadClean(items.find(x => x.id === id));
+      else if (act === 'select') selectItem(id);
+    });
+    fileList.addEventListener('keydown', e => {
+      const pick = e.target.closest('.ex-card-pick');
+      if (!pick) return;
+      const id = Number(pick.closest('.ex-card').dataset.id);
+      const i = items.findIndex(x => x.id === id);
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectItem(id, true); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const next = items[i + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (next) selectItem(next.id, true);
+      } else if (e.key === 'Delete') { e.preventDefault(); removeItem(id); }
     });
 
     const GROUPS = [['C', 'Camera'], ['E', 'Exposure'], ['I', 'Image'], ['D', 'Date'], ['G', 'GPS'], ['O', 'Other']];
 
     function renderDetail() {
-      const it = items.find(x => x.id === selectedId) || items[0];
+      const it = selected();
       if (!it) { detail.innerHTML = ''; return; }
       selectedId = it.id;
+      if (it.error) {
+        detail.innerHTML = `<div class="pane-head"><h2 class="pane-title break-all">${esc(it.name)}</h2></div>
+          <p class="error-bar" role="alert">${esc(it.error)}</p>`;
+        return;
+      }
       const info = it.info;
       const keepIcc = keepIccEl.checked;
       const rows = [
@@ -1118,13 +1183,16 @@
       ];
       const sensitiveCount = info.rows.filter(r => r.sensitive).length;
       const metaBlocks = info.blocks.filter(bl => bl.meta);
+      const iccKept = keepIcc && metaBlocks.some(bl => bl.meta === 'icc');
 
       let html = `<div class="ex-summary">
-        <div class="ex-thumb"><img src="${it.url}" alt="Preview of ${esc(it.name)}"></div>
-        <div class="min-w-0">
-          <h2 class="text-lg font-semibold text-white break-all">${esc(it.name)}</h2>
-          <p class="text-xs text-gray-500 mt-0.5">${esc(itemMeta(it))}</p>
-          <div class="flex flex-wrap gap-1.5 mt-2.5">
+        <div class="stage checker ex-stage" style="--stage-h: 0"><img src="${it.url}" alt="Preview of ${esc(it.name)}"></div>
+        <div class="min-w-0 flex flex-col gap-2.5">
+          <div>
+            <h2 class="text-lg font-semibold text-white break-all">${esc(it.name)}</h2>
+            <p class="stats text-gray-500 mt-0.5">${esc([LABEL[it.format], info.w && info.h ? `${info.w} × ${info.h}` : '', formatBytes(it.size)].filter(Boolean).join(' · '))}${hasRemovable(it) ? ` · clean copy ${formatBytes(it.clean.bytes.length)} <span class="delta-good">(−${formatBytes(it.clean.removed)}, −${(it.clean.removed / it.size * 100).toFixed(1)}%)</span>` : ''}</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
             ${info.tagCount ? `<span class="badge badge-working">${info.tagCount} EXIF tags</span>` : '<span class="badge badge-queued">No EXIF</span>'}
             ${info.gps ? '<span class="badge badge-warn">GPS location</span>' : ''}
             ${sensitiveCount ? `<span class="badge badge-warn">${sensitiveCount} personal field${sensitiveCount === 1 ? '' : 's'}</span>` : ''}
@@ -1133,47 +1201,49 @@
           </div>`;
 
       if (it.clean.error) {
-        html += `<p class="error-bar mt-3">Can’t strip this file: ${esc(it.clean.error)}</p>`;
+        html += `<p class="error-bar" role="alert">Can’t strip this file: ${esc(it.clean.error)}</p>`;
       } else if (it.clean.removed > 0) {
-        html += `<div class="mt-4 flex flex-wrap items-center gap-3">
-            <button type="button" class="btn btn-primary" id="remove-btn"><svg class="icon" aria-hidden="true"><use href="#lu-eraser"/></svg> Remove metadata</button>
-            <span class="stats text-gray-400">${formatBytes(it.size)} → ${formatBytes(it.clean.bytes.length)} <span class="delta-good">(−${formatBytes(it.clean.removed)})</span></span>
-          </div>
-          <p class="text-xs text-gray-500 mt-2">Downloads <span class="font-mono">${esc(cleanName(it.name, it.format))}</span> — pixels untouched, ${it.clean.leftover ? `<span class="delta-bad">${it.clean.leftover} block(s) could not be removed</span>` : 'verified free of EXIF / XMP / text metadata'}${keepIcc && metaBlocks.some(bl => bl.meta === 'icc') ? ', color profile kept' : ''}.</p>`;
+        html += `<p class="field-hint">Downloads <span class="font-mono">${esc(cleanName(it.name, it.format))}</span> — pixels untouched, ${it.clean.leftover ? `<span class="delta-bad">${it.clean.leftover} block(s) could not be removed</span>` : 'verified free of EXIF / XMP / text metadata'}${iccKept ? ', color profile kept' : ''}.</p>`;
       } else {
-        html += `<p class="text-sm text-gray-400 mt-4">Nothing to remove${keepIcc && metaBlocks.some(bl => bl.meta === 'icc') ? ' (only a color profile, which you chose to keep)' : ''} — this file is already clean.</p>`;
+        html += `<p class="text-sm text-gray-400">Nothing to remove${iccKept ? ' (only a color profile, which you chose to keep)' : ''} — this file is already clean.</p>`;
       }
-      html += '</div></div>';
+      const removable = items.filter(hasRemovable).length;
+      html += `<div class="action-bar mt-1">
+          ${hasRemovable(it) ? '<button type="button" class="btn btn-primary" id="remove-btn"><svg class="icon" aria-hidden="true"><use href="#lu-eraser"/></svg> Remove metadata</button>' : ''}
+          ${removable >= 2 ? `<button type="button" class="btn btn-secondary" id="zip-btn"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span>Remove from ${removable} files (zip)</span></button>` : ''}
+        </div>
+        </div></div>`;
 
       if (info.gps) {
         const coords = isFinite(info.gps.lat) ? `${info.gps.lat.toFixed(6)}, ${info.gps.lon.toFixed(6)}` : null;
-        html += `<div class="warn-bar mt-5" role="note">
+        html += `<div class="warn-bar" role="note">
           <strong>Location data found.</strong> This photo ${info.gps.xmp ? 'has GPS coordinates in its XMP packet' : 'records where it was taken'}${coords ? ` — <span class="font-mono">${coords}</span>` : ''}.
           Anyone you send the original file to can read it. Use “Remove metadata” before sharing.
           ${coords ? `<button type="button" class="btn btn-secondary btn-sm ml-1" id="copy-coords" data-coords="${coords}"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy coordinates</button>` : ''}
         </div>`;
       }
       if (info.orientation && info.orientation !== 1 && it.clean.removed > 0 && it.format === 'jpeg') {
-        html += `<p class="text-xs text-gray-500 mt-3">Heads-up: the EXIF orientation is “${esc(ORIENT[info.orientation] || info.orientation)}”. Removing EXIF also removes that flag, so some viewers will show the clean copy sideways — use <a href="image-rotate.html" class="text-blue-400">Image Rotate</a> afterwards if needed.</p>`;
+        html += `<p class="warn-bar" role="note">The EXIF orientation is “${esc(ORIENT[info.orientation] || info.orientation)}”. Removing EXIF also removes that flag, so some viewers will show the clean copy sideways — use <a href="image-rotate.html" class="underline">Image Rotate</a> afterwards if needed.</p>`;
       }
-      if (info.notes.length) html += `<p class="text-xs text-gray-500 mt-3">${info.notes.map(esc).join(' ')}</p>`;
+      if (info.notes.length) html += `<p class="warn-bar" role="note">${info.notes.map(esc).join(' ')}</p>`;
 
+      html += '<section class="ex-meta" aria-label="Metadata">';
       for (const [g, title] of GROUPS) {
         const gr = rows.filter(r => r.group === g);
         if (!gr.length) continue;
         if (g === 'G' && info.gps && isFinite(info.gps.lat)) {
           gr.unshift({ label: 'Decimal coordinates', value: `${info.gps.lat.toFixed(6)}, ${info.gps.lon.toFixed(6)}`, sensitive: true, title: 'Computed from latitude/longitude' });
         }
-        html += `<section class="ex-group"><h2>${title} <span class="ex-count">${gr.length}</span></h2><table class="ex-table"><tbody>`;
+        html += `<div class="ex-group"><h3 class="ex-group-head">${title} <span class="ex-count">${gr.length}</span></h3><table class="ex-table"><tbody>`;
         for (const r of gr) {
-          html += `<tr${r.sensitive ? ' class="is-sensitive"' : ''}><th scope="row"${r.title ? ` title="${esc(r.title)}"` : ''}>${esc(r.label)}</th><td>${esc(r.value)}${r.img ? `<img src="${r.img}" alt="Embedded EXIF thumbnail">` : ''}</td></tr>`;
+          html += `<tr${r.sensitive ? ' class="is-sensitive"' : ''}><th scope="row"${r.title ? ` title="${esc(r.title)}"` : ''}>${esc(r.label)}${r.sensitive ? '<span class="sr-only"> (personal)</span>' : ''}</th><td>${esc(r.value)}${r.img ? `<img src="${r.img}" alt="Embedded EXIF thumbnail">` : ''}</td></tr>`;
         }
-        html += '</tbody></table></section>';
+        html += '</tbody></table></div>';
       }
-      if (sensitiveCount) html += '<p class="text-xs text-gray-500 mt-2"><span class="inline-block w-1.5 h-1.5 rounded-full align-middle" style="background:#f59e0b"></span> marks fields that can identify you, your device, or where you were.</p>';
+      html += '</section>';
 
       if (info.blocks.length) {
-        html += `<details class="disclosure mt-5"><summary>Metadata blocks in this file (${metaBlocks.length})</summary><div class="disclosure-content"><div class="disclosure-body">
+        html += `<details class="disclosure"><summary><svg class="icon" aria-hidden="true"><use href="#lu-package"/></svg> Metadata blocks in this file (${metaBlocks.length})</summary><div class="disclosure-content"><div class="disclosure-body">
           <table class="ex-blocks"><tbody>${info.blocks.map(bl => {
             const removed = shouldRemove(bl.meta, keepIcc);
             const badge = !bl.meta ? '<span class="badge badge-queued">Structural · kept</span>' : removed ? '<span class="badge badge-error">Removed</span>' : '<span class="badge badge-done">Kept</span>';
@@ -1182,7 +1252,7 @@
         </div></div></details>`;
       }
       if (info.xmp.length) {
-        html += `<details class="disclosure mt-3"><summary>Raw XMP</summary><div class="disclosure-content"><div class="disclosure-body"><pre class="ex-xmp">${esc(info.xmp.join('\n\n').trim())}</pre></div></div></details>`;
+        html += `<details class="disclosure"><summary><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg> Raw XMP</summary><div class="disclosure-content"><div class="disclosure-body"><pre class="code-block is-wrap ex-xmp">${esc(info.xmp.join('\n\n').trim())}</pre></div></div></details>`;
       }
       detail.innerHTML = html;
     }
@@ -1194,23 +1264,11 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
+    function downloadClean(it) {
+      if (it && hasRemovable(it)) downloadBlob(new Blob([it.clean.bytes], { type: MIME[it.format] }), cleanName(it.name, it.format));
+    }
 
-    detail.addEventListener('click', e => {
-      const it = items.find(x => x.id === selectedId);
-      if (!it) return;
-      if (e.target.closest('#remove-btn') && hasRemovable(it)) {
-        downloadBlob(new Blob([it.clean.bytes], { type: MIME[it.format] }), cleanName(it.name, it.format));
-      }
-      const copy = e.target.closest('#copy-coords');
-      if (copy) {
-        navigator.clipboard?.writeText(copy.dataset.coords).then(() => {
-          copy.lastChild.textContent = ' Copied';
-          setTimeout(() => { copy.lastChild.textContent = ' Copy coordinates'; }, 1500);
-        }).catch(() => {});
-      }
-    });
-
-    zipBtn.addEventListener('click', async () => {
+    async function downloadZip(btn) {
       const used = new Set();
       const entries = items.filter(hasRemovable).map(it => {
         let name = cleanName(it.name, it.format), k = 2;
@@ -1218,43 +1276,134 @@
         used.add(name);
         return { name, blob: new Blob([it.clean.bytes], { type: MIME[it.format] }) };
       });
-      if (!entries.length) return;
-      zipBtn.disabled = true;
-      const prev = zipLabel.textContent;
-      zipLabel.textContent = 'Zipping…';
+      if (!entries.length || btn.disabled) return;
+      btn.disabled = true;
+      const label = btn.querySelector('span'), prev = label.textContent;
+      label.textContent = 'Working…';
       try {
         downloadBlob(await buildStoreZip(entries), 'metadata-removed.zip');
+      } catch (err) {
+        showError(`Couldn’t build the zip: ${err.message}`);
       } finally {
-        zipBtn.disabled = false;
-        zipLabel.textContent = prev;
+        btn.disabled = false;
+        label.textContent = prev;
+      }
+    }
+
+    detail.addEventListener('click', e => {
+      const it = selected();
+      if (!it) return;
+      if (e.target.closest('#remove-btn')) downloadClean(it);
+      const zip = e.target.closest('#zip-btn');
+      if (zip) downloadZip(zip);
+      const copy = e.target.closest('#copy-coords');
+      if (copy && !copy.dataset.flashing) {
+        navigator.clipboard?.writeText(copy.dataset.coords).then(() => {
+          const orig = copy.innerHTML;
+          copy.dataset.flashing = '1';
+          copy.textContent = '✓ Copied!';
+          setTimeout(() => { copy.innerHTML = orig; delete copy.dataset.flashing; }, 1500);
+        }).catch(() => {});
       }
     });
 
-    keepIccEl.addEventListener('change', async () => {
-      for (const it of items) await computeClean(it);
+    async function recomputeAll() {
+      savePrefs();
+      for (const it of items) if (!it.error) await computeClean(it);
       render();
-    });
+    }
+    keepIccEl.addEventListener('change', recomputeAll);
+    resetBtn.addEventListener('click', () => { keepIccEl.checked = DEFAULTS.keepIcc; recomputeAll(); });
 
     clearBtn.addEventListener('click', () => {
-      for (const it of items) { URL.revokeObjectURL(it.url); it.info.urls.forEach(u => URL.revokeObjectURL(u)); }
+      for (const it of items) { if (it.url) URL.revokeObjectURL(it.url); it.info?.urls.forEach(u => URL.revokeObjectURL(u)); }
       items = []; selectedId = null;
       showError('');
       render();
+      dropEl.focus();
     });
 
-    dropEl.addEventListener('click', () => fileInput.click());
-    dropEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+    // ── Sample: a canvas-drawn JPEG with a hand-built EXIF (APP1) segment ──
+    function buildSampleExif() {
+      const enc = s => [...s].map(c => c.charCodeAt(0)).concat(0);
+      const rat = pairs => pairs.flatMap(([n, d]) => [n, d]);
+      // [tag, type, value] — type 2 ASCII (byte array), 3 SHORT, 4 LONG, 5 RATIONAL (flat n,d list)
+      const ifd0 = [[0x010f, 2, enc('Canon')], [0x0110, 2, enc('EOS R6 Mark II')], [0x0112, 3, 1], [0x0131, 2, enc('Firmware 1.3.0')], [0x0132, 2, enc('2024:05:17 14:32:08')], [0x013b, 2, enc('Alex Example')]];
+      const exif = [[0x829a, 5, rat([[1, 250]])], [0x829d, 5, rat([[28, 10]])], [0x8827, 3, 400], [0x9003, 2, enc('2024:05:17 14:32:08')], [0x920a, 5, rat([[50, 1]])], [0xa431, 2, enc('012345678901')], [0xa434, 2, enc('RF50mm F1.2 L USM')]];
+      const gps = [[0x01, 2, enc('N')], [0x02, 5, rat([[1, 1], [17, 1], [3456, 100]])], [0x03, 2, enc('E')], [0x04, 5, rat([[103, 1], [51, 1], [1234, 100]])], [0x05, 1, [0]], [0x06, 5, rat([[15, 1]])]];
+      const size = n => 2 + n * 12 + 4;
+      const off0 = 8, offE = off0 + size(ifd0.length + 2), offG = offE + size(exif.length);
+      let dataOff = offG + size(gps.length);
+      const buf = new Uint8Array(1024), dv = new DataView(buf.buffer);
+      dv.setUint16(0, 0x4d4d); dv.setUint16(2, 42); dv.setUint32(4, off0);
+      const write = (off, list) => {
+        list = [...list].sort((a, b) => a[0] - b[0]);
+        dv.setUint16(off, list.length);
+        list.forEach(([tag, type, val], i) => {
+          const e = off + 2 + i * 12;
+          dv.setUint16(e, tag); dv.setUint16(e + 2, type);
+          if (Array.isArray(val)) {
+            const bytes = type === 5 ? val.length * 4 : val.length;
+            dv.setUint32(e + 4, type === 5 ? val.length / 2 : val.length);
+            const at = bytes <= 4 ? e + 8 : dataOff;
+            if (type === 5) val.forEach((v, k) => dv.setUint32(at + k * 4, v)); else buf.set(val, at);
+            if (bytes > 4) { dv.setUint32(e + 8, dataOff); dataOff += bytes; }
+          } else {
+            dv.setUint32(e + 4, 1);
+            if (type === 3) dv.setUint16(e + 8, val); else dv.setUint32(e + 8, val);
+          }
+        });
+      };
+      write(off0, [...ifd0, [0x8769, 4, offE], [0x8825, 4, offG]]);
+      write(offE, exif);
+      write(offG, gps);
+      const tiff = buf.subarray(0, dataOff);
+      const seg = new Uint8Array(4 + 6 + tiff.length);
+      seg.set([0xff, 0xe1, (seg.length - 2) >> 8, (seg.length - 2) & 0xff, 0x45, 0x78, 0x69, 0x66, 0, 0]);
+      seg.set(tiff, 10);
+      return seg;
+    }
+    async function sampleFile() {
+      const c = document.createElement('canvas');
+      c.width = 960; c.height = 640;
+      const x = c.getContext('2d');
+      const sky = x.createLinearGradient(0, 0, 0, 640);
+      sky.addColorStop(0, '#fbbf77'); sky.addColorStop(0.55, '#f472b6'); sky.addColorStop(1, '#312e81');
+      x.fillStyle = sky; x.fillRect(0, 0, 960, 640);
+      x.fillStyle = '#fde68a'; x.beginPath(); x.arc(640, 330, 90, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#1e1b4b';
+      x.beginPath(); x.moveTo(0, 640); x.lineTo(0, 420); x.lineTo(180, 300); x.lineTo(330, 430); x.lineTo(520, 260); x.lineTo(760, 460); x.lineTo(960, 360); x.lineTo(960, 640); x.fill();
+      const jpeg = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85))).arrayBuffer());
+      const exifSeg = buildSampleExif();
+      const out = new Uint8Array(jpeg.length + exifSeg.length);
+      out.set(jpeg.subarray(0, 2)); out.set(exifSeg, 2); out.set(jpeg.subarray(2), 2 + exifSeg.length);
+      return new File([out], 'sample-sunset.jpg', { type: 'image/jpeg' });
+    }
+
+    // ── Events: pick, drop anywhere, paste, keyboard ────────────────
+    $('sample-btn').addEventListener('click', async e => { e.stopPropagation(); handleFiles([await sampleFile()]); });
+    dropEl.addEventListener('click', e => { if (!e.target.closest('button')) fileInput.click(); });
+    dropEl.addEventListener('keydown', e => { if (e.target === dropEl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fileInput.click(); } });
     fileInput.addEventListener('change', () => { if (fileInput.files?.length) handleFiles([...fileInput.files]); fileInput.value = ''; });
-    dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('dragover'); });
-    dropEl.addEventListener('dragleave', () => dropEl.classList.remove('dragover'));
-    dropEl.addEventListener('drop', e => {
+    let dragDepth = 0;
+    const isFileDrag = e => e.dataTransfer?.types?.includes('Files');
+    document.addEventListener('dragenter', e => { if (isFileDrag(e)) { dragDepth++; dropEl.classList.add('dragover'); } });
+    document.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; dropEl.classList.remove('dragover'); } });
+    document.addEventListener('dragover', e => { if (isFileDrag(e)) e.preventDefault(); });
+    document.addEventListener('drop', e => {
+      if (!e.dataTransfer?.files?.length) return;
       e.preventDefault();
+      dragDepth = 0;
       dropEl.classList.remove('dragover');
-      if (e.dataTransfer?.files?.length) handleFiles([...e.dataTransfer.files]);
+      handleFiles([...e.dataTransfer.files]);
     });
     document.addEventListener('paste', e => {
       if (!e.clipboardData?.files?.length) return;
+      e.preventDefault();
       handleFiles([...e.clipboardData.files]);
+    });
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && items.length) { e.preventDefault(); downloadClean(selected()); }
     });
   </script>
 

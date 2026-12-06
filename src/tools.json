@@ -1462,7 +1462,7 @@
         },
         {
           "q": "What is a maskable icon?",
-          "a": "On Android and other adaptive-icon platforms, the OS clips the icon to a shape (circle, squircle, teardrop, …). Maskable icons fill the canvas with background + foreground and keep the meaningful content inside the inner 60% (a 20% safe-area padding on each side) so cropping never removes it."
+          "a": "On Android and other adaptive-icon platforms, the OS clips the icon to a shape (circle, squircle, teardrop, …). Maskable icons fill the canvas with background + foreground and keep the meaningful content inside the safe zone, a centred circle 80% of the icon's width. This tool pads the content by 20% on each side, so it sits well inside that circle and cropping never removes it."
         },
         {
           "q": "Does the tool use a real ICO encoder?",
