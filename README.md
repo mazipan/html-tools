@@ -21,6 +21,7 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | 📝 [JSON ↔ YAML](src/json-to-yaml.html) | Round-trip JSON and YAML with anchor resolution and multi-document support. |
 | 🛡️ [JSON to Validator Schema](src/json-to-schema.html) | Generate Zod, Valibot, or Yup schemas from a JSON sample. |
 | 📐 [YAML Formatter & Validator](src/yaml-formatter.html) | Validate YAML with line/column errors and re-emit it cleanly, multi-doc included. |
+| 🧮 [CSV Studio](src/csv-studio.html) | View, sort, filter and edit big CSV / TSV files, then export to JSON, Markdown or SQL. |
 
 ### Code
 

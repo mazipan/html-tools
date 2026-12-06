@@ -328,6 +328,38 @@
       "maxWidth": "1200px"
     },
     {
+      "slug": "csv-studio",
+      "name": "CSV Studio",
+      "icon": "🧮",
+      "svgIcon": "table",
+      "category": "JSON",
+      "card": "View, sort, filter and edit big CSV / TSV files, then export to JSON, Markdown or SQL.",
+      "description": "Open CSV or TSV files as a fast, virtualised table — sort, filter, edit cells, dedupe and trim, see per-column stats, then export to CSV, JSON, Markdown or SQL INSERT. Runs in your browser, no tracking.",
+      "faqs": [
+        {
+          "q": "How large a file can CSV Studio handle?",
+          "a": "Only the rows on screen are rendered, so 100,000 rows × 20 columns (about 11 MB) loads in well under a second and scrolls smoothly. The practical limit is your browser's memory."
+        },
+        {
+          "q": "Does it detect the delimiter automatically?",
+          "a": "Yes. It samples the first lines and picks whichever of comma, semicolon, tab or pipe splits them most consistently. You can override it with the delimiter pills at any time, and the change can be undone."
+        },
+        {
+          "q": "What happens to rows with missing or extra fields?",
+          "a": "They are kept. Missing cells show as empty, extra fields get their own columns, and a warning lists how many rows are ragged along with their source line numbers."
+        },
+        {
+          "q": "Does the export include my sort and filter?",
+          "a": "Yes. Every export uses the current column order, sort and filters, and the export bar says how many of the total rows will be written. Clear the filter to export everything."
+        },
+        {
+          "q": "Is my data uploaded anywhere?",
+          "a": "No. Parsing, editing and exporting all happen locally in your browser. Nothing is sent to a server."
+        }
+      ],
+      "maxWidth": "1400px"
+    },
+    {
       "slug": "regex-tester",
       "name": "Regex Tester",
       "icon": "🧪",

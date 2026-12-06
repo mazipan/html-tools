@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <include src="_partials/meta-base.html"></include>
+  <title>CSV Studio — HTML Tools</title>
+  <meta name="description" content="View, sort, filter and edit CSV / TSV files in a fast spreadsheet-style table, then export to CSV, JSON, Markdown or SQL. Runs in your browser, no tracking.">
+  <link rel="canonical" href="https://tools.mazipan.space/csv-studio">
+  <meta property="og:title" content="CSV Studio — HTML Tools">
+  <meta property="og:description" content="View, sort, filter and edit CSV / TSV files in a fast spreadsheet-style table, then export to CSV, JSON, Markdown or SQL. Runs in your browser, no tracking.">
+  <meta property="og:url" content="https://tools.mazipan.space/csv-studio">
+  <meta name="twitter:title" content="CSV Studio — HTML Tools">
+  <meta name="twitter:description" content="View, sort, filter and edit CSV / TSV files in a fast spreadsheet-style table, then export to CSV, JSON, Markdown or SQL. Runs in your browser, no tracking.">
+  <include src="_partials/meta-social.html"></include>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-csv-studio.png">
+  <include src="_partials/head-fonts.html"></include>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* ── Virtualised table ─────────────────────────────────────── */
+    .cs-grid {
+      position: relative;
+      overflow: auto;
+      max-height: min(70vh, 640px);
+      min-height: 120px;
+      border: 1px solid #1f2937;
+      border-radius: 0.75rem;
+      background: #0b1220;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 0.78rem;
+      outline: none;
+      overscroll-behavior: contain;
+    }
+    .cs-grid:focus-visible { border-color: var(--accent-h); }
+    .cs-head {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: var(--cs-cols);
+      background: #111827;
+      border-bottom: 1px solid #374151;
+      min-width: 100%;
+    }
+    .cs-corner {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      background: #111827;
+      border-right: 1px solid #1f2937;
+      color: #4b5563;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 0.4rem 0.5rem;
+    }
+    .cs-th {
+      min-width: 0;
+      padding: 0.4rem 0.5rem;
+      border-right: 1px solid #1f2937;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      cursor: pointer;
+    }
+    .cs-th.sel { background: color-mix(in srgb, var(--accent) 14%, #111827); }
+    .cs-th.drop-before { box-shadow: inset 3px 0 0 var(--accent-h); }
+    .cs-th.drop-after  { box-shadow: inset -3px 0 0 var(--accent-h); }
+    .cs-th.dragging { opacity: 0.45; }
+    .cs-name {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #f3f4f6;
+      font: inherit;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .cs-name .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cs-name:hover .t { color: var(--accent-h); }
+    .cs-name .icon { color: var(--accent-h); }
+    .cs-meta { display: flex; align-items: center; min-width: 0; }
+    .cs-filter.input { padding: 0.2rem 0.4rem; font-size: 0.72rem; width: 100%; cursor: text; }
+    .cs-body { position: relative; }
+    .cs-tr {
+      position: absolute;
+      left: 0;
+      display: grid;
+      grid-template-columns: var(--cs-cols);
+      height: 30px;
+    }
+    .cs-td, .cs-rn {
+      padding: 0 0.5rem;
+      line-height: 29px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-right: 1px solid #1f2937;
+      border-bottom: 1px solid #1f2937;
+    }
+    .cs-td { color: #d1d5db; cursor: cell; }
+    .cs-td.r { text-align: right; }
+    .cs-rn {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: #111827;
+      color: #6b7280;
+      text-align: right;
+      cursor: pointer;
+      user-select: none;
+    }
+    .cs-tr:hover .cs-td { background: color-mix(in srgb, #1f2937 55%, transparent); }
+    .cs-tr.sel .cs-td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+    .cs-tr.sel .cs-rn { color: var(--accent-h); }
+    .cs-td.sel { box-shadow: inset 0 0 0 2px var(--accent-h); }
+    .cs-editor {
+      position: absolute;
+      z-index: 5;
+      margin: 0;
+      padding: 0.3rem 0.5rem;
+      border: 2px solid var(--accent-h);
+      border-radius: 0;
+      background: #030712;
+      color: #f9fafb;
+      font: inherit;
+      line-height: 1.35;
+      resize: none;
+      outline: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .cs-empty-view {
+      position: sticky;
+      left: 0;
+      padding: 2rem 1rem;
+      text-align: center;
+      color: #6b7280;
+    }
+    /* Column stats */
+    .cs-dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.75rem; font-size: 0.78rem; }
+    .cs-dl dt { color: #6b7280; }
+    .cs-dl dd { color: #e5e7eb; text-align: right; font-family: 'IBM Plex Mono', ui-monospace, monospace; overflow-wrap: anywhere; }
+    .cs-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.5rem; font-size: 0.75rem; }
+    .cs-top .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d1d5db; }
+    .cs-top .n { color: #9ca3af; font-family: 'IBM Plex Mono', ui-monospace, monospace; text-align: right; }
+    .cs-top .bar { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: #1f2937; overflow: hidden; margin-bottom: 0.25rem; }
+    .cs-top .bar > span { display: block; height: 100%; background: var(--accent); }
+    .cs-out {
+      width: 100%;
+      height: 18rem;
+      border-radius: 0.5rem;
+      border: 1px solid #374151;
+      background: #111827;
+      color: #e5e7eb;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      padding: 0.75rem 1rem;
+      resize: vertical;
+      white-space: pre;
+      outline: none;
+    }
+
+    html[data-theme="light"] .cs-grid { background: #ffffff; border-color: #e5e7eb; }
+    html[data-theme="light"] .cs-head,
+    html[data-theme="light"] .cs-corner,
+    html[data-theme="light"] .cs-rn { background: #f3f4f6; }
+    html[data-theme="light"] .cs-head { border-bottom-color: #d1d5db; }
+    html[data-theme="light"] .cs-th,
+    html[data-theme="light"] .cs-corner,
+    html[data-theme="light"] .cs-td,
+    html[data-theme="light"] .cs-rn { border-color: #e5e7eb; }
+    html[data-theme="light"] .cs-th.sel { background: color-mix(in srgb, var(--accent) 12%, #f3f4f6); }
+    html[data-theme="light"] .cs-name { color: #111827; }
+    html[data-theme="light"] .cs-td { color: #1f2937; }
+    html[data-theme="light"] .cs-rn { color: #9ca3af; }
+    html[data-theme="light"] .cs-tr:hover .cs-td { background: #f9fafb; }
+    html[data-theme="light"] .cs-tr.sel .cs-td { background: color-mix(in srgb, var(--accent) 8%, #ffffff); }
+    html[data-theme="light"] .cs-editor { background: #ffffff; color: #111827; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); }
+    html[data-theme="light"] .cs-dl dd,
+    html[data-theme="light"] .cs-top .v { color: #111827; }
+    html[data-theme="light"] .cs-top .bar { background: #e5e7eb; }
+    html[data-theme="light"] .cs-out { background: #ffffff; border-color: #d1d5db; color: #111827; }
+  </style>
+  <include src="_partials/head-theme.html"></include>
+  <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CSV Studio","url":"https://tools.mazipan.space/csv-studio","description":"Open CSV or TSV files as a fast, virtualised table — sort, filter, edit cells, dedupe and trim, see per-column stats, then export to CSV, JSON, Markdown or SQL INSERT. Runs in your browser, no tracking.","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"HTML Tools","url":"https://tools.mazipan.space/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"HTML Tools","item":"https://tools.mazipan.space/"},{"@type":"ListItem","position":2,"name":"CSV Studio","item":"https://tools.mazipan.space/csv-studio"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How large a file can CSV Studio handle?","acceptedAnswer":{"@type":"Answer","text":"Only the rows on screen are rendered, so 100,000 rows × 20 columns (about 11 MB) loads in well under a second and scrolls smoothly. The practical limit is your browser's memory."}},{"@type":"Question","name":"Does it detect the delimiter automatically?","acceptedAnswer":{"@type":"Answer","text":"Yes. It samples the first lines and picks whichever of comma, semicolon, tab or pipe splits them most consistently. You can override it with the delimiter pills at any time, and the change can be undone."}},{"@type":"Question","name":"What happens to rows with missing or extra fields?","acceptedAnswer":{"@type":"Answer","text":"They are kept. Missing cells show as empty, extra fields get their own columns, and a warning lists how many rows are ragged along with their source line numbers."}},{"@type":"Question","name":"Does the export include my sort and filter?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every export uses the current column order, sort and filters, and the export bar says how many of the total rows will be written. Clear the filter to export everything."}},{"@type":"Question","name":"Is my data uploaded anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. Parsing, editing and exporting all happen locally in your browser. Nothing is sent to a server."}}]}</script>
+  <!-- END:json-ld -->
+</head>
+<body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
+  <include src="_partials/icons-lucide.html"></include>
+
+  <header class="border-b border-gray-800 px-6 py-4">
+    <nav aria-label="Breadcrumb" class="max-w-[1400px] mx-auto flex items-center gap-3">
+      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">
+        HTML Tools
+      </a>
+      <span class="text-gray-700">/</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-table"/></svg> CSV Studio</span>
+    </nav>
+  </header>
+
+  <main class="max-w-[1400px] mx-auto w-full flex-1 py-8 px-6">
+
+    <header class="mb-7">
+      <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-table"/></svg></span>CSV Studio</h1>
+      <p class="mt-1.5 text-sm text-gray-500">Open a CSV or TSV file as a fast, sortable, filterable table — tidy it up, then export to CSV, JSON, Markdown or SQL.</p>
+    </header>
+
+    <!-- Input -->
+    <section class="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] mb-3" aria-label="Input">
+      <div id="drop" class="drop-zone p-6 text-center flex flex-col items-center justify-center" tabindex="0" role="button" aria-label="Drop a CSV or TSV file here, or click to choose one">
+        <div class="text-2xl mb-2 text-gray-500" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-upload"/></svg></div>
+        <p class="text-sm text-gray-300 font-medium">Drop a CSV / TSV file, or click to choose</p>
+        <p class="text-xs text-gray-500 mt-1.5">.csv, .tsv, .txt — parsed locally, nothing is uploaded.</p>
+        <input id="file-input" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" class="hidden">
+      </div>
+      <div class="flex flex-col">
+        <label for="paste" class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Or paste CSV</label>
+        <textarea id="paste" class="textarea input-mono flex-1" rows="5" spellcheck="false" placeholder="id,name,city&#10;1,Ada,London&#10;2,Grace,&quot;New York, NY&quot;"></textarea>
+      </div>
+    </section>
+
+    <div class="flex flex-wrap gap-2 items-center mb-4">
+      <button id="btn-sample" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+      <button id="btn-clear" type="button" class="btn btn-danger hidden"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+      <span id="source-label" class="text-xs text-gray-500"></span>
+    </div>
+
+    <div id="error-bar" class="error-bar mb-4 hidden" role="alert"></div>
+
+    <div id="workspace" class="hidden">
+      <!-- Parse options -->
+      <div class="toolbar mb-3">
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Delimiter">
+          <span class="text-xs text-gray-400 mr-1">Delimiter</span>
+          <button type="button" class="pill pill-sm" data-delim="auto">Auto</button>
+          <button type="button" class="pill pill-sm" data-delim=",">,</button>
+          <button type="button" class="pill pill-sm" data-delim=";">;</button>
+          <button type="button" class="pill pill-sm" data-delim="&#9;">Tab</button>
+          <button type="button" class="pill pill-sm" data-delim="|">|</button>
+          <span id="delim-detected" class="text-xs text-gray-500 ml-1"></span>
+        </div>
+        <label class="switch"><input id="has-header" type="checkbox" checked><span>First row is header</span></label>
+      </div>
+
+      <div id="warn-bar" class="warn-bar mb-3 hidden" role="note"></div>
+
+      <!-- Table actions -->
+      <div class="toolbar mb-3">
+        <label class="relative flex items-center flex-1 min-w-[12rem] max-w-md">
+          <svg class="icon absolute left-2.5 text-gray-500 pointer-events-none" aria-hidden="true"><use href="#icon-search"/></svg>
+          <input id="q" type="search" class="input" style="padding-left: 2rem" placeholder="Filter rows…" aria-label="Filter rows (case-insensitive)">
+        </label>
+        <label class="switch"><input id="col-filters" type="checkbox"><span>Column filters</span></label>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-add-row" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-plus"/></svg> Add row</button>
+          <button id="btn-del-row" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Delete row</button>
+          <button id="btn-dedupe" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#lu-copy-x"/></svg> <span></span></button>
+          <button id="btn-trim" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#lu-eraser"/></svg> <span></span></button>
+          <button id="btn-undo" type="button" class="btn-icon outline btn-icon-sm hidden" aria-label="Undo (Ctrl/Cmd+Z)" title="Undo (Ctrl/Cmd+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg></button>
+          <button id="btn-redo" type="button" class="btn-icon outline btn-icon-sm hidden" aria-label="Redo (Ctrl/Cmd+Shift+Z)" title="Redo (Ctrl/Cmd+Shift+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-redo"/></svg></button>
+        </div>
+      </div>
+
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div class="min-w-0">
+          <div id="grid" class="cs-grid" tabindex="0" role="region" aria-label="CSV table — arrow keys move, Enter edits, Delete clears a cell">
+            <div id="grid-head" class="cs-head"></div>
+            <div id="grid-body" class="cs-body"></div>
+          </div>
+          <p id="status" class="stats text-gray-500 mt-2" aria-live="polite"></p>
+          <p class="text-xs text-gray-600 mt-1">Click a header to sort (asc → desc → off) · drag headers to reorder · double-click a cell (or press Enter) to edit · <kbd class="kbd">Shift</kbd>+<kbd class="kbd">Enter</kbd> adds a line break.</p>
+        </div>
+
+        <aside class="card self-start" aria-labelledby="col-heading">
+          <h2 id="col-heading" class="text-sm font-semibold text-gray-300 mb-3">Column</h2>
+          <label class="block text-xs text-gray-500 mb-1" for="col-select">Selected column</label>
+          <select id="col-select" class="select w-full mb-3"></select>
+          <label class="block text-xs text-gray-500 mb-1" for="col-name">Name</label>
+          <input id="col-name" class="input w-full mb-2" spellcheck="false">
+          <div class="flex flex-wrap gap-1.5 mb-4">
+            <button id="btn-col-left" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg> Move left</button>
+            <button id="btn-col-right" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg> Move right</button>
+            <button id="btn-col-del" type="button" class="btn btn-danger btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Delete</button>
+          </div>
+          <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Stats <span id="stats-scope" class="normal-case font-normal tracking-normal"></span></h3>
+          <dl id="stats-dl" class="cs-dl mb-4"></dl>
+          <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Top values</h3>
+          <div id="stats-top" class="cs-top"></div>
+        </aside>
+      </div>
+
+      <!-- Export -->
+      <section class="mt-8" aria-labelledby="export-heading">
+        <h2 id="export-heading" class="text-lg font-semibold text-white mb-3">Export</h2>
+        <div class="toolbar mb-3">
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="Export format">
+            <button type="button" class="pill pill-sm" data-fmt="csv">CSV</button>
+            <button type="button" class="pill pill-sm" data-fmt="tsv">TSV</button>
+            <button type="button" class="pill pill-sm" data-fmt="json">JSON</button>
+            <button type="button" class="pill pill-sm" data-fmt="md">Markdown</button>
+            <button type="button" class="pill pill-sm" data-fmt="sql">SQL INSERT</button>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-gray-400" data-opt="csv">
+            Delimiter
+            <select id="exp-delim" class="select text-xs">
+              <option value=",">, (comma)</option>
+              <option value=";">; (semicolon)</option>
+              <option value="|">| (pipe)</option>
+              <option value="tab">Tab</option>
+            </select>
+          </label>
+          <label class="switch" data-opt="csv"><input id="exp-quote-all" type="checkbox"><span>Quote all cells</span></label>
+          <label class="switch" data-opt="csv tsv"><input id="exp-header" type="checkbox" checked><span>Header row</span></label>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="JSON shape" data-opt="json">
+            <button type="button" class="pill pill-sm" data-shape="objects">Array of objects</button>
+            <button type="button" class="pill pill-sm" data-shape="arrays">Array of arrays</button>
+          </div>
+          <label class="switch" data-opt="json sql"><input id="exp-typed" type="checkbox" checked><span>Typed values</span></label>
+          <label class="flex items-center gap-2 text-xs text-gray-400" data-opt="sql">
+            Table
+            <input id="exp-table" class="input input-mono w-40" value="data" spellcheck="false" aria-label="SQL table name">
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <p id="exp-count" class="stats text-gray-400"></p>
+          <div class="flex gap-1.5">
+            <button id="btn-copy" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+            <button id="btn-download" type="button" class="btn btn-primary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+          </div>
+        </div>
+        <textarea id="exp-out" class="cs-out" readonly spellcheck="false" aria-label="Export preview"></textarea>
+        <p id="exp-note" class="text-xs text-gray-500 mt-1.5 hidden"></p>
+      </section>
+    </div>
+
+    <p id="empty-state" class="text-sm text-gray-500 border border-dashed border-gray-800 rounded-xl p-8 text-center">Drop a file, paste some CSV, or load the sample to get started.</p>
+
+  </main>
+
+  <include src="_partials/footer-script.html"></include>
+
+  <!-- BEGIN:faq generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <section class="max-w-[1400px] mx-auto w-full px-6 py-8 border-t border-gray-800">
+    <h2 class="text-xl font-bold text-white mb-6">FAQ</h2>
+    <div class="space-y-2">
+      <details class="disclosure">
+        <summary>How large a file can CSV Studio handle?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Only the rows on screen are rendered, so 100,000 rows × 20 columns (about 11 MB) loads in well under a second and scrolls smoothly. The practical limit is your browser's memory.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Does it detect the delimiter automatically?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Yes. It samples the first lines and picks whichever of comma, semicolon, tab or pipe splits them most consistently. You can override it with the delimiter pills at any time, and the change can be undone.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>What happens to rows with missing or extra fields?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">They are kept. Missing cells show as empty, extra fields get their own columns, and a warning lists how many rows are ragged along with their source line numbers.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Does the export include my sort and filter?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Yes. Every export uses the current column order, sort and filters, and the export bar says how many of the total rows will be written. Clear the filter to export everything.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Is my data uploaded anywhere?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">No. Parsing, editing and exporting all happen locally in your browser. Nothing is sent to a server.</div></div>
+      </details>
+    </div>
+  </section>
+  <!-- END:faq -->
+
+  <!-- BEGIN:more-tools generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <section class="max-w-[1400px] mx-auto w-full px-6 py-8 border-t border-gray-800">
+    <h2 class="text-xl font-bold text-white mb-6">More tools</h2>
+    <div class="space-y-4">
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">JSON</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/json-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-braces"/></svg> JSON Formatter</a>
+          <a href="/json-to-ts" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-type"/></svg> JSON to TypeScript</a>
+          <a href="/json-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-git-compare"/></svg> JSON Diff</a>
+          <a href="/json-sort" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-arrow-down-a-z"/></svg> JSON Sort</a>
+          <a href="/csv-to-json" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-sheet"/></svg> JSON ↔ CSV</a>
+          <a href="/json-to-yaml" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-code"/></svg> JSON ↔ YAML</a>
+          <a href="/json-to-schema" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shield-check"/></svg> JSON to Validator Schema</a>
+          <a href="/yaml-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-check"/></svg> YAML Formatter &amp; Validator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Code</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/regex-tester" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-regex"/></svg> Regex Tester</a>
+          <a href="/svg-to-jsx" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-atom"/></svg> SVG to JSX</a>
+          <a href="/svg-rasterizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-image-down"/></svg> SVG to Raster</a>
+          <a href="/cron-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-clock"/></svg> Cron Decoder</a>
+          <a href="/snippet-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-code-xml"/></svg> Code Snippet to Image</a>
+          <a href="/text-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-diff"/></svg> Text Diff</a>
+          <a href="/markdown-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-pen-line"/></svg> Markdown Preview</a>
+          <a href="/semver-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-tag"/></svg> SemVer Checker</a>
+          <a href="/jwt-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-key-round"/></svg> JWT Decoder</a>
+          <a href="/base64" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-binary"/></svg> Base64 Encoder / Decoder</a>
+          <a href="/url-tools" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-link"/></svg> URL Encoder / Query String Builder</a>
+          <a href="/sql-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-database"/></svg> SQL Formatter</a>
+          <a href="/css-specificity" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crosshair"/></svg> CSS Specificity Calculator</a>
+          <a href="/svg-optimizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-feather"/></svg> SVG Optimizer</a>
+          <a href="/html-entities" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ampersand"/></svg> HTML Entities Encoder / Decoder</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Text</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/word-counter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-whole-word"/></svg> Word Counter &amp; Text Analyzer</a>
+          <a href="/case-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-case-sensitive"/></svg> Case Converter</a>
+          <a href="/text-lines" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-list-filter"/></svg> Text Line Tools</a>
+          <a href="/html-to-md" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-down"/></svg> HTML to Markdown</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Design</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/gradients" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-palette"/></svg> Gradients</a>
+          <a href="/blob" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shapes"/></svg> Blob Generator</a>
+          <a href="/waves" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-waves"/></svg> Wave Generator</a>
+          <a href="/box-shadow" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-square-stack"/></svg> CSS Box Shadow Generator</a>
+          <a href="/unit-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ruler"/></svg> CSS Unit Converter</a>
+          <a href="/aspect-ratio" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ratio"/></svg> Aspect Ratio Calculator</a>
+          <a href="/color-picker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pipette"/></svg> Color Picker</a>
+          <a href="/contrast-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-contrast"/></svg> Color Contrast Checker</a>
+          <a href="/palette-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-swatch-book"/></svg> Color Palette Generator</a>
+          <a href="/type-scale" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-a-large-small"/></svg> Type Scale Calculator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Image</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/image-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shrink"/></svg> Image Compressor</a>
+          <a href="/image-resizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-scaling"/></svg> Image Resizer</a>
+          <a href="/image-cropper" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crop"/></svg> Image Cropper</a>
+          <a href="/image-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-repeat"/></svg> Image Format Converter</a>
+          <a href="/image-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-stamp"/></svg> Image Watermark</a>
+          <a href="/color-blindness" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-eye"/></svg> Color Blindness Simulator</a>
+          <a href="/exif-viewer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-scan-eye"/></svg> EXIF Viewer &amp; Remover</a>
+          <a href="/image-rotate" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-rotate-cw-square"/></svg> Image Rotate &amp; Flip</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">PDF</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/pdf-merger" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-combine"/></svg> PDF Merger</a>
+          <a href="/image-to-pdf" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-image"/></svg> Image to PDF</a>
+          <a href="/pdf-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-archive"/></svg> PDF Compressor</a>
+          <a href="/pdf-splitter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-split"/></svg> PDF Splitter</a>
+          <a href="/pdf-page-manager" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layers"/></svg> PDF Page Manager</a>
+          <a href="/pdf-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-droplet"/></svg> PDF Watermark</a>
+          <a href="/pdf-signature" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-signature"/></svg> PDF Signature</a>
+          <a href="/pdf-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-images"/></svg> PDF to Image</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Web / SEO</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/meta-tag-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-app-window"/></svg> Meta Tag Preview</a>
+          <a href="/user-agent-parser" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-monitor-smartphone"/></svg> User Agent Parser</a>
+          <a href="/og-image-builder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layout-template"/></svg> OG Image Builder</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Generators</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/qr-code-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-qr-code"/></svg> QR Code Generator</a>
+          <a href="/lorem-ipsum" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pilcrow"/></svg> Lorem Ipsum Generator</a>
+          <a href="/avatar-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-circle-user-round"/></svg> Avatar Generator</a>
+          <a href="/favicon-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-star"/></svg> Favicon Generator</a>
+          <a href="/uuid-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-fingerprint"/></svg> UUID Generator</a>
+          <a href="/wheel-of-names" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ferris-wheel"/></svg> Wheel of Names</a>
+          <a href="/barcode-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-barcode"/></svg> Barcode Generator</a>
+          <a href="/invoice-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-receipt-text"/></svg> Invoice Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Security</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/hash" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-hash"/></svg> Hash Generator</a>
+          <a href="/password-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-rectangle-ellipsis"/></svg> Password Generator</a>
+          <a href="/secret-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-key-square"/></svg> Secret &amp; API Key Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Audio</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/mp3-tag-editor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-music"/></svg> MP3 Tag Editor</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Time</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/pomodoro-timer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-timer"/></svg> Pomodoro Timer</a>
+          <a href="/timestamp" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-calendar-clock"/></svg> Unix Timestamp Converter</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- END:more-tools -->
+
+  <footer class="max-w-[1400px] mx-auto w-full py-8 px-6 border-t border-gray-800 text-center text-sm text-gray-600">
+    <div>&copy; <span id="year"></span> <a href="https://mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Irfan Maulana</a> &amp; Claude</div>
+    <div><span id="deploy-time"></span></div>
+    <div><span id="commit-sha"></span><a href="https://github.com/mazipan/html-tools" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Source</a></div>
+    <div><a href="design-system.html" rel="nofollow" class="text-blue-400 transition-colors">Design system</a></div>
+      <div><a href="https://baca-quran.id" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Baca Quran</a> · <a href="https://games.mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Games</a></div>
+  </footer>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const ROW_H = 30;          // fixed row height — keep in sync with .cs-tr
+    const OVERSCAN = 8;        // extra rows rendered above/below the viewport
+    const PREVIEW_ROWS = 50;   // rows shown in the export preview
+    const UNDO_LIMIT = 100;
+    const MAX_CELL_CHARS = 300; // display truncation only; data is untouched
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      drop: $('drop'), file: $('file-input'), paste: $('paste'),
+      sample: $('btn-sample'), clear: $('btn-clear'), sourceLabel: $('source-label'),
+      error: $('error-bar'), warn: $('warn-bar'), workspace: $('workspace'), empty: $('empty-state'),
+      detected: $('delim-detected'), hasHeader: $('has-header'),
+      q: $('q'), colFilters: $('col-filters'),
+      addRow: $('btn-add-row'), delRow: $('btn-del-row'), dedupe: $('btn-dedupe'), trim: $('btn-trim'),
+      undo: $('btn-undo'), redo: $('btn-redo'),
+      grid: $('grid'), head: $('grid-head'), body: $('grid-body'), status: $('status'),
+      colSelect: $('col-select'), colName: $('col-name'),
+      colLeft: $('btn-col-left'), colRight: $('btn-col-right'), colDel: $('btn-col-del'),
+      statsScope: $('stats-scope'), statsDl: $('stats-dl'), statsTop: $('stats-top'),
+      expDelim: $('exp-delim'), expQuoteAll: $('exp-quote-all'), expHeader: $('exp-header'),
+      expTyped: $('exp-typed'), expTable: $('exp-table'), expCount: $('exp-count'),
+      expOut: $('exp-out'), expNote: $('exp-note'), copy: $('btn-copy'), download: $('btn-download'),
+    };
+
+    const DELIM_NAMES = { ',': 'comma', ';': 'semicolon', '\t': 'tab', '|': 'pipe' };
+    const TYPE_BADGE = { number: 'badge-working', date: 'badge-done', boolean: 'badge-warn', text: 'badge-queued', empty: 'badge-queued' };
+    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+    // ── State ──────────────────────────────────────────────────────
+    // Data model: `cols` is the ordered list of visible columns ({ id, name, w });
+    // each row is an array indexed by column *id*, so reordering or deleting a
+    // column never touches row data. `rows` and `cols` are treated as immutable
+    // arrays (structural ops build new ones) so undo snapshots can share them;
+    // only single-cell edits mutate a row in place, and those are undone by
+    // their own inverse op.
+    let source = null;              // { text, name, size, parseMs }
+    let cols = [];
+    let rows = [];
+    let hasHeader = true;
+    let delimMode = 'auto';
+    let delim = ',';
+    let ragged = { count: 0, lines: [], expected: 0 };
+    let unterminated = false;
+    let gen = 0;                    // bumps on every (re)parse
+
+    let view = [];                  // filtered + sorted row references
+    let sort = { colId: null, dir: 0 };
+    let globalQ = '';
+    const colFilterVals = new Map();
+    let showColFilters = false;
+    let sel = null;                 // { row: rowRef|null, colId }
+    let types = new Map();
+    let dupCount = 0;
+    let trimCount = 0;
+    let undoStack = [];
+    let redoStack = [];
+    let editing = null;
+
+    const exp = { fmt: 'csv', shape: 'objects' };
+
+    // ── Helpers ────────────────────────────────────────────────────
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const cellOf = (r, id) => r[id] ?? '';
+    const fmtInt = (n) => n.toLocaleString('en-US');
+    const fmtNum = (n) => Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { maximumFractionDigits: 4 });
+    function fmtBytes(n) {
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      return `${(n / 1024 / 1024).toFixed(2)} MB`;
+    }
+    const colIndex = (id) => cols.findIndex((c) => c.id === id);
+    const colById = (id) => cols.find((c) => c.id === id);
+
+    // ── CSV parsing (RFC 4180, lenient) ────────────────────────────
+    // Slice-based scanner: unquoted fields are cut with a charCode loop,
+    // quoted fields jump between quotes with indexOf. Handles BOM, CRLF / LF /
+    // CR, "" escapes and line breaks inside quotes. Blank lines are skipped.
+    // Returns the 1-based source line each record starts on (for warnings).
+    function parseCSV(text, d) {
+      const dc = d.charCodeAt(0);
+      const n = text.length;
+      const out = [];
+      const lines = [];
+      let open = false;
+      let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+      let line = 1;
+      let rowLine = 1;
+      let row = [];
+      const pushRow = () => {
+        if (!(row.length === 1 && row[0] === '')) { out.push(row); lines.push(rowLine); }
+      };
+      if (i >= n) return { rows: out, lines, open };
+      for (;;) {
+        let val;
+        if (text.charCodeAt(i) === 34) {
+          let start = i + 1;
+          let j = start;
+          val = '';
+          for (;;) {
+            const q = text.indexOf('"', j);
+            if (q === -1) { val += text.slice(start); i = n; open = true; break; }
+            if (text.charCodeAt(q + 1) === 34) { val += text.slice(start, q + 1); j = start = q + 2; continue; }
+            val += text.slice(start, q); i = q + 1; break;
+          }
+          for (let p = val.indexOf('\n'); p !== -1; p = val.indexOf('\n', p + 1)) line++;
+          // Stray characters after a closing quote are kept (lenient, like spreadsheets).
+          let k = i;
+          while (k < n) { const c = text.charCodeAt(k); if (c === dc || c === 10 || c === 13) break; k++; }
+          if (k > i) { val += text.slice(i, k); i = k; }
+        } else {
+          let k = i;
+          while (k < n) { const c = text.charCodeAt(k); if (c === dc || c === 10 || c === 13) break; k++; }
+          val = text.slice(i, k);
+          i = k;
+        }
+        row.push(val);
+        if (i >= n) { pushRow(); break; }
+        const c = text.charCodeAt(i);
+        if (c === dc) {
+          i++;
+          if (i >= n) { row.push(''); pushRow(); break; }
+          continue;
+        }
+        pushRow();
+        i += c === 13 && text.charCodeAt(i + 1) === 10 ? 2 : 1;
+        line++;
+        rowLine = line;
+        row = [];
+        if (i >= n) break;
+      }
+      return { rows: out, lines, open };
+    }
+
+    function countUnquoted(line, d) {
+      let n = 0;
+      let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') inQ = !inQ;
+        else if (!inQ && c === d) n++;
+      }
+      return n;
+    }
+
+    // Pick the candidate that splits the first ~20 lines most consistently.
+    function detectDelimiter(text, name) {
+      const sample = text.slice(0, 65536).split(/\r\n|\n|\r/).slice(0, 20).filter((l) => l.trim());
+      if (!sample.length) return ',';
+      let best = ',';
+      let bestScore = 0;
+      for (const d of [',', '\t', ';', '|']) {
+        const counts = sample.map((l) => countUnquoted(l, d));
+        if (counts[0] === 0) continue;
+        const consistency = counts.filter((c) => c === counts[0]).length / counts.length;
+        let score = consistency * 1000 + Math.min(counts[0], 200);
+        if (d === '\t' && /\.tsv$/i.test(name || '')) score += 5000;
+        if (score > bestScore) { bestScore = score; best = d; }
+      }
+      return best;
+    }
+
+    // Parse `source.text` with the current delimiter mode + header flag into
+    // fresh cols/rows.
+    function parseSource() {
+      const t0 = performance.now();
+      delim = delimMode === 'auto' ? detectDelimiter(source.text, source.name) : delimMode;
+      const parsed = parseCSV(source.text, delim);
+      let data = parsed.rows;
+      let lines = parsed.lines;
+      let header = null;
+      if (hasHeader && data.length) {
+        header = data[0];
+        data = data.slice(1);
+        lines = lines.slice(1);
+      }
+      let maxLen = header ? header.length : 0;
+      const freq = new Map();
+      for (const r of data) {
+        if (r.length > maxLen) maxLen = r.length;
+        freq.set(r.length, (freq.get(r.length) || 0) + 1);
+      }
+      let expected = header ? header.length : 0;
+      if (!header) {
+        let bestN = 0;
+        for (const [len, nn] of freq) if (nn > bestN) { bestN = nn; expected = len; }
+      }
+      const rl = [];
+      let count = 0;
+      for (let i = 0; i < data.length; i++) {
+        if (data[i].length !== expected) { count++; if (rl.length < 8) rl.push(lines[i]); }
+      }
+      gen++;
+      const newCols = [];
+      for (let i = 0; i < maxLen; i++) {
+        const name = header && header[i] !== undefined && header[i].trim() !== '' ? header[i].trim() : `Column ${i + 1}`;
+        newCols.push({ id: i, name, w: measureCol(name, data, i) });
+      }
+      cols = newCols;
+      rows = data;
+      ragged = { count, lines: rl, expected };
+      unterminated = parsed.open;
+      source.parseMs = performance.now() - t0;
+    }
+
+    function measureCol(name, data, id) {
+      let max = name.length + 2;
+      const lim = Math.min(data.length, 300);
+      for (let i = 0; i < lim; i++) {
+        const l = (data[i][id] || '').length;
+        if (l > max) max = l;
+        if (max >= 40) break;
+      }
+      return Math.round(Math.min(320, Math.max(96, Math.min(max, 40) * 7.6 + 24)));
+    }
+
+    // ── Analysis: column types, duplicate rows, untrimmed cells ────
+    const NUM_RE = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
+    const BOOL_RE = /^(?:true|false|yes|no)$/i;
+    const DATE_RE = /^(?:\d{4}-\d{1,2}-\d{1,2}(?:[T ]\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?|\d{4}\/\d{1,2}\/\d{1,2}|\d{1,2}[/.]\d{1,2}[/.]\d{2,4})$/;
+
+    function analyze() {
+      const C = cols.length;
+      const ids = cols.map((c) => c.id);
+      const cand = new Uint8Array(C).fill(7); // bit 1 number, 2 date, 4 boolean
+      const nonEmpty = new Uint32Array(C);
+      const seen = new Set();
+      let dups = 0;
+      let trims = 0;
+      for (const r of rows) {
+        let key = '';
+        for (let ci = 0; ci < C; ci++) {
+          const v = r[ids[ci]] ?? '';
+          key += ci ? '\u0001' + v : v;
+          if (v === '') continue;
+          const t = v.trim();
+          if (t.length !== v.length) trims++;
+          if (t === '') continue;
+          nonEmpty[ci]++;
+          let m = cand[ci];
+          if (m) {
+            if (m & 1 && !NUM_RE.test(t)) m &= ~1;
+            if (m & 2 && !DATE_RE.test(t)) m &= ~2;
+            if (m & 4 && !BOOL_RE.test(t)) m &= ~4;
+            cand[ci] = m;
+          }
+        }
+        if (seen.has(key)) dups++;
+        else seen.add(key);
+      }
+      types = new Map();
+      cols.forEach((c, ci) => {
+        const m = cand[ci];
+        types.set(c.id, !nonEmpty[ci] ? 'empty' : m & 1 ? 'number' : m & 2 ? 'date' : m & 4 ? 'boolean' : 'text');
+      });
+      dupCount = dups;
+      trimCount = trims;
+    }
+
+    function parseDateMs(s) {
+      const m = /^(\d{1,2})[/.](\d{1,2})[/.](\d{2,4})$/.exec(s);
+      if (m) { // treat d.m.y / m/d/y the way Date would for "/" and as d.m.y for "."
+        const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+        return s.includes('.') ? Date.UTC(y, m[2] - 1, +m[1]) : Date.UTC(y, m[1] - 1, +m[2]);
+      }
+      return Date.parse(s);
+    }
+
+    function sortKey(type, id) {
+      if (type === 'number') return (r) => { const t = cellOf(r, id).trim(); return t === '' ? null : parseFloat(t); };
+      if (type === 'date') return (r) => { const t = cellOf(r, id).trim(); if (!t) return null; const ms = parseDateMs(t); return Number.isNaN(ms) ? null : ms; };
+      if (type === 'boolean') return (r) => { const t = cellOf(r, id).trim(); return t === '' ? null : /^(?:true|yes)$/i.test(t) ? 1 : 0; };
+      return (r) => { const v = cellOf(r, id); return v.trim() === '' ? null : v; };
+    }
+
+    // ── View pipeline: filter → sort ───────────────────────────────
+    function recompute() {
+      const q = globalQ.toLowerCase();
+      const ids = cols.map((c) => c.id);
+      const cf = [];
+      if (showColFilters) {
+        for (const [id, v] of colFilterVals) if (v && ids.includes(id)) cf.push([id, v.toLowerCase()]);
+      }
+      if (!q && !cf.length) view = rows.slice();
+      else {
+        view = rows.filter((r) => {
+          for (const [id, v] of cf) if (!cellOf(r, id).toLowerCase().includes(v)) return false;
+          if (!q) return true;
+          for (const id of ids) if (cellOf(r, id).toLowerCase().includes(q)) return true;
+          return false;
+        });
+      }
+      if (sort.colId !== null && sort.dir && colById(sort.colId)) {
+        const type = types.get(sort.colId) || 'text';
+        const key = sortKey(type, sort.colId);
+        const dir = sort.dir;
+        const dec = view.map((r) => ({ k: key(r), r }));
+        const cmp = typeof dec.find((x) => x.k !== null)?.k === 'string'
+          ? (a, b) => collator.compare(a, b)
+          : (a, b) => a - b;
+        dec.sort((a, b) => {
+          if (a.k === null) return b.k === null ? 0 : 1;   // empties always last
+          if (b.k === null) return -1;
+          return cmp(a.k, b.k) * dir;
+        });
+        view = dec.map((x) => x.r);
+      }
+    }
+
+    // ── Rendering ──────────────────────────────────────────────────
+    let rowNumW = 48;
+    let colLefts = [];
+    let totalW = 0;
+    let painted = '';
+
+    function layout() {
+      rowNumW = Math.max(40, String(rows.length + 1).length * 8 + 22);
+      colLefts = [];
+      let x = rowNumW;
+      for (const c of cols) { colLefts.push(x); x += c.w; }
+      totalW = x;
+      els.grid.style.setProperty('--cs-cols', `${rowNumW}px ${cols.map((c) => `${c.w}px`).join(' ')}`);
+      els.head.style.width = `${totalW}px`;
+      els.body.style.width = `${totalW}px`;
+    }
+
+    function renderHead() {
+      layout();
+      const html = ['<div class="cs-corner" aria-hidden="true">#</div>'];
+      for (const c of cols) {
+        const t = types.get(c.id) || 'text';
+        const isSel = sel && sel.colId === c.id;
+        const sorted = sort.colId === c.id && sort.dir;
+        const arrow = sorted ? `<svg class="icon" aria-hidden="true"><use href="#icon-arrow-${sort.dir > 0 ? 'up' : 'down'}"/></svg>` : '';
+        const filter = showColFilters
+          ? `<input class="input cs-filter" data-filter="${c.id}" placeholder="Filter…" value="${esc(colFilterVals.get(c.id) || '')}" aria-label="Filter ${esc(c.name)}" spellcheck="false">`
+          : '';
+        html.push(
+          `<div class="cs-th${isSel ? ' sel' : ''}" data-col="${c.id}">` +
+            `<button type="button" class="cs-name" draggable="true" data-sort="${c.id}" title="${esc(c.name)}${sorted ? (sort.dir > 0 ? ' (sorted ascending)' : ' (sorted descending)') : ''} — click to sort, drag to reorder"><span class="t">${esc(c.name)}</span>${arrow}</button>` +
+            `<div class="cs-meta"><span class="badge ${TYPE_BADGE[t]}">${t}</span></div>` +
+            filter +
+          '</div>',
+        );
+      }
+      els.head.innerHTML = html.join('');
+    }
+
+    function renderBody() {
+      els.body.style.height = `${Math.max(view.length * ROW_H, view.length ? 0 : 80)}px`;
+      painted = '';
+      paintRows();
+    }
+
+    function paintRows() {
+      if (!view.length) {
+        els.body.innerHTML = `<div class="cs-empty-view" style="width:${Math.min(totalW, els.grid.clientWidth || totalW)}px">${rows.length ? 'No rows match the current filter.' : 'No data rows.'}</div>`;
+        if (editing) els.body.appendChild(editing.ta);
+        return;
+      }
+      const st = els.grid.scrollTop;
+      const h = els.grid.clientHeight || 600;
+      const first = Math.max(0, Math.floor(st / ROW_H) - OVERSCAN);
+      const last = Math.min(view.length, Math.ceil((st + h) / ROW_H) + OVERSCAN);
+      const selRow = sel ? sel.row : null;
+      const selCol = sel ? sel.colId : null;
+      const key = `${first}:${last}`;
+      if (key === painted) return;
+      painted = key;
+      const rightAlign = cols.map((c) => types.get(c.id) === 'number');
+      const parts = [];
+      for (let vi = first; vi < last; vi++) {
+        const r = view[vi];
+        const isSelRow = r === selRow;
+        parts.push(`<div class="cs-tr${isSelRow ? ' sel' : ''}" data-vi="${vi}" style="top:${vi * ROW_H}px"><div class="cs-rn">${vi + 1}</div>`);
+        for (let ci = 0; ci < cols.length; ci++) {
+          const id = cols[ci].id;
+          let v = r[id] ?? '';
+          if (v.length > MAX_CELL_CHARS) v = `${v.slice(0, MAX_CELL_CHARS)}…`;
+          const cls = (rightAlign[ci] ? 'cs-td r' : 'cs-td') + (isSelRow && id === selCol ? ' sel' : '');
+          parts.push(`<div class="${cls}" data-c="${ci}">${esc(v)}</div>`);
+        }
+        parts.push('</div>');
+      }
+      els.body.innerHTML = parts.join('');
+      if (editing) els.body.appendChild(editing.ta);
+    }
+
+    const repaint = () => { painted = ''; paintRows(); };
+
+    let scrollRaf = 0;
+    els.grid.addEventListener('scroll', () => {
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; paintRows(); });
+    });
+    new ResizeObserver(() => repaint()).observe(els.grid);
+
+    // ── Status, toolbar, parse bar ─────────────────────────────────
+    function updateStatus() {
+      const parts = [`${fmtInt(rows.length)} rows × ${fmtInt(cols.length)} columns`];
+      if (view.length !== rows.length) parts.unshift(`Showing ${fmtInt(view.length)} of ${fmtInt(rows.length)}`);
+      if (source) {
+        parts.push(fmtBytes(source.size));
+        parts.push(`parsed in ${Math.max(1, Math.round(source.parseMs))} ms`);
+      }
+      parts.push(`${DELIM_NAMES[delim]}-delimited`);
+      els.status.textContent = parts.join(' · ');
+    }
+
+    function updateParseBar() {
+      document.querySelectorAll('[data-delim]').forEach((b) => b.classList.toggle('on', b.dataset.delim === delimMode));
+      els.detected.textContent = delimMode === 'auto' ? `detected: ${DELIM_NAMES[delim]}` : '';
+      els.hasHeader.checked = hasHeader;
+      const msgs = [];
+      if (ragged.count) {
+        const more = ragged.count > ragged.lines.length ? ', …' : '';
+        msgs.push(`${fmtInt(ragged.count)} row${ragged.count === 1 ? '' : 's'} ${ragged.count === 1 ? 'has' : 'have'} a different number of fields than ${hasHeader ? 'the header' : 'most rows'} (${ragged.expected}) — line${ragged.lines.length === 1 ? '' : 's'} ${ragged.lines.join(', ')}${more}. Missing cells are shown empty.`);
+      }
+      if (unterminated) msgs.push('A quoted field is never closed — everything after its opening quote was read as one cell.');
+      els.warn.textContent = msgs.join(' ');
+      els.warn.classList.toggle('hidden', !msgs.length);
+    }
+
+    function updateActions() {
+      els.delRow.classList.toggle('hidden', !(sel && sel.row));
+      els.dedupe.classList.toggle('hidden', !dupCount);
+      els.dedupe.lastElementChild.textContent = `Remove ${fmtInt(dupCount)} duplicate${dupCount === 1 ? '' : 's'}`;
+      els.trim.classList.toggle('hidden', !trimCount);
+      els.trim.lastElementChild.textContent = `Trim ${fmtInt(trimCount)} cell${trimCount === 1 ? '' : 's'}`;
+      els.undo.classList.toggle('hidden', !undoStack.length);
+      els.redo.classList.toggle('hidden', !redoStack.length);
+      els.addRow.classList.toggle('hidden', !cols.length);
+    }
+
+    // ── Column panel + stats ───────────────────────────────────────
+    const panelColId = () => (sel && colById(sel.colId) ? sel.colId : cols[0]?.id ?? null);
+
+    function renderColPanel() {
+      const id = panelColId();
+      els.colSelect.innerHTML = cols.map((c, i) => `<option value="${c.id}">${i + 1}. ${esc(c.name)}</option>`).join('');
+      if (id === null) return;
+      els.colSelect.value = String(id);
+      if (document.activeElement !== els.colName) els.colName.value = colById(id).name;
+      const i = colIndex(id);
+      els.colLeft.classList.toggle('hidden', i <= 0);
+      els.colRight.classList.toggle('hidden', i >= cols.length - 1);
+      els.colDel.classList.toggle('hidden', cols.length <= 1);
+      scheduleStats();
+    }
+
+    let statsTimer = 0;
+    function scheduleStats() { clearTimeout(statsTimer); statsTimer = setTimeout(renderStats, 60); }
+
+    function renderStats() {
+      const id = panelColId();
+      if (id === null) { els.statsDl.innerHTML = ''; els.statsTop.innerHTML = ''; return; }
+      const type = types.get(id) || 'text';
+      const counts = new Map();
+      let empty = 0;
+      const nums = [];
+      let minD = Infinity;
+      let maxD = -Infinity;
+      let minLen = Infinity;
+      let maxLen = 0;
+      for (const r of view) {
+        const v = cellOf(r, id);
+        const t = v.trim();
+        if (t === '') { empty++; continue; }
+        counts.set(v, (counts.get(v) || 0) + 1);
+        if (type === 'number') nums.push(parseFloat(t));
+        else if (type === 'date') { const ms = parseDateMs(t); if (ms < minD) minD = ms; if (ms > maxD) maxD = ms; }
+        else if (type === 'text') { if (v.length < minLen) minLen = v.length; if (v.length > maxLen) maxLen = v.length; }
+      }
+      const total = view.length;
+      const filled = total - empty;
+      const rowsHtml = [
+        ['Type', `<span class="badge ${TYPE_BADGE[type]}">${type}</span>`],
+        ['Values', fmtInt(filled)],
+        ['Empty', fmtInt(empty)],
+        ['Unique', fmtInt(counts.size)],
+      ];
+      if (type === 'number' && nums.length) {
+        const sorted = Float64Array.from(nums).sort();
+        let sum = 0;
+        for (const x of nums) sum += x;
+        const mid = sorted.length >> 1;
+        const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+        rowsHtml.push(['Min', fmtNum(sorted[0])], ['Max', fmtNum(sorted[sorted.length - 1])],
+          ['Mean', fmtNum(sum / nums.length)], ['Median', fmtNum(median)], ['Sum', fmtNum(sum)]);
+      } else if (type === 'date' && Number.isFinite(minD)) {
+        const iso = (ms) => new Date(ms).toISOString().replace('T00:00:00.000Z', '').replace('.000Z', 'Z');
+        rowsHtml.push(['Earliest', iso(minD)], ['Latest', iso(maxD)]);
+      } else if (filled && type === 'text') {
+        rowsHtml.push(['Shortest', `${fmtInt(minLen)} chars`], ['Longest', `${fmtInt(maxLen)} chars`]);
+      }
+      els.statsDl.innerHTML = rowsHtml.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+      els.statsScope.textContent = view.length === rows.length ? '(all rows)' : `(${fmtInt(view.length)} filtered rows)`;
+
+      const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5);
+      if (empty && (top.length < 5 || empty > top[top.length - 1][1])) {
+        top.push([null, empty]);
+        top.sort((a, b) => b[1] - a[1]);
+        top.length = Math.min(top.length, 5);
+      }
+      els.statsTop.innerHTML = top.length
+        ? top.map(([v, n]) => {
+            const label = v === null ? '<em class="text-gray-500">(empty)</em>' : esc(v.length > 80 ? `${v.slice(0, 80)}…` : v);
+            const pct = total ? (n / total) * 100 : 0;
+            return `<span class="v" title="${v === null ? '(empty)' : esc(v.slice(0, 500))}">${label}</span><span class="n">${fmtInt(n)}</span><span class="bar"><span style="width:${pct.toFixed(1)}%"></span></span>`;
+          }).join('')
+        : '<span class="v text-gray-500">No values</span>';
+    }
+
+    // ── Refresh orchestration ──────────────────────────────────────
+    function refresh() {
+      recompute();
+      renderHead();
+      renderBody();
+      updateStatus();
+      updateActions();
+      renderColPanel();
+      scheduleExport();
+    }
+
+    // Data changed (edit, structural op, undo/redo, load): re-analyse first.
+    function dataChanged() {
+      analyze();
+      if (sel && (!colById(sel.colId) || (sel.row && !rows.includes(sel.row)))) {
+        sel = colById(sel.colId) ? { row: null, colId: sel.colId } : null;
+      }
+      if (sort.colId !== null && !colById(sort.colId)) sort = { colId: null, dir: 0 };
+      updateParseBar();
+      refresh();
+    }
+
+    // Filters changed: don't rebuild the header (keeps focus in filter inputs).
+    let filterTimer = 0;
+    function filterChanged() {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(() => {
+        commitEdit();
+        recompute();
+        els.grid.scrollTop = 0;
+        renderBody();
+        updateStatus();
+        renderColPanel();
+        scheduleExport();
+      }, 120);
+    }
+
+    // ── Undo / redo ────────────────────────────────────────────────
+    const snap = () => ({ cols, rows, hasHeader, delim, delimMode, ragged, unterminated, gen });
+    function restore(s) {
+      const genChanged = s.gen !== gen;
+      ({ cols, rows, hasHeader, delim, delimMode, ragged, unterminated, gen } = s);
+      if (genChanged) { sort = { colId: null, dir: 0 }; colFilterVals.clear(); sel = null; }
+    }
+    function pushOp(op) {
+      undoStack.push(op);
+      if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+      redoStack = [];
+    }
+    function mutate(fn) {
+      commitEdit();
+      const before = snap();
+      if (fn() === false) return;
+      pushOp({ type: 'snap', before, after: snap() });
+      dataChanged();
+    }
+    function undo() {
+      commitEdit();
+      const op = undoStack.pop();
+      if (!op) return;
+      if (op.type === 'edit') op.row[op.colId] = op.before;
+      else restore(op.before);
+      redoStack.push(op);
+      dataChanged();
+    }
+    function redo() {
+      commitEdit();
+      const op = redoStack.pop();
+      if (!op) return;
+      if (op.type === 'edit') op.row[op.colId] = op.after;
+      else restore(op.after);
+      undoStack.push(op);
+      dataChanged();
+    }
+
+    // ── Selection + keyboard navigation ────────────────────────────
+    function select(row, colId, { scroll = true } = {}) {
+      const colChanged = !sel || sel.colId !== colId;
+      sel = { row, colId };
+      repaint();
+      if (colChanged) renderHead();
+      updateActions();
+      renderColPanel();
+      if (scroll && row) ensureVisible(view.indexOf(row), colIndex(colId));
+    }
+
+    function ensureVisible(vi, ci) {
+      if (vi < 0) return;
+      const g = els.grid;
+      const headH = els.head.offsetHeight;
+      const top = vi * ROW_H;
+      const visH = g.clientHeight - headH;
+      if (top < g.scrollTop) g.scrollTop = top;
+      else if (top + ROW_H > g.scrollTop + visH) g.scrollTop = top + ROW_H - visH;
+      if (ci >= 0) {
+        const left = colLefts[ci];
+        const right = left + cols[ci].w;
+        if (left - rowNumW < g.scrollLeft) g.scrollLeft = left - rowNumW;
+        else if (right > g.scrollLeft + g.clientWidth) g.scrollLeft = right - g.clientWidth;
+      }
+      paintRows();
+    }
+
+    els.grid.addEventListener('keydown', (e) => {
+      if (editing || e.target !== els.grid || !cols.length) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!sel || !sel.row) {
+        if (e.key.startsWith('Arrow') && view.length) { e.preventDefault(); select(view[0], sel ? sel.colId : cols[0].id); }
+        return;
+      }
+      let vi = view.indexOf(sel.row);
+      let ci = colIndex(sel.colId);
+      const move = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+      if (move || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        const page = Math.max(1, Math.floor((els.grid.clientHeight - els.head.offsetHeight) / ROW_H) - 1);
+        if (move) { vi += move[0]; ci += move[1]; }
+        else if (e.key === 'PageDown') vi += page;
+        else if (e.key === 'PageUp') vi -= page;
+        else if (e.key === 'Home') ci = 0;
+        else ci = cols.length - 1;
+        vi = Math.max(0, Math.min(view.length - 1, vi));
+        ci = Math.max(0, Math.min(cols.length - 1, ci));
+        select(view[vi], cols[ci].id);
+      } else if (e.key === 'Enter' || e.key === 'F2') {
+        e.preventDefault();
+        startEdit(vi, sel.colId);
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        setCell(sel.row, sel.colId, '');
+      } else if (e.key === 'Escape') {
+        sel = null; repaint(); renderHead(); updateActions();
+      } else if (e.key.length === 1) {
+        e.preventDefault();
+        startEdit(vi, sel.colId, e.key);
+      }
+    });
+
+    els.body.addEventListener('click', (e) => {
+      if (e.target.closest('.cs-editor')) return;
+      const tr = e.target.closest('.cs-tr');
+      if (!tr) return;
+      commitEdit();
+      const row = view[+tr.dataset.vi];
+      const td = e.target.closest('.cs-td');
+      const colId = td ? cols[+td.dataset.c].id : (sel && colById(sel.colId) ? sel.colId : cols[0].id);
+      select(row, colId, { scroll: false });
+      els.grid.focus({ preventScroll: true });
+    });
+    els.body.addEventListener('dblclick', (e) => {
+      const td = e.target.closest('.cs-td');
+      if (!td) return;
+      const vi = +td.parentElement.dataset.vi;
+      startEdit(vi, cols[+td.dataset.c].id);
+    });
+
+    // ── Cell editing ───────────────────────────────────────────────
+    function setCell(row, colId, value) {
+      const before = row[colId] ?? '';
+      if (value === before) return;
+      row[colId] = value;
+      pushOp({ type: 'edit', row, colId, before, after: value });
+      dataChanged();
+    }
+
+    function startEdit(vi, colId, initial) {
+      commitEdit();
+      const ci = colIndex(colId);
+      const row = view[vi];
+      if (!row || ci < 0) return;
+      if (!sel || sel.row !== row || sel.colId !== colId) select(row, colId);
+      ensureVisible(vi, ci);
+      const ta = document.createElement('textarea');
+      ta.className = 'cs-editor';
+      ta.spellcheck = false;
+      ta.setAttribute('aria-label', `Edit ${cols[ci].name}, row ${vi + 1}`);
+      ta.value = initial !== undefined ? initial : cellOf(row, colId);
+      const size = () => {
+        const multi = ta.value.includes('\n');
+        ta.style.height = `${multi ? ROW_H * 4 : ROW_H}px`;
+        ta.style.whiteSpace = multi ? 'pre-wrap' : 'nowrap';
+      };
+      ta.style.top = `${vi * ROW_H}px`;
+      ta.style.left = `${colLefts[ci]}px`;
+      ta.style.width = `${Math.max(cols[ci].w, 200)}px`;
+      size();
+      els.body.appendChild(ta);
+      editing = { ta, row, colId };
+      ta.focus();
+      if (initial === undefined) ta.select();
+      else ta.setSelectionRange(ta.value.length, ta.value.length);
+      ta.addEventListener('input', size);
+      ta.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          commitEdit();
+          const nvi = view.indexOf(row) + 1;
+          if (nvi > 0 && nvi < view.length) select(view[nvi], colId);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          cancelEdit();
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          commitEdit();
+          const nci = colIndex(colId) + (e.shiftKey ? -1 : 1);
+          if (nci >= 0 && nci < cols.length && sel && sel.row) select(sel.row, cols[nci].id);
+        }
+        e.stopPropagation();
+      });
+      ta.addEventListener('blur', () => commitEdit({ refocus: false }));
+    }
+
+    function commitEdit({ refocus = true } = {}) {
+      if (!editing) return;
+      const { ta, row, colId } = editing;
+      editing = null;
+      const value = ta.value;
+      ta.remove();
+      if (refocus) els.grid.focus({ preventScroll: true });
+      if (colById(colId) && rows.includes(row)) setCell(row, colId, value);
+    }
+
+    function cancelEdit() {
+      if (!editing) return;
+      const { ta } = editing;
+      editing = null;
+      ta.remove();
+      els.grid.focus({ preventScroll: true });
+    }
+
+    // ── Header: sort, select, drag-to-reorder, per-column filters ──
+    els.head.addEventListener('click', (e) => {
+      if (e.target.closest('.cs-filter')) return;
+      const th = e.target.closest('.cs-th');
+      if (!th) return;
+      commitEdit();
+      const id = +th.dataset.col;
+      if (e.target.closest('.cs-name')) {
+        if (sort.colId !== id) sort = { colId: id, dir: 1 };
+        else sort = { colId: id, dir: sort.dir === 1 ? -1 : sort.dir === -1 ? 0 : 1 };
+        if (!sort.dir) sort.colId = null;
+        sel = { row: sel ? sel.row : null, colId: id };
+        refresh();
+        if (sel.row) ensureVisible(view.indexOf(sel.row), colIndex(id));
+      } else {
+        select(sel ? sel.row : null, id, { scroll: false });
+      }
+    });
+    els.head.addEventListener('input', (e) => {
+      const f = e.target.closest('.cs-filter');
+      if (!f) return;
+      colFilterVals.set(+f.dataset.filter, f.value);
+      filterChanged();
+    });
+
+    let dragId = null;
+    const clearDropMarks = () => els.head.querySelectorAll('.drop-before, .drop-after, .dragging').forEach((n) => n.classList.remove('drop-before', 'drop-after', 'dragging'));
+    els.head.addEventListener('dragstart', (e) => {
+      const th = e.target.closest('.cs-th');
+      if (!th) return;
+      dragId = +th.dataset.col;
+      th.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', th.textContent.trim());
+    });
+    els.head.addEventListener('dragover', (e) => {
+      const th = e.target.closest('.cs-th');
+      if (dragId === null || !th) return;
+      e.preventDefault();
+      const after = e.clientX > th.getBoundingClientRect().left + th.offsetWidth / 2;
+      els.head.querySelectorAll('.drop-before, .drop-after').forEach((n) => n.classList.remove('drop-before', 'drop-after'));
+      th.classList.add(after ? 'drop-after' : 'drop-before');
+    });
+    els.head.addEventListener('drop', (e) => {
+      const th = e.target.closest('.cs-th');
+      if (dragId === null || !th) return;
+      e.preventDefault();
+      const after = th.classList.contains('drop-after');
+      const from = colIndex(dragId);
+      let to = colIndex(+th.dataset.col) + (after ? 1 : 0);
+      if (from < to) to--;
+      dragId = null;
+      clearDropMarks();
+      moveColumn(from, to);
+    });
+    els.head.addEventListener('dragend', () => { dragId = null; clearDropMarks(); });
+
+    // ── Structural operations (all undoable) ───────────────────────
+    function moveColumn(from, to) {
+      if (from < 0 || to < 0 || to >= cols.length || from === to) return;
+      mutate(() => {
+        const next = cols.slice();
+        const [c] = next.splice(from, 1);
+        next.splice(to, 0, c);
+        cols = next;
+      });
+    }
+
+    els.colSelect.addEventListener('change', () => select(sel ? sel.row : null, +els.colSelect.value, { scroll: true }));
+    els.colName.addEventListener('change', () => {
+      const id = panelColId();
+      const name = els.colName.value.trim();
+      if (id === null || !name || name === colById(id).name) { renderColPanel(); return; }
+      mutate(() => { cols = cols.map((c) => (c.id === id ? { ...c, name } : c)); });
+    });
+    els.colName.addEventListener('keydown', (e) => { if (e.key === 'Enter') els.colName.blur(); if (e.key === 'Escape') { els.colName.value = colById(panelColId())?.name || ''; els.colName.blur(); } });
+    els.colLeft.addEventListener('click', () => { const i = colIndex(panelColId()); moveColumn(i, i - 1); });
+    els.colRight.addEventListener('click', () => { const i = colIndex(panelColId()); moveColumn(i, i + 1); });
+    els.colDel.addEventListener('click', () => {
+      const id = panelColId();
+      const i = colIndex(id);
+      if (id === null || cols.length <= 1) return;
+      mutate(() => {
+        cols = cols.filter((c) => c.id !== id);
+        colFilterVals.delete(id);
+        const next = cols[Math.min(i, cols.length - 1)];
+        sel = { row: sel ? sel.row : null, colId: next.id };
+      });
+    });
+
+    els.addRow.addEventListener('click', () => {
+      const newRow = [];
+      mutate(() => {
+        const at = sel && sel.row ? rows.indexOf(sel.row) + 1 : rows.length;
+        rows = rows.slice(0, at).concat([newRow], rows.slice(at));
+        sel = { row: newRow, colId: sel && colById(sel.colId) ? sel.colId : cols[0].id };
+      });
+      const vi = view.indexOf(newRow);
+      if (vi >= 0) { ensureVisible(vi, colIndex(sel.colId)); els.grid.focus({ preventScroll: true }); }
+      else flashStatus('Row added — it is hidden by the current filter.');
+    });
+
+    els.delRow.addEventListener('click', () => {
+      if (!sel || !sel.row) return;
+      const target = sel.row;
+      const vi = view.indexOf(target);
+      const nextRow = view[vi + 1] || view[vi - 1] || null;
+      mutate(() => {
+        rows = rows.filter((r) => r !== target);
+        sel = { row: nextRow, colId: sel.colId };
+      });
+    });
+
+    els.dedupe.addEventListener('click', () => {
+      const ids = cols.map((c) => c.id);
+      const n = dupCount;
+      mutate(() => {
+        const seen = new Set();
+        rows = rows.filter((r) => {
+          const key = ids.map((id) => r[id] ?? '').join('\u0001');
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      });
+      flashStatus(`Removed ${fmtInt(n)} duplicate row${n === 1 ? '' : 's'}.`);
+    });
+
+    els.trim.addEventListener('click', () => {
+      const n = trimCount;
+      // Rows that change are replaced by trimmed copies so undo snapshots stay intact.
+      mutate(() => {
+        rows = rows.map((r) => {
+          let copy = null;
+          for (let id = 0; id < r.length; id++) {
+            const v = r[id];
+            if (typeof v === 'string' && v.length !== v.trim().length) {
+              if (!copy) copy = r.slice();
+              copy[id] = v.trim();
+            }
+          }
+          if (copy && sel && sel.row === r) sel = { row: copy, colId: sel.colId };
+          return copy || r;
+        });
+      });
+      flashStatus(`Trimmed whitespace in ${fmtInt(n)} cell${n === 1 ? '' : 's'}.`);
+    });
+
+    els.undo.addEventListener('click', undo);
+    els.redo.addEventListener('click', redo);
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || !rows) return;
+      const k = e.key.toLowerCase();
+      if (k !== 'z' && k !== 'y') return;
+      const t = e.target;
+      // Leave native undo alone inside text inputs (paste box, filters, editor).
+      if (t !== els.grid && t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
+      if (els.workspace.classList.contains('hidden')) return;
+      e.preventDefault();
+      if (k === 'y' || e.shiftKey) redo();
+      else undo();
+    });
+
+    let flashTimer = 0;
+    function flashStatus(msg) {
+      clearTimeout(flashTimer);
+      els.status.textContent = msg;
+      flashTimer = setTimeout(updateStatus, 2600);
+    }
+
+    // ── Parse options ──────────────────────────────────────────────
+    document.querySelectorAll('[data-delim]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!source || b.dataset.delim === delimMode) return;
+        mutate(() => { delimMode = b.dataset.delim; parseSource(); sel = null; sort = { colId: null, dir: 0 }; colFilterVals.clear(); });
+        els.grid.scrollTop = 0;
+      });
+    });
+
+    els.hasHeader.addEventListener('change', () => {
+      const want = els.hasHeader.checked;
+      mutate(() => {
+        if (want === hasHeader) return false;
+        if (!want) {
+          const headerRow = [];
+          for (const c of cols) headerRow[c.id] = c.name;
+          rows = [headerRow].concat(rows);
+          cols = cols.map((c, i) => ({ ...c, name: `Column ${i + 1}` }));
+        } else {
+          if (!rows.length) return false;
+          const first = rows[0];
+          cols = cols.map((c, i) => ({ ...c, name: (first[c.id] ?? '').trim() || `Column ${i + 1}` }));
+          rows = rows.slice(1);
+          if (sel && sel.row === first) sel = { row: null, colId: sel.colId };
+        }
+        hasHeader = want;
+      });
+      els.hasHeader.checked = hasHeader;
+    });
+
+    els.q.addEventListener('input', () => { globalQ = els.q.value; filterChanged(); });
+    els.colFilters.addEventListener('change', () => {
+      showColFilters = els.colFilters.checked;
+      renderHead();
+      filterChanged();
+    });
+
+    // ── Loading ────────────────────────────────────────────────────
+    function loadText(text, name, size) {
+      commitEdit();
+      els.error.classList.add('hidden');
+      if (!text.trim()) { clearAll({ keepPaste: true }); return; }
+      source = { text, name, size, parseMs: 0 };
+      sort = { colId: null, dir: 0 };
+      colFilterVals.clear();
+      globalQ = '';
+      els.q.value = '';
+      sel = null;
+      undoStack = [];
+      redoStack = [];
+      parseSource();
+      els.workspace.classList.remove('hidden');
+      els.empty.classList.add('hidden');
+      els.clear.classList.remove('hidden');
+      els.sourceLabel.textContent = name ? `${name} · ${fmtBytes(size)}` : '';
+      if (!exp.tableTouched) els.expTable.value = stemOf(name).replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '') || 'data';
+      els.grid.scrollTop = 0;
+      els.grid.scrollLeft = 0;
+      dataChanged();
+    }
+
+    function stemOf(name) {
+      return (name || 'data').replace(/\.[^.]+$/, '') || 'data';
+    }
+
+    async function loadFile(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        els.paste.value = '';
+        els.paste.placeholder = `Loaded ${file.name} — paste here to replace it`;
+        loadText(text, file.name, file.size);
+      } catch (err) {
+        els.error.textContent = `Could not read ${file.name}: ${err.message || err}`;
+        els.error.classList.remove('hidden');
+      }
+    }
+
+    function clearAll({ keepPaste = false } = {}) {
+      commitEdit();
+      source = null;
+      cols = [];
+      rows = [];
+      view = [];
+      sel = null;
+      undoStack = [];
+      redoStack = [];
+      if (!keepPaste) els.paste.value = '';
+      els.file.value = '';
+      els.paste.placeholder = 'id,name,city\n1,Ada,London\n2,Grace,"New York, NY"';
+      els.sourceLabel.textContent = '';
+      els.workspace.classList.add('hidden');
+      els.empty.classList.remove('hidden');
+      els.clear.classList.toggle('hidden', !els.paste.value);
+      els.warn.classList.add('hidden');
+      els.error.classList.add('hidden');
+    }
+
+    // The file input's `change` handler is the real entry point — the
+    // homepage file-drop hands files over by setting `.files` and firing it.
+    els.file.addEventListener('change', () => loadFile(els.file.files[0]));
+    els.drop.addEventListener('click', (e) => { if (e.target !== els.file) els.file.click(); });
+    els.drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); els.file.click(); }
+    });
+    els.drop.addEventListener('dragover', (e) => { e.preventDefault(); els.drop.classList.add('dragover'); });
+    els.drop.addEventListener('dragleave', () => els.drop.classList.remove('dragover'));
+    els.drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      els.drop.classList.remove('dragover');
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) loadFile(f);
+    });
+
+    let pasteTimer = 0;
+    els.paste.addEventListener('input', () => {
+      clearTimeout(pasteTimer);
+      pasteTimer = setTimeout(() => {
+        const text = els.paste.value;
+        loadText(text, 'pasted', new TextEncoder().encode(text).length);
+      }, 250);
+    });
+
+    const SAMPLE = [
+      'id,name,email,city,signup_date,plan,seats,mrr_usd,active,notes',
+      '1001,Ada Park,ada.park@example.com,"Austin, TX",2025-01-14,Team,12,348.00,true,Upgraded from Starter',
+      '1002,Bruno Silva,bruno@example.com,Lisbon,2025-02-03,Starter,3,29.00,true,',
+      '1003,Chen Wei,chen.wei@example.com,Singapore,2025-02-19,Enterprise,140,4200.00,true,"Annual contract; invoice ""net 30"""',
+      '1004,Dana Kowalski,dana.k@example.com,Warsaw,2025-03-02,Team,8,232.00,false,Churned after trial',
+      '1005,Elif Demir,elif@example.com,Istanbul,2025-03-11,Starter,2,29.00,true,  Prefers email  ',
+      '1006,Farah Haddad,farah@example.com,Dubai,2025-03-27,Team,25,725.00,true,"Two offices:',
+      'Dubai and Riyadh"',
+      '1007,Gabriel Moreau,gabriel@example.com,"Lyon, FR",2025-04-08,Enterprise,90,2700.00,true,',
+      '1008,Hana Sato,hana.sato@example.com,Osaka,2025-04-15,Starter,1,29.00,false,',
+      '1009,Ivan Petrov,ivan@example.com,Sofia,2025-05-01,Team,15,435.00,true,Asked for SSO',
+      '1010,Jaya Nair,jaya@example.com,Kochi,2025-05-20,Team,6,174.00,true,',
+      '1011,Kofi Mensah,kofi@example.com,Accra,2025-06-03,Starter,4,29.00,true,',
+      '1012,Lena Fischer,lena@example.com,Berlin,2025-06-17,Enterprise,210,6300.00,true,Security review done',
+      '1013,Mateo Rossi,mateo@example.com,Milan,2025-07-09,Team,10,290.00,false,',
+      '1014,Nora Lindqvist,nora@example.com,Stockholm,2025-07-22,Starter,2,29.00,true,',
+      '1015,Omar Farouk,omar@example.com,Cairo,2025-08-05,Team,18,522.00,true,',
+      '1016,Priya Shah,priya@example.com,"Mumbai, IN",2025-08-30,Enterprise,75,2250.00,true,',
+      '1017,Quinn Murphy,quinn@example.com,Dublin,2025-09-12,Starter,1,0.00,false,Free trial',
+      '1018,Rania Aziz,rania@example.com,Kuala Lumpur,2025-10-01,Team,9,261.00,true,',
+      '1019,Sven Olsen,sven@example.com,Oslo,2025-10-19,Team,11,319.00,true,',
+      '1019,Sven Olsen,sven@example.com,Oslo,2025-10-19,Team,11,319.00,true,',
+      '1020,Tomás Vega,tomas@example.com,Bogotá,2025-11-04,Starter,3,29.00,true,',
+      '1021,Uma Reddy,uma@example.com,Hyderabad,2025-11-21,Enterprise,120,3600.00,true,',
+      '1022,Victor Hugo Lima,victor@example.com,São Paulo,2025-12-02,Team,14,406.00,false,',
+      '1023,Wen Li,wen.li@example.com,Taipei,2026-01-08,Starter,2,29.00,true,',
+      '1024,Yusuf Kaya,yusuf@example.com,Ankara,2026-01-26,Team,20,580.00,true,',
+    ].join('\n');
+
+    els.sample.addEventListener('click', () => {
+      els.paste.value = SAMPLE;
+      loadText(SAMPLE, 'sample.csv', new TextEncoder().encode(SAMPLE).length);
+    });
+    els.clear.addEventListener('click', () => clearAll());
+
+    // ── Export ─────────────────────────────────────────────────────
+    function uniqueNames() {
+      const seen = new Map();
+      return cols.map((c) => {
+        const n = seen.get(c.name) || 0;
+        seen.set(c.name, n + 1);
+        return n ? `${c.name}_${n + 1}` : c.name;
+      });
+    }
+
+    function typedValue(v, type) {
+      const t = v.trim();
+      if (t === '') return null;
+      if (type === 'number') {
+        const n = Number(t);
+        if (!Number.isFinite(n)) return v;
+        if (/^[-+]?\d+$/.test(t) && !Number.isSafeInteger(n)) return v;
+        return n;
+      }
+      if (type === 'boolean') return /^(?:true|yes)$/i.test(t);
+      return v;
+    }
+
+    function csvCell(v, d, quoteAll) {
+      return quoteAll || v.includes(d) || v.includes('"') || v.includes('\n') || v.includes('\r')
+        ? `"${v.replace(/"/g, '""')}"`
+        : v;
+    }
+
+    function buildExport(limit) {
+      const src = limit ? view.slice(0, limit) : view;
+      const ids = cols.map((c) => c.id);
+      const colTypes = cols.map((c) => types.get(c.id) || 'text');
+      const typed = els.expTyped.checked;
+      switch (exp.fmt) {
+        case 'csv':
+        case 'tsv': {
+          const d = exp.fmt === 'tsv' ? '\t' : els.expDelim.value === 'tab' ? '\t' : els.expDelim.value;
+          const qa = exp.fmt === 'csv' && els.expQuoteAll.checked;
+          const out = [];
+          if (els.expHeader.checked) out.push(cols.map((c) => csvCell(c.name, d, qa)).join(d));
+          for (const r of src) out.push(ids.map((id) => csvCell(r[id] ?? '', d, qa)).join(d));
+          return out.join('\n') + (out.length ? '\n' : '');
+        }
+        case 'json': {
+          if (exp.shape === 'arrays') {
+            const lines = [];
+            if (hasHeader) lines.push(JSON.stringify(cols.map((c) => c.name)));
+            for (const r of src) lines.push(JSON.stringify(ids.map((id, i) => (typed ? typedValue(r[id] ?? '', colTypes[i]) : r[id] ?? ''))));
+            return lines.length ? `[\n  ${lines.join(',\n  ')}\n]\n` : '[]\n';
+          }
+          const names = uniqueNames();
+          const arr = src.map((r) => {
+            const o = {};
+            ids.forEach((id, i) => { o[names[i]] = typed ? typedValue(r[id] ?? '', colTypes[i]) : r[id] ?? ''; });
+            return o;
+          });
+          return `${JSON.stringify(arr, null, 2)}\n`;
+        }
+        case 'md': {
+          const cell = (v) => v.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n|\r/g, '<br>');
+          const out = [`| ${cols.map((c) => cell(c.name)).join(' | ')} |`, `| ${colTypes.map((t) => (t === 'number' ? '---:' : '---')).join(' | ')} |`];
+          for (const r of src) out.push(`| ${ids.map((id) => cell(r[id] ?? '')).join(' | ')} |`);
+          return `${out.join('\n')}\n`;
+        }
+        case 'sql': {
+          const qi = (s) => `"${s.replace(/"/g, '""')}"`;
+          const table = qi(els.expTable.value.trim() || 'data');
+          const head = `INSERT INTO ${table} (${cols.map((c) => qi(c.name)).join(', ')}) VALUES`;
+          const lit = (v, t) => {
+            if (typed) {
+              const s = v.trim();
+              if (s === '') return 'NULL';
+              if (t === 'number' && NUM_RE.test(s)) return s;
+              if (t === 'boolean') return /^(?:true|yes)$/i.test(s) ? 'TRUE' : 'FALSE';
+            }
+            return `'${v.replace(/'/g, "''")}'`;
+          };
+          const out = [];
+          for (let i = 0; i < src.length; i += 500) {
+            const chunk = src.slice(i, i + 500).map((r) => `  (${ids.map((id, j) => lit(r[id] ?? '', colTypes[j])).join(', ')})`);
+            out.push(`${head}\n${chunk.join(',\n')};`);
+          }
+          return out.length ? `${out.join('\n\n')}\n` : '';
+        }
+      }
+      return '';
+    }
+
+    const EXT = { csv: 'csv', tsv: 'tsv', json: 'json', md: 'md', sql: 'sql' };
+    const MIME = { csv: 'text/csv', tsv: 'text/tab-separated-values', json: 'application/json', md: 'text/markdown', sql: 'application/sql' };
+
+    let exportTimer = 0;
+    function scheduleExport() { clearTimeout(exportTimer); exportTimer = setTimeout(renderExport, 80); }
+
+    function renderExport() {
+      document.querySelectorAll('[data-fmt]').forEach((b) => b.classList.toggle('on', b.dataset.fmt === exp.fmt));
+      document.querySelectorAll('[data-shape]').forEach((b) => b.classList.toggle('on', b.dataset.shape === exp.shape));
+      document.querySelectorAll('[data-opt]').forEach((n) => n.classList.toggle('hidden', !n.dataset.opt.split(' ').includes(exp.fmt)));
+      if (!source) return;
+      const sortCol = sort.dir ? colById(sort.colId) : null;
+      els.expCount.textContent = (view.length === rows.length
+        ? `Exporting all ${fmtInt(rows.length)} rows`
+        : `Exporting ${fmtInt(view.length)} of ${fmtInt(rows.length)} rows (filtered)`) +
+        (sortCol ? ` · sorted by ${sortCol.name} ${sort.dir > 0 ? '↑' : '↓'}` : '');
+      els.expOut.value = buildExport(PREVIEW_ROWS);
+      const more = view.length > PREVIEW_ROWS;
+      els.expNote.textContent = more ? `Preview shows the first ${PREVIEW_ROWS} rows — Copy and Download include all ${fmtInt(view.length)}.` : '';
+      els.expNote.classList.toggle('hidden', !more);
+      els.copy.classList.toggle('hidden', !cols.length);
+      els.download.classList.toggle('hidden', !cols.length);
+    }
+
+    document.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => { exp.fmt = b.dataset.fmt; renderExport(); }));
+    document.querySelectorAll('[data-shape]').forEach((b) => b.addEventListener('click', () => { exp.shape = b.dataset.shape; renderExport(); }));
+    [els.expDelim, els.expQuoteAll, els.expHeader, els.expTyped].forEach((n) => n.addEventListener('change', renderExport));
+    els.expTable.addEventListener('input', () => { exp.tableTouched = true; scheduleExport(); });
+
+    els.copy.addEventListener('click', async () => {
+      commitEdit();
+      const btn = els.copy;
+      const orig = btn.innerHTML;
+      try {
+        await navigator.clipboard.writeText(buildExport(0));
+        btn.textContent = '✓ Copied!';
+      } catch {
+        btn.textContent = 'Copy failed';
+      }
+      setTimeout(() => { btn.innerHTML = orig; }, 1500);
+    });
+
+    els.download.addEventListener('click', () => {
+      commitEdit();
+      const blob = new Blob([buildExport(0)], { type: `${MIME[exp.fmt]};charset=utf-8` });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${stemOf(source && source.name !== 'pasted' ? source.name : 'data')}.${EXT[exp.fmt]}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    renderExport();
+  })();
+  </script>
+
+</body>
+</html>
