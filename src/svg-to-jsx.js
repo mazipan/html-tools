@@ -209,6 +209,16 @@ function safeUrl(value) {
   return /^(https?|mailto)$/i.test(scheme[1]);
 }
 
+const ANIM_TAGS = new Set(['set', 'animate', 'animatemotion', 'animatetransform', 'animatecolor']);
+function animatesUrl(el) {
+  const target = (el.getAttribute('attributeName') || '').split(':').pop();
+  if (/^(href|src|action|formaction)$/i.test(target)) return true;
+  // Unknown target: still refuse any unsafe URL hidden in the animated values.
+  const vals = ['to', 'from', 'by'].map((a) => el.getAttribute(a) || '');
+  vals.push(...(el.getAttribute('values') || '').split(';'));
+  return vals.some((v) => /:/.test(v) && !safeUrl(v.trim()) && /^\s*[A-Za-z][\w+.-]*:/.test(v));
+}
+
 // A JSX attribute value: plain "…" when safe, otherwise a JS string expression.
 const needsExpr = (v) => /["&{}<>\\\n\r]/.test(v);
 
@@ -342,11 +352,22 @@ function svgToJsx(svgEl, opts, notes) {
       notes.editor.add(`<${tagName}>`);
       return;
     }
-    if (tagName === 'script') {
+    const local = node.localName.toLowerCase();
+    if (local === 'script') {
       notes.scripts++;
       return;
     }
-    if (tagName === 'metadata') {
+    // <foreignObject> can carry arbitrary HTML; animations can retarget href
+    // to a value that never passes through the URL check above.
+    if (local === 'foreignobject') {
+      notes.dropped.add('<foreignObject>');
+      return;
+    }
+    if (ANIM_TAGS.has(local) && animatesUrl(node)) {
+      notes.dropped.add(`<${tagName}> on ${node.getAttribute('attributeName')}`);
+      return;
+    }
+    if (local === 'metadata') {
       notes.metadata++;
       return;
     }
@@ -665,6 +686,7 @@ function run() {
     handlers: new Set(),
     urls: new Set(),
     styles: new Set(),
+    dropped: new Set(),
     scripts: 0,
     metadata: 0,
   };
@@ -702,6 +724,10 @@ function renderWarnings() {
     );
   if (notes.styles.size)
     out.push(`Dropped style declarations with invalid property names (${list(notes.styles)}).`);
+  if (notes.dropped.size)
+    out.push(
+      `Removed ${list(notes.dropped)} — they can load or swap in content that can't be checked safely.`,
+    );
   if (notes.scripts)
     out.push(`Removed ${plural(notes.scripts, '<script> element')} — scripts don't run from JSX.`);
   if (notes.editor.size)
