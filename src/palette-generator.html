@@ -15,41 +15,49 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .pg-swatches { display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
-    @media (min-width: 640px) { .pg-swatches { grid-template-columns: repeat(5, 1fr); } }
-    .pg-swatch {
-      position: relative; border-radius: 0.75rem; overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.08); min-height: 5rem;
-    }
-    @media (min-width: 640px) { .pg-swatch { min-height: 15rem; } }
-    .pg-swatch-body {
+    .pg-stage { padding: 0.75rem; align-items: stretch; }
+    .pg-swatches { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; width: 100%; }
+    @media (min-width: 640px) { .pg-swatches { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .pg-swatch { position: relative; border-radius: var(--radius-lg); overflow: hidden; min-height: 5rem; }
+    @media (min-width: 640px) { .pg-swatch { min-height: 17rem; } }
+    .swatch.pg-swatch-body {
       position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end;
-      padding: 0.75rem; background: transparent; border: 0; color: inherit; text-align: left; cursor: pointer;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      width: auto; height: auto; padding: 0.75rem; background: transparent; border: 0; border-radius: inherit;
+      color: inherit; text-align: left; cursor: pointer; font-family: var(--font-mono);
     }
+    .swatch.pg-swatch-body:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
     .pg-swatch-hex { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.02em; }
     .pg-swatch-meta { font-size: 0.68rem; opacity: 0.75; line-height: 1.35; }
-    .pg-swatch-lock { position: absolute; top: 0.5rem; right: 0.5rem; color: inherit !important; }
-    .pg-swatch-lock:hover { background: rgba(127,127,127,0.25) !important; }
-    .pg-swatch.is-locked .pg-swatch-lock { background: rgba(127,127,127,0.3) !important; }
-    .pg-mini { display: flex; height: 2.25rem; border-radius: 0.45rem; overflow: hidden; border: 1px solid #1f2937; }
+    /* Sits on a content colour: follow the swatch's black/white text colour
+       in both themes (beats the light-theme .btn-icon.ghost override). */
+    :root .pg-swatch .btn-icon.ghost.pg-swatch-lock { position: absolute; top: 0.5rem; right: 0.5rem; color: inherit; border-color: transparent; background: transparent; }
+    :root .pg-swatch .btn-icon.ghost.pg-swatch-lock:hover,
+    :root .pg-swatch.is-locked .btn-icon.ghost.pg-swatch-lock { background: color-mix(in srgb, currentColor 22%, transparent); }
+    .pg-minis { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 640px) { .pg-minis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1200px) { .pg-minis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .pg-mini-btn {
+      display: block; width: 100%; text-align: left; padding: 0.5rem 0.6rem 0.6rem; cursor: pointer;
+      border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
+      font: inherit; font-size: 0.75rem;
+    }
+    .pg-mini-btn:hover { border-color: var(--border-strong); }
+    .pg-mini-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .pg-mini-btn.on { border-color: var(--accent-h); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--text); }
+    .pg-mini { display: flex; height: 2rem; margin-top: 0.4rem; border-radius: var(--radius-sm); overflow: hidden; }
     .pg-mini > span { flex: 1; }
-    .pg-mini-btn { display: block; width: 100%; text-align: left; padding: 0.5rem; border-radius: 0.6rem; border: 1px solid transparent; background: transparent; cursor: pointer; }
-    .pg-mini-btn:hover { border-color: #374151; }
-    .pg-mini-btn.on { border-color: var(--accent-h); background: color-mix(in srgb, var(--accent) 10%, transparent); }
     .pg-shades { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 0.3rem; }
     @media (max-width: 639px) { .pg-shades { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-    .pg-shade {
-      display: flex; flex-direction: column; justify-content: flex-end; height: 4.5rem; padding: 0.35rem;
-      border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.06); cursor: pointer; text-align: left;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.62rem; line-height: 1.25;
+    .swatch.pg-shade {
+      display: flex; flex-direction: column; justify-content: flex-end; width: auto; height: 4.5rem; padding: 0.35rem;
+      border-radius: var(--radius); border-color: var(--border); cursor: pointer; text-align: left;
+      font-family: var(--font-mono); font-size: 0.62rem; line-height: 1.25; overflow: hidden;
     }
-    .pg-shade.is-base { outline: 2px solid var(--accent-h); outline-offset: 2px; }
-    .pg-status { min-height: 1.25rem; }
-    html[data-theme="light"] .pg-swatch { border-color: rgba(0,0,0,0.08); }
-    html[data-theme="light"] .pg-mini { border-color: #e5e7eb; }
-    html[data-theme="light"] .pg-mini-btn:hover { border-color: #d1d5db; }
-    html[data-theme="light"] .pg-shade { border-color: rgba(0,0,0,0.06); }
+    .swatch.pg-shade.is-base { outline: 2px solid var(--accent-h); outline-offset: 2px; }
+    .swatch.pg-shade:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .pg-export-png { flex: 1; overflow: auto; padding: 0.75rem; }
+    .pg-export-png > img { width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+    .pg-reset { align-self: flex-start; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -79,73 +87,102 @@
       <p class="mt-1.5 text-sm text-gray-500">Build a color harmony from a base color in OKLCH, lock what you like, re-roll the rest, and export it.</p>
     </header>
 
-    <!-- Controls -->
-    <div class="toolbar mb-4">
-      <div class="flex items-center gap-2 text-sm text-gray-400">
-        <span>Base</span>
-        <label class="color-btn" title="Pick the base color">
-          <input id="base-native" type="color" aria-label="Pick the base color">
-          <span class="color-btn-swatch" id="base-swatch"></span>
-        </label>
-        <input id="base-text" type="text" class="input input-mono w-36" spellcheck="false" autocomplete="off" aria-label="Base color value" placeholder="#hex or oklch()">
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btn-roll" type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#lu-dices"/></svg> Generate</button>
-        <span class="text-xs text-gray-500 hidden sm:inline">or press <kbd class="kbd">Space</kbd></span>
-        <button id="btn-unlock" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#lu-lock-open"/></svg> Unlock all</button>
+    <div class="layout-sidebar mb-6" style="--sidebar-w: 17rem">
+      <aside class="panel is-sticky" aria-label="Palette options">
+        <div class="field">
+          <label for="base-text" class="field-label">Base color</label>
+          <div class="flex gap-2">
+            <label class="color-btn shrink-0" title="Pick the base color">
+              <input id="base-native" type="color" aria-label="Pick the base color">
+              <span class="color-btn-swatch" id="base-swatch"></span>
+            </label>
+            <input id="base-text" type="text" class="input input-mono flex-1 min-w-0" spellcheck="false" autocomplete="off" placeholder="#hex or oklch()">
+          </div>
+          <div id="base-err" class="error-bar hidden" role="alert"></div>
+        </div>
+
+        <div class="field">
+          <span id="harmony-label" class="field-label">Harmony</span>
+          <div id="harmony-pills" class="field-group" role="group" aria-labelledby="harmony-label"></div>
+        </div>
+
+        <hr class="panel-divider">
+
+        <div class="flex flex-col gap-2">
+          <button id="btn-roll" type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#lu-dices"/></svg> Generate</button>
+          <p class="field-hint">Or press <kbd class="kbd">Space</kbd>. Locked swatches stay put.</p>
+          <button id="btn-unlock" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#lu-lock-open"/></svg> Unlock all</button>
+        </div>
+
+        <hr class="panel-divider">
+
+        <div class="field">
+          <label for="scale-name" class="field-label">Shade scale name</label>
+          <input id="scale-name" type="text" class="input input-mono" value="brand" spellcheck="false" autocomplete="off" aria-describedby="scale-hint">
+          <p id="scale-hint" class="field-hint">Used for the 50–950 variables in the export.</p>
+        </div>
+
+        <button id="btn-reset" type="button" class="btn btn-secondary btn-sm pg-reset hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
+      </aside>
+
+      <div class="min-w-0 flex flex-col gap-6">
+        <section aria-labelledby="h-palette">
+          <div class="pane-head">
+            <h2 id="h-palette" class="pane-title">Palette</h2>
+            <div class="pane-actions">
+              <button id="btn-copy-hex" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy HEX list</button>
+            </div>
+          </div>
+          <div class="stage pg-stage">
+            <div id="swatches" class="pg-swatches"></div>
+          </div>
+          <p class="field-hint mt-2">Click a swatch to copy its HEX; the lock keeps it when you generate again.</p>
+        </section>
+
+        <section aria-labelledby="h-shades">
+          <div class="pane-head">
+            <h2 id="h-shades" class="pane-title">Shade scale</h2>
+          </div>
+          <div id="shades" class="pg-shades"></div>
+          <p class="field-hint mt-2">Tailwind-style 50–950 ramp for the base color (OKLCH lightness steps; the outlined step is your exact base). Click to copy.</p>
+        </section>
+
+        <section aria-labelledby="h-harmonies">
+          <div class="pane-head">
+            <h2 id="h-harmonies" class="pane-title">All harmonies</h2>
+          </div>
+          <div id="minis" class="pg-minis"></div>
+          <p class="field-hint mt-2">Every scheme for the current base color, hue-rotated in OKLCH. Click one to use it.</p>
+        </section>
+
+        <section class="editor" aria-labelledby="h-export" style="--editor-h: 22rem">
+          <div class="editor-bar">
+            <div class="editor-bar-start">
+              <h2 id="h-export" class="pane-title">Export</h2>
+              <div class="field-group" role="group" aria-label="Export format">
+                <button type="button" class="pill pill-sm" data-fmt="css" aria-pressed="false">CSS</button>
+                <button type="button" class="pill pill-sm" data-fmt="tw4" aria-pressed="false">Tailwind v4</button>
+                <button type="button" class="pill pill-sm" data-fmt="tw3" aria-pressed="false">Tailwind v3</button>
+                <button type="button" class="pill pill-sm" data-fmt="json" aria-pressed="false">JSON</button>
+                <button type="button" class="pill pill-sm" data-fmt="png" aria-pressed="false">PNG</button>
+              </div>
+            </div>
+            <div class="pane-actions">
+              <button id="btn-copy-export" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+              <button id="btn-dl-export" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+            </div>
+          </div>
+          <div class="editor-body">
+            <pre id="export-code" class="code-block"></pre>
+            <div id="export-png" class="pg-export-png hidden">
+              <img id="png-preview" alt="Palette and shade scale as a PNG image">
+            </div>
+          </div>
+          <div class="editor-foot"><span id="export-meta" class="editor-foot-group"></span></div>
+        </section>
       </div>
     </div>
-    <p id="base-err" class="text-xs text-red-400 mb-3 hidden" role="alert">Unrecognised color — try #hex, rgb(), hsl() or oklch().</p>
-
-    <div id="harmony-pills" class="flex flex-wrap gap-1.5 mb-4" role="group" aria-label="Harmony"></div>
-
-    <section aria-labelledby="h-palette" class="mb-2">
-      <h2 id="h-palette" class="sr-only">Palette</h2>
-      <div id="swatches" class="pg-swatches"></div>
-    </section>
-    <p id="status" class="pg-status text-xs text-gray-400 mb-6" role="status" aria-live="polite"></p>
-
-    <!-- All harmonies -->
-    <section aria-labelledby="h-harmonies" class="mb-8">
-      <h2 id="h-harmonies" class="text-lg font-semibold text-white mb-1">All harmonies</h2>
-      <p class="text-xs text-gray-500 mb-3">Every scheme for the current base color, hue-rotated in OKLCH. Click one to use it.</p>
-      <div id="minis" class="grid gap-1 sm:grid-cols-2 lg:grid-cols-3"></div>
-    </section>
-
-    <!-- Shades -->
-    <section aria-labelledby="h-shades" class="mb-8">
-      <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
-        <div>
-          <h2 id="h-shades" class="text-lg font-semibold text-white">Shade scale</h2>
-          <p class="text-xs text-gray-500 mt-1">Tailwind-style 50–950 ramp for the base color (OKLCH lightness steps; the outlined step is your exact base).</p>
-        </div>
-        <label class="flex items-center gap-2 text-sm text-gray-400">
-          Name
-          <input id="scale-name" type="text" class="input input-mono w-32" value="brand" spellcheck="false" autocomplete="off">
-        </label>
-      </div>
-      <div id="shades" class="pg-shades"></div>
-    </section>
-
-    <!-- Export -->
-    <section aria-labelledby="h-export">
-      <h2 id="h-export" class="text-lg font-semibold text-white mb-3">Export</h2>
-      <div class="flex flex-wrap gap-1 border-b border-gray-800 mb-3" role="tablist" aria-label="Export format">
-        <button type="button" class="tab-btn tab-btn-active" role="tab" aria-selected="true" data-fmt="css">CSS</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-fmt="tw4">Tailwind v4</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-fmt="tw3">Tailwind v3</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-fmt="json">JSON</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-fmt="png">PNG</button>
-      </div>
-      <pre id="export-code" class="rounded-lg border border-gray-800 bg-gray-900 p-4 text-[0.8rem] leading-relaxed font-mono text-gray-200 overflow-auto max-h-96"></pre>
-      <div id="export-png" class="hidden">
-        <img id="png-preview" alt="Palette preview strip" class="w-full rounded-lg border border-gray-800">
-      </div>
-      <div class="flex flex-wrap gap-2 mt-3">
-        <button id="btn-copy-export" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
-        <button id="btn-dl-export" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
-      </div>
-    </section>
+    <p id="status" class="sr-only" role="status" aria-live="polite"></p>
 
   </main>
 
@@ -323,6 +360,8 @@
   </footer>
 
   <script>
+  (() => {
+    'use strict';
     // ── Color math: sRGB ⇄ HSL ⇄ OKLab / OKLCH ──────────────────────
     // A color is { r, g, b, a } with r/g/b in 0–255 (floats kept for
     // precision until formatting) and a in 0–1. OKLab per Björn Ottosson
@@ -522,9 +561,26 @@
     // ── State ───────────────────────────────────────────────────────
     const $ = (id) => document.getElementById(id);
     const N = 5;
-    let harmony = 'analogous';
+    const DEFAULT_BASE = '#6366f1';
+    const PREFS_KEY = 'palette-generator:prefs';
+    const DEFAULTS = { harmony: 'analogous', scaleName: 'brand', fmt: 'css' };
+    const FORMATS = ['css', 'tw4', 'tw3', 'json', 'png'];
+    function loadPrefs() {
+      try {
+        const p = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
+        if (!(p.harmony in HARMONIES)) p.harmony = DEFAULTS.harmony;
+        if (!FORMATS.includes(p.fmt)) p.fmt = DEFAULTS.fmt;
+        if (typeof p.scaleName !== 'string') p.scaleName = DEFAULTS.scaleName;
+        return p;
+      } catch { return { ...DEFAULTS }; }
+    }
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify({ harmony, fmt, scaleName: $('scale-name').value.trim() || DEFAULTS.scaleName })); } catch {}
+    }
+    const prefs = loadPrefs();
+    let harmony = prefs.harmony;
     let swatches = [];              // [{ c: {r,g,b,a}, locked, label }]
-    let fmt = 'css';
+    let fmt = prefs.fmt;
     let pngBlob = null, pngUrl = null;
 
     const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
@@ -566,6 +622,7 @@
       const base = swatches[0].c;
       const next = harmonyColors(base, harmony, jitter);
       swatches = swatches.map((s, i) => (s.locked ? { ...s, label: next[i].label } : { ...next[i], locked: false }));
+      savePrefs();
       render();
     }
 
@@ -575,15 +632,20 @@
     }
 
     // ── Rendering ───────────────────────────────────────────────────
-    let statusTimer;
-    function flash(msg) {
-      $('status').textContent = msg;
-      clearTimeout(statusTimer);
-      statusTimer = setTimeout(() => { $('status').textContent = ''; }, 1800);
+    // Copy feedback: text buttons flash "✓ Copied!"; colour swatches swap
+    // their [data-flash] label; the sr-only live region announces it.
+    function announce(msg) { $('status').textContent = msg; }
+    function flash(btn, text = '✓ Copied!') {
+      if (!btn || btn.dataset.flashing) return;
+      btn.dataset.flashing = '1';
+      const orig = btn.innerHTML;
+      const label = btn.querySelector('[data-flash]');
+      if (label) label.textContent = text; else btn.textContent = text;
+      setTimeout(() => { btn.innerHTML = orig; delete btn.dataset.flashing; }, 1500);
     }
-    async function copy(text, what = text) {
-      try { await navigator.clipboard.writeText(text); flash(`Copied ${what}`); }
-      catch { flash('Clipboard unavailable — select the text and copy manually'); }
+    async function copy(btn, text, what = text) {
+      try { await navigator.clipboard.writeText(text); flash(btn); announce(`Copied ${what}`); }
+      catch { flash(btn, 'Copy failed'); announce('Clipboard unavailable — select the text and copy manually'); }
     }
 
     function render() {
@@ -597,6 +659,9 @@
         p.setAttribute('aria-pressed', p.dataset.h === harmony);
       });
       $('btn-unlock').classList.toggle('hidden', !swatches.some((s) => s.locked));
+      const isDefault = harmony === DEFAULTS.harmony && hexOf(base) === DEFAULT_BASE && scaleName() === DEFAULTS.scaleName
+        && fmt === DEFAULTS.fmt && !swatches.some((s) => s.locked);
+      $('btn-reset').classList.toggle('hidden', isDefault);
 
       const wrap = $('swatches');
       wrap.innerHTML = '';
@@ -608,14 +673,14 @@
         el.className = 'pg-swatch' + (s.locked ? ' is-locked' : '');
         el.style.background = hex;
         el.style.color = fg;
-        el.innerHTML = `<button type="button" class="pg-swatch-body" title="Copy ${hex}" aria-label="Copy ${hex} (${s.label})">
+        el.innerHTML = `<button type="button" class="swatch pg-swatch-body" title="Copy ${hex}" aria-label="Copy ${hex} (${s.label})">
             <span class="pg-swatch-meta">${s.label}</span>
-            <span class="pg-swatch-hex">${hex.toUpperCase()}</span>
+            <span class="pg-swatch-hex" data-flash>${hex.toUpperCase()}</span>
             <span class="pg-swatch-meta">oklch(${round(o.L * 100, 1)}% ${round(o.C, 3)} ${round(o.h, 1)})</span>
           </button>
           <button type="button" class="btn-icon ghost pg-swatch-lock" aria-pressed="${s.locked}" title="${s.locked ? 'Unlock' : 'Lock'} this swatch" aria-label="${s.locked ? 'Unlock' : 'Lock'} ${s.label}">
             <svg class="icon" aria-hidden="true"><use href="#lu-${s.locked ? 'lock' : 'lock-open'}"/></svg></button>`;
-        el.querySelector('.pg-swatch-body').addEventListener('click', () => copy(hex));
+        el.querySelector('.pg-swatch-body').addEventListener('click', (e) => copy(e.currentTarget, hex));
         el.querySelector('.pg-swatch-lock').addEventListener('click', () => {
           swatches[i].locked = !swatches[i].locked;
           render();
@@ -637,7 +702,8 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'pg-mini-btn' + (key === harmony ? ' on' : '');
-        b.innerHTML = `<span class="block text-xs text-gray-400 mb-1.5">${h.name}</span>
+        b.setAttribute('aria-pressed', String(key === harmony));
+        b.innerHTML = `<span class="block">${h.name}</span>
           <span class="pg-mini">${cols.map((x) => `<span style="background:${hexOf(x.c)}"></span>`).join('')}</span>`;
         b.addEventListener('click', () => { harmony = key; regenerate(0); });
         wrap.appendChild(b);
@@ -655,13 +721,13 @@
         const hex = hexOf(s.c);
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'pg-shade' + (s.isBase ? ' is-base' : '');
+        b.className = 'swatch pg-shade' + (s.isBase ? ' is-base' : '');
         b.style.background = hex;
         b.style.color = textOn(s.c);
         b.title = `Copy ${hex}`;
         b.setAttribute('aria-label', `${scaleName()}-${s.step}: copy ${hex}`);
-        b.innerHTML = `<span class="font-semibold">${s.step}</span><span>${hex.slice(1)}</span>`;
-        b.addEventListener('click', () => copy(hex));
+        b.innerHTML = `<span class="font-semibold">${s.step}</span><span data-flash>${hex.slice(1)}</span>`;
+        b.addEventListener('click', () => copy(b, hex));
         wrap.appendChild(b);
       }
     }
@@ -726,7 +792,17 @@
       $('export-code').classList.toggle('hidden', isPng);
       $('export-png').classList.toggle('hidden', !isPng);
       $('btn-copy-export').classList.toggle('hidden', isPng && !(navigator.clipboard && window.ClipboardItem));
-      if (!isPng) { $('export-code').textContent = exportText(); return; }
+      document.querySelectorAll('[data-fmt]').forEach((x) => {
+        x.classList.toggle('on', x.dataset.fmt === fmt);
+        x.setAttribute('aria-pressed', String(x.dataset.fmt === fmt));
+      });
+      if (!isPng) {
+        const text = exportText();
+        $('export-code').textContent = text;
+        $('export-meta').textContent = `${EXT[fmt][0]} · ${text.split('\n').length} lines · ${new Blob([text]).size.toLocaleString()} B`;
+        return;
+      }
+      $('export-meta').textContent = 'palette.png · 1200 × 480';
       const my = ++pngJob;
       const blob = await drawPng();
       if (my !== pngJob) return;
@@ -763,13 +839,30 @@
     $('base-text').addEventListener('input', (e) => {
       const v = e.target.value;
       const c = parseColor(v);
+      $('base-err').textContent = `Couldn't read “${v.trim().slice(0, 60)}” as a color — try #hex, rgb(), hsl(), oklch() or a CSS name.`;
       $('base-err').classList.toggle('hidden', !!c || !v.trim());
       if (c) setBase(c);
     });
-    $('base-text').addEventListener('blur', () => render());
+    // Normalise the field on blur without re-rendering, so a click that
+    // blurred it (on a swatch, say) still lands on its target.
+    $('base-text').addEventListener('blur', (e) => {
+      if (parseColor(e.target.value)) { e.target.value = hexOf(swatches[0].c); $('base-err').classList.add('hidden'); }
+    });
+    $('base-text').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('base-err').classList.contains('hidden')) { e.preventDefault(); e.target.value = hexOf(swatches[0].c); $('base-err').classList.add('hidden'); }
+    });
     $('btn-roll').addEventListener('click', roll);
     $('btn-unlock').addEventListener('click', () => { swatches.forEach((s) => { s.locked = false; }); render(); });
-    $('scale-name').addEventListener('input', () => { renderShades(); renderExport(); });
+    $('scale-name').value = prefs.scaleName;
+    $('scale-name').addEventListener('input', () => { savePrefs(); render(); });
+    $('btn-copy-hex').addEventListener('click', (e) => copy(e.currentTarget, swatches.map((x) => hexOf(x.c)).join('\n'), 'palette'));
+    $('btn-reset').addEventListener('click', () => {
+      harmony = DEFAULTS.harmony; fmt = DEFAULTS.fmt;
+      $('scale-name').value = DEFAULTS.scaleName;
+      swatches = Array.from({ length: N }, () => ({ c: parseColor(DEFAULT_BASE), locked: false, label: '' }));
+      regenerate(0);
+      $('btn-roll').focus();
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -781,17 +874,15 @@
     document.querySelectorAll('[data-fmt]').forEach((t) => {
       t.addEventListener('click', () => {
         fmt = t.dataset.fmt;
-        document.querySelectorAll('[data-fmt]').forEach((x) => {
-          x.classList.toggle('tab-btn-active', x === t);
-          x.setAttribute('aria-selected', x === t);
-        });
-        renderExport();
+        savePrefs();
+        render();
       });
     });
-    $('btn-copy-export').addEventListener('click', async () => {
-      if (fmt !== 'png') return copy(exportText(), 'export');
-      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]); flash('Copied PNG to clipboard'); }
-      catch { flash('Copying images is blocked here — use Download'); }
+    $('btn-copy-export').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      if (fmt !== 'png') return copy(btn, exportText(), 'export');
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]); flash(btn); announce('Copied PNG to clipboard'); }
+      catch { flash(btn, 'Copy failed'); announce('Copying images is blocked here — use Download'); }
     });
     $('btn-dl-export').addEventListener('click', () => {
       if (fmt === 'png') { if (pngBlob) downloadBlob(pngBlob, 'palette.png'); return; }
@@ -800,8 +891,9 @@
     });
 
     // Initial palette from a pleasant default base.
-    swatches = Array.from({ length: N }, () => ({ c: parseColor('#6366f1'), locked: false, label: '' }));
+    swatches = Array.from({ length: N }, () => ({ c: parseColor(DEFAULT_BASE), locked: false, label: '' }));
     regenerate(0);
+  })();
   </script>
 
 </body>

@@ -14,52 +14,45 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-color-picker.png">
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
-  <style>
-    .cp-checker {
-      background-color: #e5e7eb;
-      background-image:
-        linear-gradient(45deg, #9ca3af 25%, transparent 25%),
-        linear-gradient(-45deg, #9ca3af 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #9ca3af 75%),
-        linear-gradient(-45deg, transparent 75%, #9ca3af 75%);
-      background-size: 16px 16px;
-      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  <style data-check-ignore="unthemed-css">
+    .cp-top { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+    @media (min-width: 768px) { .cp-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } }
+    /* Fixed mid-grey checkerboard (content, not chrome): alpha must read the
+       same in both themes, and the label colour assumes a ~#c8c8c8 backdrop. */
+    .stage.cp-stage { padding: 0; background: repeating-conic-gradient(#9ca3af 0% 25%, #e5e7eb 0% 50%) 0 0 / 16px 16px; }
+    .cp-stage-fill { position: absolute; inset: 0; }
+    .cp-stage-label {
+      position: absolute; left: 0.85rem; bottom: 0.7rem;
+      font-family: var(--font-mono); font-size: 1.05rem; font-weight: 600;
     }
-    .cp-preview {
-      position: relative;
-      border-radius: 0.75rem;
-      border: 1px solid #1f2937;
-      overflow: hidden;
-      min-height: 11rem;
+    .cp-sliders { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 3rem; align-items: center; gap: 0.6rem 0.75rem; }
+    .cp-sliders > label { font-size: 0.8rem; color: var(--text-muted); }
+    .cp-sliders > output { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); text-align: right; }
+    .cp-contrast { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin-top: 0.6rem; color: var(--text-muted); }
+    .cp-contrast a { color: var(--accent-h); }
+    .cp-rows { padding: 0; overflow: hidden; }
+    .cp-row {
+      display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem;
+      padding: 0.55rem 0.6rem 0.55rem 0.85rem; border-top: 1px solid var(--border);
     }
-    .cp-preview-fill { position: absolute; inset: 0; }
-    .cp-preview-label {
-      position: absolute; left: 0.75rem; bottom: 0.6rem;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.95rem; font-weight: 600;
-    }
-    .cp-out {
-      display: flex; align-items: center; gap: 0.5rem;
-      padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-      border: 1px solid #1f2937; border-radius: 0.5rem; background: #0b1220;
-      min-width: 0;
-    }
-    .cp-out-label { width: 3.6rem; flex-shrink: 0; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #6b7280; }
-    .cp-out-value { flex: 1; min-width: 0; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.82rem; color: #e5e7eb; overflow-wrap: anywhere; }
-    .cp-swatch {
-      position: relative; display: flex; flex-direction: column; justify-content: flex-end;
-      height: 6rem; padding: 0.4rem 0.5rem; border-radius: 0.6rem;
-      border: 1px solid rgba(255,255,255,0.08); cursor: pointer; text-align: left;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.72rem; line-height: 1.25;
+    .cp-row:first-child { border-top: 0; }
+    .cp-row-label { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; color: var(--text-muted); }
+    .cp-row-value { font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-strong); overflow-wrap: anywhere; user-select: all; min-width: 0; }
+    @media (min-width: 640px) { .cp-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .cp-row:nth-child(2) { border-top: 0; } .cp-row:nth-child(even) { border-left: 1px solid var(--border); } }
+    .cp-palette { display: grid; gap: 0.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 640px) { .cp-palette { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .cp-swatch-wrap { position: relative; }
+    .swatch.cp-swatch {
+      display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 6rem;
+      padding: 0.45rem 0.55rem; border-radius: var(--radius); border-color: var(--border);
+      cursor: pointer; text-align: left; font-family: var(--font-mono); font-size: 0.72rem; line-height: 1.3;
       transition: transform 0.12s;
     }
-    .cp-swatch:hover { transform: translateY(-2px); }
+    .swatch.cp-swatch:hover { transform: translateY(-2px); }
+    .swatch.cp-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .cp-swatch-use { position: absolute; top: 0.3rem; right: 0.3rem; }
-    .cp-status { min-height: 1.25rem; }
-    html[data-theme="light"] .cp-preview { border-color: #e5e7eb; }
-    html[data-theme="light"] .cp-out { background: #ffffff; border-color: #e5e7eb; }
-    html[data-theme="light"] .cp-out-value { color: #111827; }
-    html[data-theme="light"] .cp-swatch { border-color: rgba(0,0,0,0.08); }
+    .cp-css { --editor-h: 0; }
+    .input.cp-var { width: 11rem; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -90,82 +83,105 @@
     </header>
 
     <!-- Input + preview -->
-    <section class="grid gap-5 md:grid-cols-[1fr_1.2fr] mb-6" aria-label="Color input">
-      <div class="cp-preview cp-checker">
-        <div id="preview-fill" class="cp-preview-fill"></div>
-        <div id="preview-label" class="cp-preview-label"></div>
-      </div>
+    <div class="cp-top mb-6">
+      <section class="pane" aria-labelledby="h-preview">
+        <div class="pane-head">
+          <h2 id="h-preview" class="pane-title">Preview</h2>
+          <div class="pane-actions">
+            <button id="btn-eyedropper" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#lu-pipette"/></svg> Pick from screen</button>
+          </div>
+        </div>
+        <div class="stage checker cp-stage" style="--stage-h: 15rem">
+          <div id="preview-fill" class="cp-stage-fill"></div>
+          <div id="preview-label" class="cp-stage-label"></div>
+        </div>
+        <div id="contrast-info" class="cp-contrast stats"></div>
+      </section>
 
-      <div class="space-y-4">
-        <div>
-          <label for="color-text" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Color value</label>
+      <section class="panel" aria-label="Color input">
+        <div class="field">
+          <label for="color-text" class="field-label">Color value</label>
           <div class="flex gap-2">
             <label class="color-btn shrink-0" title="Open the color picker">
               <input id="color-native" type="color" value="#3b82f6" aria-label="Pick a color">
               <span class="color-btn-swatch" id="native-swatch"></span>
             </label>
             <input id="color-text" type="text" class="input input-mono flex-1 min-w-0" spellcheck="false" autocomplete="off"
-                   placeholder="#3b82f6, rgb(59 130 246), hsl(), oklch() or a name">
+                   placeholder="#3b82f6, rgb(59 130 246), hsl(), oklch() or a name" aria-describedby="color-hint">
           </div>
-          <p id="parse-error" class="text-xs text-red-400 mt-1.5 hidden" role="alert">Couldn't read that color — try #hex, rgb(), hsl(), oklch() or a CSS color name.</p>
+          <div id="parse-error" class="error-bar hidden" role="alert"></div>
+          <p id="color-hint" class="field-hint">HEX, rgb(), hsl(), hwb(), oklch(), oklab(), “r, g, b” or a CSS name. You can also paste a color anywhere on the page.</p>
         </div>
 
-        <div class="grid grid-cols-[4.5rem_1fr_3.2rem] items-center gap-x-3 gap-y-2 text-sm">
-          <label for="sl-h" class="text-gray-400">Hue</label>
-          <input id="sl-h" type="range" class="range" min="0" max="360" step="1">
-          <span id="sl-h-val" class="text-xs text-gray-400 font-mono text-right"></span>
+        <hr class="panel-divider">
 
-          <label for="sl-s" class="text-gray-400">Saturation</label>
-          <input id="sl-s" type="range" class="range" min="0" max="100" step="1">
-          <span id="sl-s-val" class="text-xs text-gray-400 font-mono text-right"></span>
+        <div class="field">
+          <span class="field-label">Adjust</span>
+          <div class="cp-sliders">
+            <label for="sl-h">Hue</label>
+            <input id="sl-h" type="range" class="range" min="0" max="360" step="1">
+            <output id="sl-h-val" for="sl-h"></output>
 
-          <label for="sl-l" class="text-gray-400">Lightness</label>
-          <input id="sl-l" type="range" class="range" min="0" max="100" step="1">
-          <span id="sl-l-val" class="text-xs text-gray-400 font-mono text-right"></span>
+            <label for="sl-s">Saturation</label>
+            <input id="sl-s" type="range" class="range" min="0" max="100" step="1">
+            <output id="sl-s-val" for="sl-s"></output>
 
-          <label for="sl-a" class="text-gray-400">Alpha</label>
-          <input id="sl-a" type="range" class="range" min="0" max="100" step="1">
-          <span id="sl-a-val" class="text-xs text-gray-400 font-mono text-right"></span>
+            <label for="sl-l">Lightness</label>
+            <input id="sl-l" type="range" class="range" min="0" max="100" step="1">
+            <output id="sl-l-val" for="sl-l"></output>
+
+            <label for="sl-a">Alpha</label>
+            <input id="sl-a" type="range" class="range" min="0" max="100" step="1">
+            <output id="sl-a-val" for="sl-a"></output>
+          </div>
         </div>
 
-        <div class="flex flex-wrap gap-2">
+        <hr class="panel-divider">
+
+        <div class="action-bar">
           <button id="btn-random" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-dices"/></svg> Random</button>
-          <button id="btn-eyedropper" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#lu-pipette"/></svg> Pick from screen</button>
-          <button id="btn-reset" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg> Reset</button>
+          <button id="btn-reset" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
         </div>
-      </div>
-    </section>
-
-    <p id="status" class="cp-status text-xs text-gray-400 mb-2" role="status" aria-live="polite"></p>
+      </section>
+    </div>
 
     <!-- Formats -->
-    <section class="mb-8" aria-labelledby="h-formats">
-      <h2 id="h-formats" class="text-lg font-semibold text-white mb-3">Formats</h2>
-      <div id="formats" class="grid gap-2 sm:grid-cols-2"></div>
-      <p id="contrast-info" class="stats text-gray-500 mt-3"></p>
+    <section class="mb-6" aria-labelledby="h-formats">
+      <div class="pane-head">
+        <h2 id="h-formats" class="pane-title">Formats</h2>
+        <div class="pane-actions">
+          <button id="copy-all" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy all</button>
+        </div>
+      </div>
+      <div id="formats" class="card cp-rows"></div>
     </section>
 
     <!-- Palette -->
-    <section class="mb-8" aria-labelledby="h-palette">
-      <h2 id="h-palette" class="text-lg font-semibold text-white mb-1">Harmony palette</h2>
-      <p class="text-xs text-gray-500 mb-3">Hue rotations computed in OKLCH so lightness stays perceptually even. Click a swatch to copy its HEX.</p>
-      <div id="palette" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+    <section class="mb-6" aria-labelledby="h-palette">
+      <div class="pane-head">
+        <h2 id="h-palette" class="pane-title">Harmony palette</h2>
+        <div class="pane-actions">
+          <button id="copy-palette" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy HEX list</button>
+        </div>
+      </div>
+      <div id="palette" class="cp-palette"></div>
+      <p class="field-hint mt-2">Hue rotations computed in OKLCH so lightness stays perceptually even. Click a swatch to copy its HEX, or the pipette to make it the current color.</p>
     </section>
 
     <!-- CSS variables -->
-    <section aria-labelledby="h-css">
-      <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
-        <h2 id="h-css" class="text-lg font-semibold text-white">CSS variables</h2>
-        <label class="flex items-center gap-2 text-sm text-gray-400">
-          Name
-          <span class="font-mono text-gray-500 shrink-0 whitespace-nowrap">--</span><input id="var-name" type="text" class="input input-mono w-40" value="color-primary" spellcheck="false" autocomplete="off">
-        </label>
+    <section class="mb-6" aria-labelledby="h-css">
+      <div class="pane-head">
+        <h2 id="h-css" class="pane-title">CSS variables</h2>
+        <div class="pane-actions">
+          <label for="var-name" class="field-label mr-1">Name</label>
+          <span class="font-mono text-gray-500 text-sm" aria-hidden="true">--</span><input id="var-name" type="text" class="input input-mono cp-var mr-1" value="color-primary" spellcheck="false" autocomplete="off">
+          <button id="copy-css" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+        </div>
       </div>
-      <div class="relative">
-        <pre id="css-vars" class="rounded-lg border border-gray-800 bg-gray-900 p-4 pr-12 text-[0.8rem] leading-relaxed font-mono text-gray-200 overflow-x-auto"></pre>
-        <button id="copy-css" type="button" class="btn-icon ghost absolute top-2 right-2" title="Copy CSS variables" aria-label="Copy CSS variables"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg></button>
-      </div>
+      <pre id="css-vars" class="code-block cp-css"></pre>
     </section>
+
+    <p id="status" class="sr-only" role="status" aria-live="polite"></p>
 
   </main>
 
@@ -343,6 +359,8 @@
   </footer>
 
   <script>
+  (() => {
+    'use strict';
     // ── Color math: sRGB ⇄ HSL ⇄ OKLab / OKLCH ──────────────────────
     // A color is { r, g, b, a } with r/g/b in 0–255 (floats kept for
     // precision until formatting) and a in 0–1. OKLab per Björn Ottosson
@@ -523,6 +541,15 @@
 
     // ── State ───────────────────────────────────────────────────────
     const DEFAULT = '#3b82f6';
+    const PREFS_KEY = 'color-picker:prefs';
+    const DEFAULT_PREFS = { varName: 'color-primary' };
+    function loadPrefs() {
+      try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; } catch { return { ...DEFAULT_PREFS }; }
+    }
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+    }
+    const prefs = loadPrefs();
     let color = parseColor(DEFAULT);   // { r, g, b, a } — floats until formatting
     let hsl = rgbToHsl(color);         // kept separately so hue survives greys
 
@@ -532,18 +559,27 @@
       err: $('parse-error'), fill: $('preview-fill'), label: $('preview-label'),
       h: $('sl-h'), s: $('sl-s'), l: $('sl-l'), a: $('sl-a'),
       formats: $('formats'), palette: $('palette'), css: $('css-vars'), varName: $('var-name'),
-      status: $('status'), contrast: $('contrast-info'),
+      status: $('status'), contrast: $('contrast-info'), reset: $('btn-reset'),
     };
+    let paletteHexes = [];
 
-    let statusTimer;
-    function flash(msg) {
+    // Copy feedback: text buttons read "✓ Copied!", icon buttons swap to a
+    // check mark; the sr-only live region announces it either way.
+    function announce(msg) {
       els.status.textContent = msg;
-      clearTimeout(statusTimer);
-      statusTimer = setTimeout(() => { els.status.textContent = ''; }, 1800);
     }
-    async function copy(text, what = text) {
-      try { await navigator.clipboard.writeText(text); flash(`Copied ${what}`); }
-      catch { flash('Clipboard unavailable — select the text and copy manually'); }
+    function flash(btn, text = '✓ Copied!') {
+      if (!btn || btn.dataset.flashing) return;
+      btn.dataset.flashing = '1';
+      const orig = btn.innerHTML;
+      if (btn.classList.contains('btn')) btn.textContent = text;
+      else if (btn.classList.contains('btn-icon')) btn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#lu-check"/></svg>';
+      else { const v = btn.querySelector('[data-flash]'); if (v) v.textContent = text; }
+      setTimeout(() => { btn.innerHTML = orig; delete btn.dataset.flashing; }, 1500);
+    }
+    async function copy(btn, text, what = text) {
+      try { await navigator.clipboard.writeText(text); flash(btn); announce(`Copied ${what}`); }
+      catch { flash(btn, 'Copy failed'); announce('Clipboard unavailable — select the text and copy manually'); }
     }
 
     const fmtNum = (v, d = 1) => String(round(v, d));
@@ -561,22 +597,22 @@
       if (c.a < 1) list.splice(1, 0, ['HEX8', toHex(c, true)]);
       return list;
     }
+    const bestText = (c) => (contrastRatio(c, { r: 0, g: 0, b: 0 }) >= contrastRatio(c, { r: 255, g: 255, b: 255 }) ? '#000' : '#fff');
+    const sameColor = (x, y) => toHex(x, true) === toHex(y, true);
 
     // ── Rendering ───────────────────────────────────────────────────
     function render({ fromText = false, fromSliders = false } = {}) {
       const hex = toHex(color);
-      const css = `rgba(${rgb8(color).r}, ${rgb8(color).g}, ${rgb8(color).b}, ${round(color.a, 3)})`;
-      els.fill.style.background = css;
+      const i8 = rgb8(color);
+      els.fill.style.background = `rgba(${i8.r}, ${i8.g}, ${i8.b}, ${round(color.a, 3)})`;
       els.label.textContent = toHex(color, true);
       // Label colour: whichever of black/white contrasts better against the
       // colour composited over the mid-grey checkerboard.
       const over = { r: color.r * color.a + 200 * (1 - color.a), g: color.g * color.a + 200 * (1 - color.a), b: color.b * color.a + 200 * (1 - color.a) };
-      els.label.style.color = contrastRatio(over, { r: 0, g: 0, b: 0 }) >= contrastRatio(over, { r: 255, g: 255, b: 255 }) ? '#000' : '#fff';
-
+      els.label.style.color = bestText(over);
       els.native.value = hex;
       els.nativeSwatch.style.background = hex;
       if (!fromText) { els.text.value = color.a < 1 ? toHex(color, true) : hex; els.err.classList.add('hidden'); }
-
       if (!fromSliders) {
         els.h.value = Math.round(hsl.h); els.s.value = Math.round(hsl.s); els.l.value = Math.round(hsl.l);
         els.a.value = Math.round(color.a * 100);
@@ -585,31 +621,59 @@
       $('sl-s-val').textContent = `${Math.round(hsl.s)}%`;
       $('sl-l-val').textContent = `${Math.round(hsl.l)}%`;
       $('sl-a-val').textContent = `${Math.round(color.a * 100)}%`;
-      // Slider track hints
+      // Slider track hints (content colours)
       els.s.style.background = `linear-gradient(90deg, hsl(${hsl.h} 0% ${hsl.l}%), hsl(${hsl.h} 100% ${hsl.l}%))`;
       els.l.style.background = `linear-gradient(90deg, #000, hsl(${hsl.h} ${hsl.s}% 50%), #fff)`;
       els.h.style.background = 'linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)';
+      els.a.style.background = `linear-gradient(90deg, rgb(${i8.r} ${i8.g} ${i8.b} / 0), rgb(${i8.r} ${i8.g} ${i8.b}))`;
 
-      els.formats.innerHTML = '';
+      els.formats.textContent = '';
       for (const [label, value] of formats(color)) {
         const row = document.createElement('div');
-        row.className = 'cp-out';
-        row.innerHTML = `<span class="cp-out-label"></span><code class="cp-out-value"></code>
-          <button type="button" class="btn-icon ghost btn-icon-sm" title="Copy ${label}" aria-label="Copy ${label}"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg></button>`;
-        row.querySelector('.cp-out-label').textContent = label;
-        row.querySelector('.cp-out-value').textContent = value;
-        row.querySelector('button').addEventListener('click', () => copy(value));
+        row.className = 'cp-row';
+        const l = document.createElement('span'); l.className = 'cp-row-label'; l.textContent = label;
+        const v = document.createElement('code'); v.className = 'cp-row-value'; v.textContent = value;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn-icon btn-icon-sm ghost';
+        b.title = `Copy ${label}`;
+        b.setAttribute('aria-label', `Copy ${label}`);
+        b.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg>';
+        b.addEventListener('click', () => copy(b, value));
+        row.append(l, v, b);
         els.formats.appendChild(row);
       }
 
-      const solid = rgb8(color);
-      const onWhite = contrastRatio(solid, { r: 255, g: 255, b: 255 });
-      const onBlack = contrastRatio(solid, { r: 0, g: 0, b: 0 });
-      const trunc = (v) => (Math.floor(v * 100) / 100).toFixed(2);
-      els.contrast.textContent = `Contrast (opaque): ${trunc(onWhite)}:1 on white · ${trunc(onBlack)}:1 on black · relative luminance ${round(relLum(solid), 4)}`;
-
+      renderContrast();
       renderPalette();
       renderCss();
+      els.reset.classList.toggle('hidden', sameColor(color, parseColor(DEFAULT)));
+      history.replaceState(null, '', `#${toHex(color, true).slice(1)}`);
+    }
+
+    function renderContrast() {
+      const solid = rgb8(color);
+      const WHITE = { r: 255, g: 255, b: 255 }, BLACK = { r: 0, g: 0, b: 0 };
+      // Truncate (never round up) so 4.499 never reads as a passing 4.50.
+      const trunc = (v) => (Math.floor(v * 100) / 100).toFixed(2);
+      const grade = (r) => (r >= 7 ? ['AAA', 'badge-done'] : r >= 4.5 ? ['AA', 'badge-done'] : r >= 3 ? ['AA large', 'badge-warn'] : ['Fails', 'badge-error']);
+      els.contrast.textContent = '';
+      for (const [name, other, hex] of [['white', WHITE, 'ffffff'], ['black', BLACK, '000000']]) {
+        const r = contrastRatio(solid, other);
+        const [g, cls] = grade(r);
+        const span = document.createElement('span');
+        span.className = 'inline-flex items-center gap-1.5';
+        span.append(`${trunc(r)}:1 on ${name}`);
+        const badge = document.createElement('span'); badge.className = `badge ${cls}`; badge.textContent = g;
+        const link = document.createElement('a');
+        link.href = `/contrast-checker#fg=${toHex(solid).slice(1)}&bg=${hex}`;
+        link.textContent = 'Check';
+        link.title = `Open this color on ${name} in the Contrast Checker`;
+        span.append(badge, link);
+        els.contrast.appendChild(span);
+      }
+      const lum = document.createElement('span');
+      lum.textContent = `luminance ${round(relLum(solid), 4)}${color.a < 1 ? ' · alpha ignored' : ''}`;
+      els.contrast.appendChild(lum);
     }
 
     function renderPalette() {
@@ -618,24 +682,30 @@
         ['Complementary', 180], ['Analogous −30°', -30], ['Analogous +30°', 30],
         ['Triadic +120°', 120], ['Triadic +240°', 240],
       ];
-      els.palette.innerHTML = '';
+      els.palette.textContent = '';
+      paletteHexes = [];
       for (const [name, rot] of items) {
         const c = oklchToRgb(o.L, o.C, normHue(o.h + rot));
         const hex = toHex(c);
-        const fg = contrastRatio(rgb8(c), { r: 0, g: 0, b: 0 }) >= contrastRatio(rgb8(c), { r: 255, g: 255, b: 255 }) ? '#000' : '#fff';
+        paletteHexes.push(hex);
+        const fg = bestText(rgb8(c));
         const wrap = document.createElement('div');
-        wrap.className = 'relative';
-        wrap.innerHTML = `<button type="button" class="cp-swatch w-full" style="background:${hex};color:${fg}" title="Copy ${hex}">
-            <span class="opacity-80">${name}</span><span class="font-semibold">${hex}</span></button>
+        wrap.className = 'cp-swatch-wrap';
+        wrap.innerHTML = `<button type="button" class="swatch cp-swatch" style="background:${hex};color:${fg}" aria-label="${name} ${hex} — copy HEX">
+            <span class="opacity-80">${name}</span><span class="font-semibold" data-flash>${hex}</span></button>
           <button type="button" class="btn-icon btn-icon-sm ghost cp-swatch-use" style="color:${fg}" title="Use ${hex} as the current color" aria-label="Use ${hex} as the current color"><svg class="icon" aria-hidden="true"><use href="#lu-pipette"/></svg></button>`;
-        wrap.querySelector('.cp-swatch').addEventListener('click', () => copy(hex));
+        const sw = wrap.querySelector('.cp-swatch');
+        sw.addEventListener('click', () => copy(sw, hex));
         wrap.querySelector('.cp-swatch-use').addEventListener('click', () => setColor({ ...c, a: color.a }));
         els.palette.appendChild(wrap);
       }
     }
 
+    function varName() {
+      return '--' + (els.varName.value.trim().replace(/^-+/, '').replace(/[^a-zA-Z0-9_-]/g, '-') || 'color-primary');
+    }
     function renderCss() {
-      const name = '--' + (els.varName.value.trim().replace(/^-+/, '').replace(/[^a-zA-Z0-9_-]/g, '-') || 'color-primary');
+      const name = varName();
       const i = rgb8(color);
       const o = rgbToOklch(color);
       els.css.textContent = [
@@ -657,23 +727,36 @@
       render(opts);
     }
 
+    function showParseError(v) {
+      els.err.textContent = `Couldn't read “${v.trim().slice(0, 60)}” as a color — try #hex, rgb(), hsl(), oklch() or a CSS color name.`;
+      els.err.classList.remove('hidden');
+    }
+
     // ── Events ──────────────────────────────────────────────────────
     els.text.addEventListener('input', () => {
-      const c = parseColor(els.text.value);
-      if (!els.text.value.trim()) { els.err.classList.add('hidden'); return; }
-      if (!c) { els.err.classList.remove('hidden'); return; }
+      const v = els.text.value;
+      const c = parseColor(v);
+      if (!v.trim()) { els.err.classList.add('hidden'); return; }
+      if (!c) { showParseError(v); return; }
       els.err.classList.add('hidden');
       setColor(c, { fromText: true });
     });
-    els.text.addEventListener('blur', () => { if (parseColor(els.text.value)) render(); });
+    // Normalise the text on blur without rebuilding the page — a re-render
+    // here would replace the copy button the user is clicking.
+    els.text.addEventListener('blur', () => {
+      if (!parseColor(els.text.value)) return;
+      els.text.value = color.a < 1 ? toHex(color, true) : toHex(color);
+    });
+    els.text.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !els.err.classList.contains('hidden')) { e.preventDefault(); render(); }
+    });
 
     els.native.addEventListener('input', () => setColor({ ...parseColor(els.native.value), a: color.a }));
 
     for (const k of ['h', 's', 'l']) {
       els[k].addEventListener('input', () => {
         hsl = { h: +els.h.value, s: +els.s.value, l: +els.l.value };
-        const c = hslToRgb(hsl.h, hsl.s, hsl.l, color.a);
-        color = c;
+        color = hslToRgb(hsl.h, hsl.s, hsl.l, color.a);
         render({ fromSliders: true });
       });
     }
@@ -686,9 +769,16 @@
       const c = oklchToRgb(L, C, h);
       setColor({ ...rgb8(c), a: 1 });
     });
-    $('btn-reset').addEventListener('click', () => setColor(parseColor(DEFAULT)));
-    $('copy-css').addEventListener('click', () => copy(els.css.textContent, 'CSS variables'));
-    els.varName.addEventListener('input', renderCss);
+    els.reset.addEventListener('click', () => { setColor(parseColor(DEFAULT)); els.text.focus(); });
+    $('copy-css').addEventListener('click', (e) => copy(e.currentTarget, els.css.textContent, 'CSS variables'));
+    $('copy-all').addEventListener('click', (e) => copy(e.currentTarget, formats(color).map(([l, v]) => `${l}: ${v}`).join('\n'), 'all formats'));
+    $('copy-palette').addEventListener('click', (e) => copy(e.currentTarget, paletteHexes.join('\n'), 'palette'));
+    els.varName.value = prefs.varName;
+    els.varName.addEventListener('input', () => {
+      renderCss();
+      prefs.varName = els.varName.value.trim() || DEFAULT_PREFS.varName;
+      savePrefs();
+    });
 
     if ('EyeDropper' in window) {
       const btn = $('btn-eyedropper');
@@ -704,10 +794,16 @@
       if (e.target.closest('input, textarea')) return;
       const t = e.clipboardData?.getData('text') || '';
       const c = parseColor(t);
-      if (c) { e.preventDefault(); setColor(c); flash(`Pasted ${t.trim()}`); }
+      if (c) { e.preventDefault(); setColor(c); announce(`Pasted ${t.trim()}`); }
     });
 
+    // ── Init ────────────────────────────────────────────────────────
+    // A color in the URL hash (#ff6600 or #ff660080) wins over the default,
+    // so a link to the page can carry the color.
+    const fromHash = parseColor(decodeURIComponent(location.hash.slice(1)));
+    if (fromHash) { color = fromHash; hsl = rgbToHsl(color); }
     render();
+  })();
   </script>
 
 </body>

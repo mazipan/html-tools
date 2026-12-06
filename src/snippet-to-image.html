@@ -15,147 +15,45 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Two-column layout — controls left, preview right; collapses on mobile. */
-    .snip-layout {
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 1.5rem;
-      align-items: start;
-    }
-    @media (max-width: 900px) {
-      .snip-layout { grid-template-columns: 1fr; }
-    }
-
-    /* Sticky preview stage. */
-    .snip-stage {
-      position: sticky;
-      top: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    .snip-canvas-wrap {
-      width: 100%;
-      background: var(--bg-elevated, #0b1220);
-      border: 1px solid #1f2937;
-      border-radius: 0.75rem;
-      overflow: hidden;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 240px;
-    }
-    /* Checkerboard for transparent backgrounds — same idea as image-cropper. */
-    .snip-canvas-wrap.transparent {
-      background:
-        linear-gradient(45deg, #1f2937 25%, transparent 25%),
-        linear-gradient(-45deg, #1f2937 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #1f2937 75%),
-        linear-gradient(-45deg, transparent 75%, #1f2937 75%);
-      background-size: 16px 16px;
-      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-    }
-    .snip-canvas-wrap canvas {
-      display: block;
-      max-width: 100%;
-      height: auto;
-    }
-    .snip-loading {
+    /* Preview stage: the canvas scales down to fit; transparent mode adds .checker. */
+    .sn-stage { --stage-h: 20rem; padding: 1rem; }
+    .sn-stage canvas { display: block; max-width: 100%; height: auto; }
+    .sn-stage > .loader {
       position: absolute;
       inset: 0;
-      display: flex;
-      align-items: center;
       justify-content: center;
-      gap: 0.6rem;
-      background: rgba(11, 18, 32, 0.85);
-      color: #d1d5db;
-      font-size: 0.8rem;
-      backdrop-filter: blur(2px);
+      background: color-mix(in srgb, var(--surface) 85%, transparent);
       z-index: 1;
     }
-    .snip-loading.hidden { display: none; }
-    .snip-spinner {
-      width: 14px;
-      height: 14px;
-      border: 2px solid #374151;
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: snip-spin 0.6s linear infinite;
-    }
-    @keyframes snip-spin { to { transform: rotate(360deg); } }
-
-    /* Section labels on the controls column. */
-    .snip-section { margin-bottom: 1rem; }
-    .snip-section > .snip-section-label {
-      display: block;
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #6b7280;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 0.4rem;
-    }
+    .sn-stage > .empty-state { flex: 1; align-self: stretch; }
 
     /* Gradient picker — small swatches in a scrollable grid. */
-    .grad-grid {
+    .sn-grad-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 0.4rem;
       max-height: 10rem;
       overflow-y: auto;
       padding: 0.25rem;
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      background: color-mix(in srgb, #111827 50%, transparent);
     }
-    .grad-tile {
+    .sn-grad-tile {
       aspect-ratio: 16 / 9;
-      border-radius: 0.35rem;
+      border-radius: var(--radius-sm);
       cursor: pointer;
       border: 2px solid transparent;
       transition: transform 0.1s, border-color 0.1s;
     }
-    .grad-tile:hover { transform: scale(1.05); }
-    .grad-tile.on { border-color: var(--accent); }
+    .sn-grad-tile:hover { transform: scale(1.05); }
+    .sn-grad-tile[aria-pressed="true"] { border-color: var(--accent); outline: 1px solid var(--surface); outline-offset: -4px; }
 
-    /* The code textarea uses a tighter / monospace look. */
-    .code-input {
-      width: 100%;
-      min-height: 220px;
-      max-height: 480px;
-      resize: vertical;
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 0.78rem;
-      line-height: 1.5;
-      padding: 0.6rem 0.75rem;
-      background: #0b1220;
-      color: #e5e7eb;
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      tab-size: 2;
-    }
-    .code-input:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
-      border-color: var(--accent);
-    }
-
-    /* Restyle native color input. */
-    input[type="color"].swatch-input {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 2rem;
-      height: 2rem;
-      padding: 0;
-      border: 1px solid #374151;
-      border-radius: 0.4rem;
-      background: transparent;
-      cursor: pointer;
-    }
-    input[type="color"].swatch-input::-webkit-color-swatch-wrapper { padding: 2px; }
-    input[type="color"].swatch-input::-webkit-color-swatch { border: none; border-radius: 4px; }
-    input[type="color"].swatch-input::-moz-color-swatch { border: none; border-radius: 4px; }
+    .sn-range-row { display: flex; align-items: center; gap: 0.5rem; }
+    .sn-range-row .range { flex: 1 1 auto; min-width: 0; }
+    .sn-val { min-width: 2.5em; text-align: right; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .sn-editor.sn-drop { border-color: var(--accent); }
+    /* Stacked (< 1024 px): code + preview first, options after. */
+    @media (max-width: 1023px) { .sn-main { order: -1; } }
+    .sn-about h3 { font-weight: 600; color: var(--text-strong); margin-bottom: 0.5rem; }
+    .sn-about a { color: var(--accent-h); text-decoration: underline; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -184,215 +82,224 @@
       <p class="mt-1.5 text-sm text-gray-500">Paste code, pick a language and a VS Code theme, tweak window chrome and padding, export as PNG. Highlighting is VS Code-grade via Shiki; nothing leaves your browser.</p>
     </header>
 
-    <div class="snip-layout">
+    <div class="layout-sidebar mb-6" style="--sidebar-w: 20rem">
 
-      <!-- ── Controls column ────────────────────────────────────── -->
-      <div>
+      <!-- ── Options panel ─────────────────────────────────────── -->
+      <aside class="panel is-sticky" aria-label="Snippet options">
+        <div class="field">
+          <label for="lang-select" class="field-label">Language</label>
+          <select id="lang-select" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="theme-select" class="field-label">Theme</label>
+          <select id="theme-select" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="font-family" class="field-label">Font</label>
+          <select id="font-family" class="select">
+            <option value="ibm-plex-mono" selected>IBM Plex Mono</option>
+            <option value="jetbrains-mono">JetBrains Mono</option>
+            <option value="fira-code">Fira Code</option>
+          </select>
+        </div>
 
-        <!-- Code -->
-        <div class="snip-section">
-          <label for="code-input" class="snip-section-label">Code</label>
-          <textarea id="code-input" class="code-input" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-          <div class="toolbar mt-2" style="gap: 0.5rem;">
-            <button type="button" class="btn btn-secondary" id="btn-sample"><svg class="icon" aria-hidden="true"><use href="#lu-dices"/></svg> Random sample</button>
-            <button type="button" class="btn btn-secondary" id="btn-reset"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+        <hr class="panel-divider">
+
+        <div class="field">
+          <span id="chrome-label" class="field-label">Window</span>
+          <div class="field-group" role="group" aria-labelledby="chrome-label">
+            <button type="button" class="pill pill-sm" data-chrome="none" aria-pressed="false">None</button>
+            <button type="button" class="pill pill-sm" data-chrome="dots" aria-pressed="true">macOS dots</button>
+            <button type="button" class="pill pill-sm" data-chrome="title" aria-pressed="false">Title bar</button>
+          </div>
+        </div>
+        <div id="filename-row" class="field hidden">
+          <label for="filename-input" class="field-label">Title</label>
+          <input id="filename-input" type="text" class="input input-mono" placeholder="example.ts" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="field">
+          <span id="radius-label" class="field-label">Corner radius</span>
+          <div class="field-group" role="group" aria-labelledby="radius-label">
+            <button type="button" class="pill pill-sm" data-radius="0" aria-pressed="false">0</button>
+            <button type="button" class="pill pill-sm" data-radius="8" aria-pressed="false">8</button>
+            <button type="button" class="pill pill-sm" data-radius="12" aria-pressed="true">12</button>
+            <button type="button" class="pill pill-sm" data-radius="16" aria-pressed="false">16</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="switch"><input type="checkbox" id="shadow-toggle" checked><span>Shadow</span></label>
+          <div id="shadow-row" class="sn-range-row">
+            <input id="shadow-range" type="range" class="range" min="0" max="100" value="55" aria-label="Shadow intensity">
+            <span id="shadow-val" class="sn-val" aria-hidden="true">55</span>
           </div>
         </div>
 
-        <!-- Source (collapsible) -->
-        <details class="disclosure mb-4">
-          <summary><svg class="icon" aria-hidden="true"><use href="#lu-file-pen-line"/></svg> Source</summary>
-          <div class="disclosure-content"><div class="disclosure-body">
-            <div class="toolbar" style="gap: 0.5rem;">
-              <label class="flex items-center gap-1.5 text-xs text-gray-400" style="flex:1;">
-                Language
-                <select id="lang-select" class="select" style="flex:1; min-width:0;"></select>
-              </label>
-            </div>
-            <div class="toolbar mt-2" style="gap: 0.5rem;">
-              <label class="flex items-center gap-1.5 text-xs text-gray-400" style="flex:1;">
-                Theme
-                <select id="theme-select" class="select" style="flex:1; min-width:0;"></select>
-              </label>
-            </div>
-            <div class="toolbar mt-2" style="gap: 0.5rem;">
-              <label class="flex items-center gap-1.5 text-xs text-gray-400" style="flex:1;">
-                Font
-                <select id="font-family" class="select" style="flex:1; min-width:0;">
-                  <option value="ibm-plex-mono" selected>IBM Plex Mono</option>
-                  <option value="jetbrains-mono">JetBrains Mono</option>
-                  <option value="fira-code">Fira Code</option>
-                </select>
-              </label>
-            </div>
-          </div></div>
-        </details>
+        <hr class="panel-divider">
 
-        <!-- Window chrome (collapsible) -->
-        <details class="disclosure mb-4">
-          <summary><svg class="icon" aria-hidden="true"><use href="#lu-app-window"/></svg> Window</summary>
-          <div class="disclosure-content"><div class="disclosure-body">
-            <div class="toolbar" style="gap: 0.5rem;">
-              <label class="flex items-center gap-1.5 text-xs text-gray-400">
-                Chrome
-                <select id="chrome-select" class="select">
-                  <option value="none">None</option>
-                  <option value="dots" selected>macOS dots</option>
-                  <option value="title">Title bar</option>
-                </select>
-              </label>
-            </div>
-            <div id="filename-row" class="toolbar mt-2 hidden">
-              <input id="filename-input" type="text" class="input input-mono" placeholder="example.ts" style="flex:1;">
-            </div>
-            <div class="toolbar mt-2" style="gap: 0.75rem;">
-              <label class="flex items-center gap-1.5 text-xs text-gray-400">
-                Radius
-                <select id="radius-select" class="select">
-                  <option value="0">0</option>
-                  <option value="8">8</option>
-                  <option value="12" selected>12</option>
-                  <option value="16">16</option>
-                </select>
-              </label>
-              <label class="switch text-xs">
-                <input type="checkbox" id="shadow-toggle" checked>
-                <span>Shadow</span>
-              </label>
-            </div>
-            <div id="shadow-row" class="toolbar mt-2">
-              <label class="flex items-center gap-1.5 text-xs text-gray-400" style="flex:1;">
-                Shadow intensity
-                <input id="shadow-range" type="range" class="range" min="0" max="100" value="55" style="flex:1;">
-                <span id="shadow-val" class="text-gray-500 tabular-nums" style="min-width:2.5em;">55</span>
-              </label>
-            </div>
-          </div></div>
-        </details>
+        <div class="field">
+          <span id="bg-label" class="field-label">Background</span>
+          <div class="field-group" role="group" aria-labelledby="bg-label">
+            <button type="button" class="pill pill-sm inline-flex items-center gap-1.5" data-bg="gradient" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#lu-blend"/></svg> Gradient</button>
+            <button type="button" class="pill pill-sm inline-flex items-center gap-1.5" data-bg="solid" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-square"/></svg> Solid</button>
+            <button type="button" class="pill pill-sm inline-flex items-center gap-1.5" data-bg="transparent" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-square-dashed"/></svg> None</button>
+          </div>
+          <div id="bg-grad-panel" class="sn-grad-grid" role="group" aria-label="Gradient presets"></div>
+          <div id="bg-solid-panel" class="flex items-center gap-2 hidden">
+            <label class="color-btn" id="bg-solid-btn" style="--color-btn-c:#0b1220">
+              <input id="bg-solid-color" type="color" value="#0b1220" aria-label="Background colour">
+              <span class="color-btn-swatch"></span>
+              <span class="color-btn-hex" id="bg-solid-hex">0B1220</span>
+            </label>
+            <input id="bg-solid-text" type="text" class="input input-mono flex-1 min-w-0" value="#0b1220" aria-label="Background hex colour" spellcheck="false" autocomplete="off">
+          </div>
+          <p id="bg-none-hint" class="field-hint hidden">The PNG keeps an alpha channel; the window shadow stays.</p>
+        </div>
 
-        <!-- Background (collapsible) -->
-        <details class="disclosure mb-4">
-          <summary><svg class="icon" aria-hidden="true"><use href="#lu-palette"/></svg> Background</summary>
-          <div class="disclosure-content"><div class="disclosure-body">
-            <div class="flex gap-1 mb-2 border-b border-gray-800">
-              <button type="button" id="tab-bg-grad" class="tab-btn tab-btn-active" data-bg="gradient"><svg class="icon" aria-hidden="true"><use href="#lu-blend"/></svg> Gradient</button>
-              <button type="button" id="tab-bg-solid" class="tab-btn" data-bg="solid"><svg class="icon" aria-hidden="true"><use href="#lu-square"/></svg> Solid</button>
-              <button type="button" id="tab-bg-none"  class="tab-btn" data-bg="transparent"><svg class="icon" aria-hidden="true"><use href="#lu-square-dashed"/></svg> Transparent</button>
+        <hr class="panel-divider">
+
+        <div class="field">
+          <label for="pad-outer" class="field-label">Outer padding</label>
+          <div class="sn-range-row">
+            <input id="pad-outer" type="range" class="range" min="0" max="120" value="14">
+            <span id="pad-outer-val" class="sn-val" aria-hidden="true">14</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pad-inner" class="field-label">Inner padding</label>
+          <div class="sn-range-row">
+            <input id="pad-inner" type="range" class="range" min="8" max="48" value="14">
+            <span id="pad-inner-val" class="sn-val" aria-hidden="true">14</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="font-size" class="field-label">Font size</label>
+          <div class="sn-range-row">
+            <input id="font-size" type="range" class="range" min="12" max="22" value="14">
+            <span id="font-size-val" class="sn-val" aria-hidden="true">14</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="line-height" class="field-label">Line height</label>
+          <select id="line-height" class="select">
+            <option value="1.0">Tightest</option>
+            <option value="1.2">Tighter</option>
+            <option value="1.35">Tight</option>
+            <option value="1.5" selected>Normal</option>
+            <option value="1.7">Loose</option>
+            <option value="1.9">Looser</option>
+          </select>
+        </div>
+        <label class="switch"><input type="checkbox" id="line-numbers"><span>Line numbers</span></label>
+        <div id="width-field" class="field">
+          <span id="width-label" class="field-label">Width</span>
+          <div class="field-group" role="group" aria-labelledby="width-label">
+            <button type="button" class="pill pill-sm" data-width="auto" aria-pressed="true">Auto-fit</button>
+            <button type="button" class="pill pill-sm" data-width="1600" aria-pressed="false">Twitter 1600</button>
+            <button type="button" class="pill pill-sm" data-width="1080" aria-pressed="false">Square 1080</button>
+          </div>
+        </div>
+
+        <button type="button" id="btn-reset-opts" class="btn btn-secondary btn-sm self-start hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset options</button>
+      </aside>
+
+      <!-- ── Code + preview + export ───────────────────────────── -->
+      <div class="sn-main min-w-0 flex flex-col gap-4">
+        <section id="code-editor" class="editor sn-editor" style="--editor-h: 13rem">
+          <div class="editor-bar">
+            <label for="code-input" class="pane-title">Code</label>
+            <div class="pane-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-sample"><svg class="icon" aria-hidden="true"><use href="#lu-dices"/></svg> Random sample</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-open"><svg class="icon" aria-hidden="true"><use href="#lu-folder-open"/></svg> Open</button>
+              <input id="file-input" type="file" class="sr-only" tabindex="-1" aria-label="Open a code file" accept=".ts,.tsx,.mts,.cts,.js,.jsx,.mjs,.cjs,.html,.htm,.css,.json,.yaml,.yml,.md,.markdown,.py,.go,.rs,.rb,.java,.sh,.bash,.zsh,.sql,.txt,text/*,application/json">
+              <button type="button" class="btn-icon btn-icon-sm ghost" id="btn-clear" aria-label="Clear code" title="Clear code"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
             </div>
-            <div id="bg-grad-panel">
-              <div id="grad-grid" class="grad-grid"></div>
-            </div>
-            <div id="bg-solid-panel" class="hidden">
-              <div class="toolbar">
-                <input id="bg-solid-color" type="color" class="swatch-input" value="#0b1220">
-                <input id="bg-solid-text"  type="text"  class="input input-mono" value="#0b1220" style="flex:1;">
+          </div>
+          <div class="editor-body">
+            <textarea id="code-input" class="textarea textarea-code" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste or type code — Tab inserts two spaces. Or drop a file anywhere on the page."></textarea>
+          </div>
+          <div class="editor-foot">
+            <span id="code-meta" class="editor-foot-group" aria-live="polite">0 lines · 0 chars</span>
+            <span id="lang-badge" class="badge badge-queued">TypeScript</span>
+          </div>
+        </section>
+        <div id="err" class="error-bar hidden" role="alert"></div>
+        <div id="warn" class="warn-bar hidden" role="status"></div>
+
+        <section aria-labelledby="preview-h">
+          <div class="pane-head">
+            <h2 id="preview-h" class="pane-title">Preview</h2>
+            <span id="size-readout" class="stats text-gray-500" aria-live="polite"></span>
+          </div>
+          <div id="canvas-wrap" class="stage sn-stage">
+            <canvas id="snip-canvas" role="img" aria-label="Code snippet preview"></canvas>
+            <div id="empty" class="empty-state hidden">
+              <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-code-xml"/></svg>
+              <p class="empty-state-title">No code yet</p>
+              <p class="empty-state-hint">Paste or type a snippet above, open a file, or drop one anywhere on the page.</p>
+              <div class="empty-state-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-sample-empty"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
               </div>
             </div>
-          </div></div>
-        </details>
+            <p id="loading-overlay" class="loader" role="status" aria-live="polite">
+              <svg class="loader-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="3" fill="var(--accent)"/>
+                <circle cx="8" cy="8" r="3" fill="none" stroke="var(--accent)" stroke-width="1.5" class="loader-pulse-ring"/>
+              </svg>
+              <span class="loader-msg">Loading highlighter</span>
+              <span class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            </p>
+          </div>
+        </section>
 
-        <!-- Layout (collapsible) -->
-        <details class="disclosure mb-4">
-          <summary><svg class="icon" aria-hidden="true"><use href="#lu-ruler"/></svg> Layout</summary>
-          <div class="disclosure-content"><div class="disclosure-body">
-            <div class="toolbar" style="gap: 0.75rem;">
-              <label class="flex items-center gap-1.5 text-xs text-gray-400">
-                Outer pad
-                <input id="pad-outer" type="range" class="range" min="0" max="120" value="14" style="width:70px;">
-                <span id="pad-outer-val" class="text-gray-500 tabular-nums" style="min-width:2em;">14</span>
-              </label>
-              <label class="flex items-center gap-1.5 text-xs text-gray-400">
-                Inner pad
-                <input id="pad-inner" type="range" class="range" min="8" max="48" value="14" style="width:70px;">
-                <span id="pad-inner-val" class="text-gray-500 tabular-nums" style="min-width:2em;">14</span>
-              </label>
-            </div>
-            <div class="toolbar mt-2" style="gap: 0.75rem;">
-              <label class="flex items-center gap-1.5 text-xs text-gray-400">
-                Font size
-                <input id="font-size" type="range" class="range" min="12" max="22" value="14" style="width:70px;">
-                <span id="font-size-val" class="text-gray-500 tabular-nums" style="min-width:2em;">14</span>
-              </label>
-              <label class="flex items-center gap-1.5 text-xs text-gray-400">
-                Line height
-                <select id="line-height" class="select">
-                  <option value="1.0">Tightest</option>
-                  <option value="1.2">Tighter</option>
-                  <option value="1.35">Tight</option>
-                  <option value="1.5" selected>Normal</option>
-                  <option value="1.7">Loose</option>
-                  <option value="1.9">Looser</option>
-                </select>
-              </label>
-            </div>
-            <div class="toolbar mt-2" style="gap: 0.75rem;">
-              <label class="switch text-xs">
-                <input type="checkbox" id="line-numbers">
-                <span>Line numbers</span>
-              </label>
-              <label class="flex items-center gap-1.5 text-xs text-gray-400">
-                Width
-                <select id="width-preset" class="select">
-                  <option value="auto" selected>Auto-fit</option>
-                  <option value="1600">Twitter 1600</option>
-                  <option value="1080">Square 1080</option>
-                </select>
-              </label>
-            </div>
-          </div></div>
-        </details>
-
-      </div>
-
-      <!-- ── Canvas + export ───────────────────────────────────── -->
-      <div class="snip-stage">
-        <div id="canvas-wrap" class="snip-canvas-wrap">
-          <canvas id="snip-canvas" aria-label="Code snippet preview"></canvas>
-          <div id="loading-overlay" class="snip-loading"><span class="snip-spinner" aria-hidden="true"></span><span>Loading highlighter…</span></div>
-        </div>
-        <div class="flex flex-wrap gap-2 items-center">
-          <button class="btn btn-primary" id="btn-copy"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy PNG</button>
-          <button class="btn btn-secondary" id="btn-download"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PNG</button>
-          <span id="export-status" class="text-xs text-gray-500" aria-live="polite"></span>
-          <span class="ml-auto text-xs text-gray-600 tabular-nums" id="size-readout">— × —</span>
+        <div id="actions" class="action-bar">
+          <button type="button" class="btn btn-primary" id="btn-download"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PNG</button>
+          <button type="button" class="btn btn-secondary" id="btn-copy"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy PNG</button>
+          <span class="field-hint ml-auto"><kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">Enter</kbd> downloads</span>
         </div>
       </div>
-
     </div>
 
-    <section class="mt-12 grid gap-6 md:grid-cols-2">
-      <div>
-        <h2 class="text-xl font-bold text-white mb-4">About Code Snippet to Image</h2>
-        <p class="text-gray-400 leading-relaxed">Paste a snippet, pick a language and theme, and get a sharable PNG card — the same idea as Carbon, ray.so, or CodeImage, but entirely in your browser. Highlighting goes through <a href="https://shiki.style/" rel="noreferrer noopener" target="_blank" class="text-blue-400 hover:underline">Shiki</a>, which uses the exact TextMate grammars and theme JSON files VS Code ships, so the result reads identically to what you see in your editor.</p>
-      </div>
-      <div>
-        <h2 class="text-xl font-bold text-white mb-4">How to use</h2>
-        <ol class="text-gray-400 leading-relaxed space-y-2 list-decimal list-inside">
-          <li>Paste or type code in the editor — Tab inserts two spaces, like most code editors.</li>
-          <li>Pick the matching <strong class="text-gray-300">Language</strong> and a <strong class="text-gray-300">Theme</strong>; the canvas re-renders live.</li>
-          <li>Adjust <strong class="text-gray-300">Window</strong> chrome, <strong class="text-gray-300">Background</strong> (gradient, solid, or transparent), padding, and font size.</li>
-          <li>Hit <strong class="text-gray-300">Copy PNG</strong> for the clipboard, or <strong class="text-gray-300">Download PNG</strong> to save a file.</li>
-        </ol>
-      </div>
-      <div>
-        <h2 class="text-xl font-bold text-white mb-4">Common use cases</h2>
-        <ul class="text-gray-400 leading-relaxed space-y-2 list-disc list-inside">
-          <li>Screenshots for blog posts, slides, or release notes where you want syntax-aware highlighting.</li>
-          <li>Twitter / X / Bluesky cards showing a short function or config block.</li>
-          <li>Mock-up code samples for docs that need to look consistent across pages.</li>
-          <li>Pairing a code card with a <a href="/og-image-builder" class="text-blue-400 hover:underline">title card</a> for a richer share image.</li>
-        </ul>
-      </div>
-      <div>
-        <h2 class="text-xl font-bold text-white mb-4">Tips</h2>
-        <ul class="text-gray-400 leading-relaxed space-y-2 list-disc list-inside">
-          <li>Keep snippets short — 30 lines or so. The card is most readable when each line is easy to scan at thumbnail size.</li>
-          <li>For dark social-card backgrounds, a Dracula / GitHub Dark theme reads better; for light cards, GitHub Light / Vitesse Light.</li>
-          <li>Switching the background to <em>Transparent</em> keeps the window chrome's shadow and exports a PNG with an alpha channel — drop it on any surface.</li>
-          <li>If your line wraps, drop the font size by one step or pick a wider preset.</li>
-        </ul>
-      </div>
-    </section>
+    <details class="disclosure mb-4">
+      <summary><span class="inline-flex items-center gap-2"><svg class="icon" aria-hidden="true"><use href="#lu-book-open"/></svg> About &amp; how to use</span></summary>
+      <div class="disclosure-content"><div class="disclosure-body sn-about grid gap-6 md:grid-cols-2">
+        <div>
+          <h3>About Code Snippet to Image</h3>
+          <p class="leading-relaxed">Paste a snippet, pick a language and theme, and get a sharable PNG card — the same idea as Carbon, ray.so, or CodeImage, but entirely in your browser. Highlighting goes through <a href="https://shiki.style/" rel="noreferrer noopener" target="_blank">Shiki</a>, which uses the exact TextMate grammars and theme JSON files VS Code ships, so the result reads identically to what you see in your editor.</p>
+        </div>
+        <div>
+          <h3>How to use</h3>
+          <ol class="leading-relaxed space-y-2 list-decimal list-inside">
+            <li>Paste or type code in the editor (Tab inserts two spaces), open a file, or drop one on the page.</li>
+            <li>Pick the matching <strong>Language</strong> and a <strong>Theme</strong>; the preview re-renders live.</li>
+            <li>Adjust the <strong>Window</strong> chrome, <strong>Background</strong> (gradient, solid, or none), padding, and font size.</li>
+            <li>Hit <strong>Download PNG</strong> to save a file, or <strong>Copy PNG</strong> for the clipboard.</li>
+          </ol>
+        </div>
+      </div></div>
+    </details>
+    <details class="disclosure mb-6">
+      <summary><span class="inline-flex items-center gap-2"><svg class="icon" aria-hidden="true"><use href="#lu-lightbulb"/></svg> Use cases &amp; tips</span></summary>
+      <div class="disclosure-content"><div class="disclosure-body sn-about grid gap-6 md:grid-cols-2">
+        <div>
+          <h3>Common use cases</h3>
+          <ul class="leading-relaxed space-y-2 list-disc list-inside">
+            <li>Screenshots for blog posts, slides, or release notes where you want syntax-aware highlighting.</li>
+            <li>Twitter / X / Bluesky cards showing a short function or config block.</li>
+            <li>Mock-up code samples for docs that need to look consistent across pages.</li>
+            <li>Pairing a code card with a <a href="/og-image-builder">title card</a> for a richer share image.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Tips</h3>
+          <ul class="leading-relaxed space-y-2 list-disc list-inside">
+            <li>Keep snippets short — 30 lines or so. The card is most readable when each line is easy to scan at thumbnail size.</li>
+            <li>For dark social-card backgrounds, a Dracula / GitHub Dark theme reads better; for light cards, GitHub Light / Vitesse Light.</li>
+            <li>Switching the background to <em>None</em> keeps the window's shadow and exports a PNG with an alpha channel — drop it on any surface.</li>
+            <li>If a line is very long, drop the font size by one step or pick a wider preset.</li>
+          </ul>
+        </div>
+      </div></div>
+    </details>
 
   </main>
 

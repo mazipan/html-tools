@@ -142,7 +142,7 @@ const GRADIENTS = [
 
 // ── State ────────────────────────────────────────────────────
 const SAMPLE = `// Fetch JSON and render results.
-// Press "Load sample" to swap in another language.
+// Press "Random sample" to swap in another language.
 type User = { id: number; name: string; email: string };
 
 async function fetchUsers(): Promise<User[]> {
@@ -156,12 +156,12 @@ fetchUsers()
   .then(console.log);
 `;
 
-const state = {
-  code: SAMPLE,
-  lang: 'typescript',
+// Options persisted under PREFS_KEY. Code, language and title are content
+// (they travel with the snippet), so they are not remembered.
+const PREFS_KEY = 'snippet-to-image:prefs';
+const DEFAULTS = {
   theme: 'github-dark',
   chrome: 'dots', // 'none' | 'dots' | 'title'
-  filename: 'example.ts',
   radius: 12,
   shadow: true,
   shadowIntensity: 55,
@@ -175,6 +175,51 @@ const state = {
   fontFamily: 'ibm-plex-mono', // key into FONT_STACK
   lineNumbers: false,
   widthPreset: 'auto', // 'auto' | '1600' | '1080'
+};
+// Allowed values per option; anything else in storage falls back to the default.
+const PREF_CHECK = {
+  theme: (v) => THEMES.some(([k]) => k === v),
+  chrome: (v) => ['none', 'dots', 'title'].includes(v),
+  radius: (v) => [0, 8, 12, 16].includes(v),
+  shadow: (v) => typeof v === 'boolean',
+  shadowIntensity: (v) => Number.isFinite(v) && v >= 0 && v <= 100,
+  bgMode: (v) => ['gradient', 'solid', 'transparent'].includes(v),
+  bgGradient: (v) => Number.isInteger(v) && v >= 0 && v < GRADIENTS.length,
+  bgSolid: (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v),
+  padOuter: (v) => Number.isFinite(v) && v >= 0 && v <= 120,
+  padInner: (v) => Number.isFinite(v) && v >= 8 && v <= 48,
+  fontSize: (v) => Number.isFinite(v) && v >= 12 && v <= 22,
+  lineHeight: (v) => [1, 1.2, 1.35, 1.5, 1.7, 1.9].includes(v),
+  fontFamily: (v) => ['ibm-plex-mono', 'jetbrains-mono', 'fira-code'].includes(v),
+  lineNumbers: (v) => typeof v === 'boolean',
+  widthPreset: (v) => ['auto', '1600', '1080'].includes(v),
+};
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    const out = {};
+    for (const [k, ok] of Object.entries(PREF_CHECK)) if (k in p && ok(p[k])) out[k] = p[k];
+    return out;
+  } catch {
+    return {};
+  }
+}
+function savePrefs() {
+  const out = {};
+  for (const k of Object.keys(DEFAULTS)) out[k] = state[k];
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(out));
+  } catch {
+    /* storage full / disabled — options just won't persist */
+  }
+}
+
+const state = {
+  ...DEFAULTS,
+  ...loadPrefs(),
+  code: SAMPLE,
+  lang: 'typescript',
+  filename: 'example.ts',
 };
 
 const FONT_STACK = {
@@ -256,10 +301,24 @@ const sizeReadout = document.getElementById('size-readout');
 
 let tokenized = null;
 
+// The canvas lays text out on a fixed character grid, so a literal tab
+// would draw as zero / one column. Expand tabs to 2-column stops first.
+function expandTabs(text) {
+  if (!text.includes('\t')) return text;
+  return text
+    .split('\n')
+    .map((line) => {
+      let out = '';
+      for (const ch of line) out += ch === '\t' ? ' '.repeat(2 - (out.length % 2)) : ch;
+      return out;
+    })
+    .join('\n');
+}
+
 function tokenize() {
   if (!highlighter) return null;
   try {
-    const out = highlighter.codeToTokens(state.code, {
+    const out = highlighter.codeToTokens(expandTabs(state.code), {
       lang: state.lang,
       theme: state.theme,
     });
@@ -450,8 +509,10 @@ function roundRect(c, x, y, w, h, r) {
 }
 
 // Two-pass render: measure → resize the real canvas (dpr-scaled) → draw.
+const MAX_CANVAS = 16384; // past this, some browsers silently fail to encode
 function renderPreview() {
-  if (!tokenized) return;
+  renderShell();
+  if (!tokenized || !hasCode()) return;
   const measureCanvas = document.createElement('canvas');
   const measureCtx = measureCanvas.getContext('2d');
   const { wCss, hCss } = drawAll(measureCtx, { tokens: tokenized });
@@ -471,13 +532,18 @@ function renderPreview() {
   ctx.scale(dpr, dpr);
   drawAll(ctx, { tokens: tokenized });
 
-  canvasWrap.classList.toggle('transparent', state.bgMode === 'transparent');
   sizeReadout.textContent = `${wCss} × ${hCss} px`;
+  const tooBig = wCss > MAX_CANVAS || hCss > MAX_CANVAS;
+  setWarn(
+    tooBig
+      ? `The image is ${wCss} × ${hCss} px — larger than ${MAX_CANVAS} px on a side, which some browsers can't export. Shorten long lines or lower the font size.`
+      : '',
+  );
 }
 
 // Render to a fresh 1× canvas for export. Returns { canvas, w, h }.
 function renderForExport() {
-  if (!tokenized) return null;
+  if (!tokenized || !hasCode()) return null;
   const measureCanvas = document.createElement('canvas');
   const measureCtx = measureCanvas.getContext('2d');
   const { wCss, hCss } = drawAll(measureCtx, { tokens: tokenized });
@@ -510,31 +576,44 @@ function scheduleRetokenize() {
   }, 100);
 }
 
+let loadSeq = 0;
 async function changeLangOrTheme() {
-  showLoading('Loading…');
-  await Promise.all([ensureLang(state.lang), ensureTheme(state.theme)]);
+  if (!highlighter) return; // boot will tokenize with the current state
+  const seq = ++loadSeq;
+  showLoading('Loading grammar');
+  try {
+    await Promise.all([ensureLang(state.lang), ensureTheme(state.theme)]);
+  } catch (err) {
+    console.warn('[snippet-to-image] lang/theme load failed', err);
+    setError(
+      `Couldn't load the ${langLabel(state.lang)} grammar or the ${themeLabel(state.theme)} theme. Check your connection and try again.`,
+    );
+  }
+  if (seq !== loadSeq) return; // a newer switch is in flight
   tokenized = tokenize();
   hideLoading();
   scheduleRepaint();
 }
 
 function showLoading(msg) {
-  loadingOverlay.querySelector('span:last-child').textContent = msg;
+  loadingOverlay.querySelector('.loader-msg').textContent = msg;
   loadingOverlay.classList.remove('hidden');
+  for (const b of [btnDownload, btnCopy]) b.disabled = true;
 }
 function hideLoading() {
   loadingOverlay.classList.add('hidden');
+  for (const b of [btnDownload, btnCopy]) b.disabled = false;
 }
 
 // ── DOM wiring ───────────────────────────────────────────────
 const $ = (id) => document.getElementById(id);
 const codeInput = $('code-input');
+const codeEditor = $('code-editor');
+const fileInput = $('file-input');
 const langSelect = $('lang-select');
 const themeSelect = $('theme-select');
-const chromeSelect = $('chrome-select');
 const filenameRow = $('filename-row');
 const filenameInput = $('filename-input');
-const radiusSelect = $('radius-select');
 const shadowToggle = $('shadow-toggle');
 const shadowRange = $('shadow-range');
 const shadowVal = $('shadow-val');
@@ -547,14 +626,101 @@ const fontSizeVal = $('font-size-val');
 const lineHeight = $('line-height');
 const fontFamily = $('font-family');
 const lineNumbers = $('line-numbers');
-const widthPreset = $('width-preset');
 const bgSolidColor = $('bg-solid-color');
 const bgSolidText = $('bg-solid-text');
-const gradGrid = $('grad-grid');
-const tabGrad = $('tab-bg-grad');
-const tabSolid = $('tab-bg-solid');
-const tabNone = $('tab-bg-none');
-const exportStatus = $('export-status');
+const gradGrid = $('bg-grad-panel');
+const btnDownload = $('btn-download');
+const btnCopy = $('btn-copy');
+const errBar = $('err');
+const warnBar = $('warn');
+
+const langLabel = (k) => LANGS.find(([v]) => v === k)?.[1] ?? k;
+const themeLabel = (k) => THEMES.find(([v]) => v === k)?.[1] ?? k;
+const hasCode = () => state.code.trim() !== '';
+
+function setError(msg) {
+  errBar.textContent = msg;
+  errBar.classList.toggle('hidden', !msg);
+}
+function setWarn(msg) {
+  warnBar.textContent = msg;
+  warnBar.classList.toggle('hidden', !msg);
+}
+
+// Everything around the canvas that depends on state: empty state,
+// hidden actions, editor foot, option visibility.
+function renderShell() {
+  const has = hasCode();
+  $('empty').classList.toggle('hidden', has);
+  canvas.classList.toggle('hidden', !has);
+  $('actions').classList.toggle('hidden', !has);
+  sizeReadout.classList.toggle('hidden', !has);
+  $('btn-clear').classList.toggle('hidden', state.code === '');
+  canvasWrap.classList.toggle('checker', state.bgMode === 'transparent');
+  if (!has) setWarn('');
+
+  const lines = state.code === '' ? 0 : state.code.split('\n').length;
+  const longest = state.code.split('\n').reduce((m, l) => Math.max(m, l.length), 0);
+  $('code-meta').textContent =
+    `${lines} line${lines === 1 ? '' : 's'} · ${state.code.length} chars · longest ${longest}`;
+  $('lang-badge').textContent = langLabel(state.lang);
+}
+
+function syncControls() {
+  langSelect.value = state.lang;
+  themeSelect.value = state.theme;
+  fontFamily.value = state.fontFamily;
+  filenameInput.value = state.filename;
+  shadowToggle.checked = state.shadow;
+  shadowRange.value = state.shadowIntensity;
+  shadowVal.textContent = state.shadowIntensity;
+  padOuter.value = state.padOuter;
+  padOuterVal.textContent = state.padOuter;
+  padInner.value = state.padInner;
+  padInnerVal.textContent = state.padInner;
+  fontSize.value = state.fontSize;
+  fontSizeVal.textContent = state.fontSize;
+  lineHeight.value = String(state.lineHeight === 1 ? '1.0' : state.lineHeight);
+  lineNumbers.checked = state.lineNumbers;
+  bgSolidColor.value = state.bgSolid;
+  bgSolidText.value = state.bgSolid;
+  $('bg-solid-hex').textContent = state.bgSolid.slice(1).toUpperCase();
+  $('bg-solid-btn').style.setProperty('--color-btn-c', state.bgSolid);
+  const press = (sel, attr, val) =>
+    document
+      .querySelectorAll(sel)
+      .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
+  press('[data-chrome]', 'chrome', state.chrome);
+  press('[data-radius]', 'radius', state.radius);
+  press('[data-width]', 'width', state.widthPreset);
+  press('[data-bg]', 'bg', state.bgMode);
+  document
+    .querySelectorAll('[data-chrome],[data-radius],[data-width],[data-bg]')
+    .forEach((b) => b.classList.toggle('on', b.getAttribute('aria-pressed') === 'true'));
+  gradGrid
+    .querySelectorAll('.sn-grad-tile')
+    .forEach((t, i) => t.setAttribute('aria-pressed', String(i === state.bgGradient)));
+
+  // Hide what does nothing in the current mode.
+  filenameRow.classList.toggle('hidden', state.chrome !== 'title');
+  $('shadow-row').classList.toggle('hidden', !state.shadow);
+  gradGrid.classList.toggle('hidden', state.bgMode !== 'gradient');
+  $('bg-solid-panel').classList.toggle('hidden', state.bgMode !== 'solid');
+  $('bg-none-hint').classList.toggle('hidden', state.bgMode !== 'transparent');
+  $('width-field').classList.toggle('hidden', state.bgMode === 'transparent'); // width presets need a background
+  $('btn-reset-opts').classList.toggle(
+    'hidden',
+    Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k]),
+  );
+}
+
+// Option changed: persist, refresh controls, repaint.
+function setOpt(patch) {
+  Object.assign(state, patch);
+  savePrefs();
+  syncControls();
+  scheduleRepaint();
+}
 
 for (const [val, label] of LANGS) {
   const opt = document.createElement('option');
@@ -568,45 +734,32 @@ for (const [val, label] of THEMES) {
   opt.textContent = label;
   themeSelect.appendChild(opt);
 }
-langSelect.value = state.lang;
-themeSelect.value = state.theme;
 
 GRADIENTS.forEach((g, i) => {
   const tile = document.createElement('button');
   tile.type = 'button';
-  tile.className = 'grad-tile' + (i === state.bgGradient ? ' on' : '');
+  tile.className = 'sn-grad-tile';
   tile.title = g.name;
-  const css = `linear-gradient(${g.angle}deg, ${g.stops.join(', ')})`;
-  tile.style.background = css;
-  tile.addEventListener('click', () => {
-    state.bgGradient = i;
-    gradGrid.querySelectorAll('.grad-tile').forEach((el) => el.classList.remove('on'));
-    tile.classList.add('on');
-    scheduleRepaint();
-  });
+  tile.setAttribute('aria-label', `${g.name} gradient`);
+  tile.style.background = `linear-gradient(${g.angle}deg, ${g.stops.join(', ')})`;
+  tile.addEventListener('click', () => setOpt({ bgGradient: i }));
   gradGrid.appendChild(tile);
 });
 
 codeInput.value = state.code;
 
-function syncFilenameRow() {
-  filenameRow.classList.toggle('hidden', state.chrome !== 'title');
-}
-syncFilenameRow();
-filenameInput.value = state.filename;
-
 codeInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Tab') {
+  if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     const start = codeInput.selectionStart;
     const end = codeInput.selectionEnd;
-    codeInput.value = codeInput.value.slice(0, start) + '  ' + codeInput.value.slice(end);
-    codeInput.selectionStart = codeInput.selectionEnd = start + 2;
+    codeInput.setRangeText('  ', start, end, 'end');
     codeInput.dispatchEvent(new Event('input'));
   }
 });
 codeInput.addEventListener('input', () => {
   state.code = codeInput.value;
+  renderShell();
   scheduleRetokenize();
 });
 
@@ -629,119 +782,97 @@ const EXT_BY_LANG = {
   sql: 'sql',
 };
 const EXT_PATTERN = /^example\.(ts|js|tsx|jsx|html|css|json|yaml|md|py|go|rs|rb|java|sh|sql)$/;
+// File extension → language, for opened / dropped files.
+const LANG_BY_EXT = {
+  ...Object.fromEntries(Object.entries(EXT_BY_LANG).map(([l, e]) => [e, l])),
+  mts: 'typescript',
+  cts: 'typescript',
+  mjs: 'javascript',
+  cjs: 'javascript',
+  htm: 'html',
+  yml: 'yaml',
+  markdown: 'markdown',
+  bash: 'shellscript',
+  zsh: 'shellscript',
+};
 
-langSelect.addEventListener('change', () => {
-  state.lang = langSelect.value;
+function setLang(lang) {
+  state.lang = lang;
+  langSelect.value = lang;
   if (EXT_PATTERN.test(state.filename)) {
     state.filename = `example.${EXT_BY_LANG[state.lang] || 'txt'}`;
     filenameInput.value = state.filename;
   }
+  renderShell();
   changeLangOrTheme();
-});
+}
+langSelect.addEventListener('change', () => setLang(langSelect.value));
 themeSelect.addEventListener('change', () => {
   state.theme = themeSelect.value;
+  savePrefs();
+  syncControls();
   changeLangOrTheme();
 });
 
-chromeSelect.addEventListener('change', () => {
-  state.chrome = chromeSelect.value;
-  syncFilenameRow();
-  scheduleRepaint();
-});
+document
+  .querySelectorAll('[data-chrome]')
+  .forEach((b) => b.addEventListener('click', () => setOpt({ chrome: b.dataset.chrome })));
+document
+  .querySelectorAll('[data-radius]')
+  .forEach((b) => b.addEventListener('click', () => setOpt({ radius: Number(b.dataset.radius) })));
+document
+  .querySelectorAll('[data-width]')
+  .forEach((b) => b.addEventListener('click', () => setOpt({ widthPreset: b.dataset.width })));
+document
+  .querySelectorAll('[data-bg]')
+  .forEach((b) => b.addEventListener('click', () => setOpt({ bgMode: b.dataset.bg })));
+
 filenameInput.addEventListener('input', () => {
   state.filename = filenameInput.value;
   scheduleRepaint();
 });
-
-radiusSelect.addEventListener('change', () => {
-  state.radius = Number(radiusSelect.value);
-  scheduleRepaint();
-});
-shadowToggle.addEventListener('change', () => {
-  state.shadow = shadowToggle.checked;
-  scheduleRepaint();
-});
-shadowRange.addEventListener('input', () => {
-  state.shadowIntensity = Number(shadowRange.value);
-  shadowVal.textContent = state.shadowIntensity;
-  scheduleRepaint();
-});
-
-padOuter.addEventListener('input', () => {
-  state.padOuter = Number(padOuter.value);
-  padOuterVal.textContent = state.padOuter;
-  scheduleRepaint();
-});
-padInner.addEventListener('input', () => {
-  state.padInner = Number(padInner.value);
-  padInnerVal.textContent = state.padInner;
-  scheduleRepaint();
-});
-fontSize.addEventListener('input', () => {
-  state.fontSize = Number(fontSize.value);
-  fontSizeVal.textContent = state.fontSize;
-  scheduleRepaint();
-});
-lineHeight.addEventListener('change', () => {
-  state.lineHeight = Number(lineHeight.value);
-  scheduleRepaint();
-});
+shadowToggle.addEventListener('change', () => setOpt({ shadow: shadowToggle.checked }));
+shadowRange.addEventListener('input', () => setOpt({ shadowIntensity: Number(shadowRange.value) }));
+padOuter.addEventListener('input', () => setOpt({ padOuter: Number(padOuter.value) }));
+padInner.addEventListener('input', () => setOpt({ padInner: Number(padInner.value) }));
+fontSize.addEventListener('input', () => setOpt({ fontSize: Number(fontSize.value) }));
+lineHeight.addEventListener('change', () => setOpt({ lineHeight: Number(lineHeight.value) }));
+lineNumbers.addEventListener('change', () => setOpt({ lineNumbers: lineNumbers.checked }));
 fontFamily.addEventListener('change', async () => {
-  state.fontFamily = fontFamily.value;
+  setOpt({ fontFamily: fontFamily.value });
   await ensureFont(state.fontFamily);
   scheduleRepaint();
 });
-lineNumbers.addEventListener('change', () => {
-  state.lineNumbers = lineNumbers.checked;
-  scheduleRepaint();
-});
-widthPreset.addEventListener('change', () => {
-  state.widthPreset = widthPreset.value;
-  scheduleRepaint();
-});
 
-function setBgMode(mode) {
-  state.bgMode = mode;
-  $('bg-grad-panel').classList.toggle('hidden', mode !== 'gradient');
-  $('bg-solid-panel').classList.toggle('hidden', mode !== 'solid');
-  for (const t of [tabGrad, tabSolid, tabNone]) {
-    t.classList.toggle('tab-btn-active', t.dataset.bg === mode);
-  }
-  scheduleRepaint();
-}
-tabGrad.addEventListener('click', () => setBgMode('gradient'));
-tabSolid.addEventListener('click', () => setBgMode('solid'));
-tabNone.addEventListener('click', () => setBgMode('transparent'));
-
-bgSolidColor.addEventListener('input', () => {
-  state.bgSolid = bgSolidColor.value;
-  bgSolidText.value = state.bgSolid;
-  scheduleRepaint();
-});
+const expandHex = (v) =>
+  (v.length === 4 ? '#' + [...v.slice(1)].map((ch) => ch + ch).join('') : v).toLowerCase();
+bgSolidColor.addEventListener('input', () => setOpt({ bgSolid: bgSolidColor.value.toLowerCase() }));
 bgSolidText.addEventListener('change', () => {
   const v = bgSolidText.value.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(v) || /^#[0-9a-fA-F]{3}$/.test(v)) {
-    state.bgSolid = v;
-    bgSolidColor.value =
-      v.length === 4
-        ? '#' +
-          v
-            .slice(1)
-            .split('')
-            .map((ch) => ch + ch)
-            .join('')
-        : v;
-    scheduleRepaint();
+  const hex = v.startsWith('#') ? v : `#${v}`;
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) {
+    setError('');
+    setOpt({ bgSolid: expandHex(hex) });
   } else {
+    setError(`"${v}" isn't a hex colour — use #rgb or #rrggbb, e.g. #0b1220.`);
     bgSolidText.value = state.bgSolid;
   }
+});
+
+$('btn-reset-opts').addEventListener('click', async () => {
+  const fontChanged = state.fontFamily !== DEFAULTS.fontFamily;
+  const themeChanged = state.theme !== DEFAULTS.theme;
+  setOpt({ ...DEFAULTS });
+  if (fontChanged) await ensureFont(state.fontFamily);
+  if (themeChanged) changeLangOrTheme();
+  langSelect.focus();
 });
 
 const SAMPLES = [
   ['typescript', SAMPLE],
   [
     'python',
-    `# Greet by name and squareroot.
+    `# Greet by name and print a square root.
 import math
 
 def greet(name: str) -> str:
@@ -788,8 +919,9 @@ fn main() {
 `,
   ],
 ];
+
 let sampleIdx = -1;
-$('btn-sample').addEventListener('click', async () => {
+async function loadSample() {
   // Pick a different sample than the one currently loaded so each click
   // visibly changes the preview.
   let next = sampleIdx;
@@ -799,85 +931,194 @@ $('btn-sample').addEventListener('click', async () => {
   sampleIdx = next;
   const [lang, src] = SAMPLES[sampleIdx];
   state.code = src;
-  state.lang = lang;
   codeInput.value = src;
-  langSelect.value = lang;
+  sourceStem = '';
   state.filename = `example.${EXT_BY_LANG[lang] || 'txt'}`;
   filenameInput.value = state.filename;
-  await changeLangOrTheme();
-});
+  setError('');
+  setLang(lang);
+}
+$('btn-sample').addEventListener('click', loadSample);
+$('btn-sample-empty').addEventListener('click', loadSample);
 
-$('btn-reset').addEventListener('click', () => {
+$('btn-clear').addEventListener('click', () => {
   state.code = '';
   codeInput.value = '';
+  sourceStem = '';
+  setError('');
   codeInput.focus();
+  renderShell();
   scheduleRetokenize();
 });
 
+// ── Open / drop a file ───────────────────────────────────────
+let sourceStem = ''; // stem of the opened file, used to name the PNG
+const MAX_FILE = 2 * 1024 * 1024;
+async function loadFile(file) {
+  if (!file) return;
+  if (file.size > MAX_FILE) {
+    setError(
+      `${file.name} is ${(file.size / 1048576).toFixed(1)} MB — snippets over 2 MB are too big to render as an image.`,
+    );
+    return;
+  }
+  let text;
+  try {
+    text = await file.text();
+  } catch {
+    setError(`Couldn't read ${file.name}.`);
+    return;
+  }
+  if (text.includes('\u0000')) {
+    setError(`${file.name} looks like a binary file, not source code.`);
+    return;
+  }
+  setError('');
+  const dot = file.name.lastIndexOf('.');
+  const ext = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : '';
+  sourceStem = dot > 0 ? file.name.slice(0, dot) : file.name;
+  state.code = text.replace(/\r\n?/g, '\n');
+  codeInput.value = state.code;
+  state.filename = file.name;
+  filenameInput.value = state.filename;
+  const lang = LANG_BY_EXT[ext];
+  if (lang) setLang(lang);
+  else {
+    renderShell();
+    scheduleRetokenize();
+  }
+}
+$('btn-open').addEventListener('click', () => fileInput.click());
+// The real load path: also used by the homepage handoff (file-handoff.js).
+fileInput.addEventListener('change', () => {
+  loadFile(fileInput.files?.[0]);
+  fileInput.value = '';
+});
+
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragenter', (e) => {
+  if (!hasFiles(e)) return;
+  dragDepth++;
+  codeEditor.classList.add('sn-drop');
+});
+document.addEventListener('dragleave', (e) => {
+  if (!hasFiles(e)) return;
+  if (--dragDepth <= 0) {
+    dragDepth = 0;
+    codeEditor.classList.remove('sn-drop');
+  }
+});
+document.addEventListener('dragover', (e) => {
+  if (hasFiles(e)) e.preventDefault();
+});
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  codeEditor.classList.remove('sn-drop');
+  loadFile(e.dataTransfer.files[0]);
+});
+
 // ── Export ───────────────────────────────────────────────────
-function flashStatus(msg, ms = 2000) {
-  exportStatus.textContent = msg;
-  if (flashStatus._t) clearTimeout(flashStatus._t);
-  flashStatus._t = setTimeout(() => {
-    exportStatus.textContent = '';
-  }, ms);
+function exportName() {
+  if (sourceStem) return `${sourceStem}.png`;
+  const custom = state.chrome === 'title' && state.filename && !EXT_PATTERN.test(state.filename);
+  if (custom) {
+    const stem = state.filename
+      .replace(/\.[^.]+$/, '')
+      .replace(/[\\/:*?"<>|]+/g, '-')
+      .trim();
+    if (stem) return `${stem}.png`;
+  }
+  return 'snippet-to-image.png';
 }
 
-function downloadPNG() {
-  const result = renderForExport();
-  if (!result) return;
-  result.canvas.toBlob((blob) => {
-    if (!blob) {
-      flashStatus('Export failed', 3000);
-      return;
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `snippet-${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    flashStatus('Downloaded ✓');
-  }, 'image/png');
+function flash(btn, msg) {
+  if (!btn.dataset.orig) btn.dataset.orig = btn.innerHTML;
+  btn.textContent = msg;
+  clearTimeout(btn._t);
+  btn._t = setTimeout(() => {
+    btn.innerHTML = btn.dataset.orig;
+    delete btn.dataset.orig;
+  }, 1500);
 }
-function copyPNG() {
+
+function toPngBlob() {
   const result = renderForExport();
-  if (!result) return;
+  if (!result) return Promise.resolve(null);
+  return new Promise((resolve) => result.canvas.toBlob(resolve, 'image/png'));
+}
+
+async function downloadPNG() {
+  const blob = await toPngBlob();
+  if (!blob) {
+    setError(
+      "Couldn't encode the PNG — the image may be too large for this browser. Shorten long lines or lower the font size.",
+    );
+    return false;
+  }
+  setError('');
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = exportName();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  flash(btnDownload, '✓ Downloaded');
+  return true;
+}
+async function copyPNG() {
   if (!window.ClipboardItem || !navigator.clipboard?.write) {
-    flashStatus('Clipboard not supported — downloading instead', 2500);
+    setWarn("This browser can't copy images to the clipboard — downloaded the PNG instead.");
     return downloadPNG();
   }
-  result.canvas.toBlob(async (blob) => {
-    if (!blob) {
-      flashStatus('Copy failed', 3000);
-      return;
-    }
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      flashStatus('Copied ✓');
-    } catch (err) {
-      console.warn('[snippet-to-image] clipboard write failed', err);
-      flashStatus('Clipboard blocked — downloading instead', 2500);
-      downloadPNG();
-    }
-  }, 'image/png');
+  try {
+    // Pass the blob as a promise so Safari keeps the user-gesture context.
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'image/png': toPngBlob().then((b) => b || Promise.reject(new Error('encode failed'))),
+      }),
+    ]);
+    setError('');
+    flash(btnCopy, '✓ Copied!');
+  } catch (err) {
+    console.warn('[snippet-to-image] clipboard write failed', err);
+    setWarn('The clipboard was blocked — downloaded the PNG instead.');
+    downloadPNG();
+  }
 }
-$('btn-download').addEventListener('click', downloadPNG);
-$('btn-copy').addEventListener('click', copyPNG);
+btnDownload.addEventListener('click', downloadPNG);
+btnCopy.addEventListener('click', copyPNG);
+
+// Ctrl/⌘+Enter downloads (works from the editor too — it's not a text shortcut).
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && hasCode() && !btnDownload.disabled) {
+    e.preventDefault();
+    downloadPNG();
+  }
+});
 
 // ── Boot ─────────────────────────────────────────────────────
+syncControls();
+renderShell();
 (async () => {
   try {
+    showLoading('Loading highlighter');
     await initHighlighter();
-    await ensureFont(state.fontFamily);
+    await Promise.all([
+      ensureFont(state.fontFamily),
+      ensureLang(state.lang),
+      ensureTheme(state.theme),
+    ]);
     tokenized = tokenize();
     hideLoading();
     scheduleRepaint();
   } catch (err) {
     console.error('[snippet-to-image] init failed', err);
-    loadingOverlay.querySelector('span:last-child').textContent =
-      'Failed to load highlighter — see console.';
+    loadingOverlay.classList.add('hidden');
+    setError("Couldn't load the syntax highlighter. Reload the page to try again.");
   }
 })();
