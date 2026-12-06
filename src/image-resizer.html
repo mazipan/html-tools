@@ -15,78 +15,36 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .row-card {
-      display: grid;
-      grid-template-columns: 56px minmax(0, 1fr);
-      gap: 0.6rem 0.75rem;
-      align-items: center;
-      padding: 0.65rem 0.85rem;
-      border: 1px solid #1f2937;
-      border-radius: 0.6rem;
-      background: rgba(17, 24, 39, 0.55);
+    /* Workbench frame shared by image-converter / image-compressor / image-resizer
+       (identical block in each page; prefixed wb- so it can't collide). */
+    .wb-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 13rem; padding: 2rem 1.5rem; text-align: center; }
+    .wb-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wb-drop.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
+    .wb-drop-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+    .wb-drop-compact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+    .wb-sample { display: flex; justify-content: center; margin-top: 0.75rem; }
+    .wb-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
+    .wb-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .wb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
+    .wb-stage { --stage-h: 16rem; padding: 1rem; }
+    .wb-view { position: relative; width: min(100%, calc(26rem * var(--wb-ar, 1.5))); aspect-ratio: var(--wb-ar, 1.5); }
+    .wb-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-top: 0.75rem; color: var(--text-muted); }
+    .wb-stats b { font-weight: 500; color: var(--text); }
+    .wb-k { margin-right: 0.35rem; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-subtle); }
+    .wb-queue { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .wb-card { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.75rem; padding: 0.6rem 0.75rem; }
+    .wb-card > .thumb-box { width: 3.5rem; aspect-ratio: 1; }
+    .wb-card-main { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+    .wb-card-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; color: var(--text-muted); }
+    .wb-card-actions { display: flex; gap: 0.125rem; }
+    .wb-card-compare { grid-column: 1 / -1; display: flex; justify-content: center; }
+    .wb-card-compare > .diff-wrap { width: min(100%, calc(20rem * var(--wb-ar, 1.5))); aspect-ratio: var(--wb-ar, 1.5); }
+    .wb-err { font-size: 0.75rem; color: var(--danger); }
+    @media (max-width: 639px) {
+      .wb-card { grid-template-columns: 3rem minmax(0, 1fr); }
+      .wb-card > .thumb-box { width: 3rem; }
+      .wb-card-actions { grid-column: 1 / -1; justify-content: flex-end; }
     }
-    .row-card:hover { border-color: #374151; }
-    .row-card .thumb {
-      width: 56px;
-      height: 56px;
-      border-radius: 0.4rem;
-      background: #0b1220;
-      object-fit: cover;
-      border: 1px solid #1f2937;
-    }
-    .row-card .row-stats { line-height: 1.35; }
-    .row-card .row-actions {
-      display: flex;
-      gap: 0.4rem;
-      grid-column: 1 / -1;
-      justify-self: end;
-    }
-    @media (min-width: 640px) {
-      .row-card { grid-template-columns: 56px minmax(0, 1fr) auto; }
-      .row-card .row-actions { grid-column: auto; justify-self: auto; }
-    }
-    .summary-bar {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      background: rgba(3, 7, 18, 0.92);
-      backdrop-filter: blur(6px);
-      border: 1px solid #1f2937;
-      border-radius: 0.65rem;
-      padding: 0.6rem 0.9rem;
-      margin-bottom: 0.75rem;
-    }
-    .mode-panel { display: none; }
-    .mode-panel.on { display: block; }
-    /* Single-file mode — wide card with a hero preview or a diff-slider compare. */
-    .single-card {
-      border: 1px solid #1f2937;
-      border-radius: 0.7rem;
-      background: rgba(17, 24, 39, 0.55);
-      padding: 1rem;
-    }
-    .single-card .preview-area {
-      display: block;
-      max-width: 100%;
-      max-height: 480px;
-      margin: 0 auto 0.9rem;
-      border-radius: 0.5rem;
-      border: 1px solid #1f2937;
-      background: #0b1220;
-      /* aspect-ratio set inline per item */
-    }
-    .single-card .diff-wrap.preview-area {
-      /* Keep diff-wrap's own checker background for transparency previews. */
-      background:
-        linear-gradient(45deg, #1f2937 25%, transparent 25%),
-        linear-gradient(-45deg, #1f2937 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #1f2937 75%),
-        linear-gradient(-45deg, transparent 75%, #1f2937 75%);
-      background-size: 16px 16px;
-      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-    }
-    .single-stats { line-height: 1.4; margin-bottom: 0.8rem; }
-    .single-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -115,201 +73,268 @@
       <p class="mt-1.5 text-sm text-gray-500">Resize PNG, JPEG, WebP, and AVIF images locally — max dimensions, exact size, or percentage. Batch-friendly with social-card presets.</p>
     </header>
 
-    <!-- Drop zone -->
-    <div id="drop" class="drop-zone p-8 mb-5 text-center" tabindex="0" role="button" aria-label="Drop images here, or click to choose files">
-      <div id="drop-empty">
-        <div class="text-3xl mb-2" aria-hidden="true">📐</div>
-        <p class="text-sm text-gray-300 font-medium">Drop image(s) here, click to choose, or paste with Ctrl/Cmd+V</p>
-        <p class="text-xs text-gray-500 mt-1.5">Accepts PNG, JPEG, WebP, AVIF, BMP — up to 100 files</p>
+    <!-- Input -->
+    <section class="mb-6" aria-label="Add images">
+      <label id="drop" class="drop-zone wb-drop">
+        <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp,image/gif" multiple class="sr-only">
+        <span id="drop-full" class="contents">
+          <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-image-up"/></svg></span>
+          <span class="wb-drop-title">Drop images or click to browse</span>
+          <span class="field-hint">PNG, JPEG, WebP, AVIF or BMP · up to 100 files · or paste with <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">V</kbd></span>
+        </span>
+        <span id="drop-compact" class="wb-drop-compact hidden"><svg class="icon" aria-hidden="true"><use href="#lu-image-plus"/></svg> Add more images <span class="field-hint">drop, click or paste</span></span>
+      </label>
+      <div id="sample-row" class="wb-sample">
+        <button id="sample-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
       </div>
-      <div id="drop-compact" class="hidden text-xs text-gray-500">+ Drop more · click · paste</div>
-    </div>
-    <input id="file-input" type="file" accept="image/*" multiple class="hidden">
+      <div id="error" class="error-bar hidden mt-4" role="alert"></div>
+    </section>
 
-    <div id="error-bar" class="hidden error-bar mb-4"></div>
-
-    <!-- Controls -->
-    <section id="controls" class="hidden border border-gray-800 rounded-xl bg-gray-900/40 p-5 mb-5">
-
-      <!-- Output decisions (top — what comes out) -->
-      <div class="grid gap-5 md:grid-cols-2">
-        <div id="format-wrap">
-          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Output format</label>
-          <div class="flex flex-wrap gap-1.5">
-            <button class="pill" data-format="same" type="button">Same as input</button>
-            <button class="pill" data-format="png"  type="button">PNG</button>
-            <button class="pill" data-format="jpeg" type="button">JPEG</button>
-            <button class="pill" data-format="webp" type="button">WebP</button>
+    <div id="workspace" class="layout-sidebar hidden" style="--sidebar-w: 18rem">
+      <!-- Options -->
+      <aside class="panel is-sticky" aria-label="Resize options">
+        <div class="field">
+          <span id="mode-label" class="field-label">Resize by</span>
+          <div class="field-group" role="group" aria-labelledby="mode-label">
+            <button class="pill" data-mode="percent" type="button" aria-pressed="false">Percentage</button>
+            <button class="pill" data-mode="exact" type="button" aria-pressed="false">Exact size</button>
+            <button class="pill" data-mode="max" type="button" aria-pressed="false">Max size</button>
           </div>
-          <p id="format-note" class="text-[0.7rem] text-gray-600 mt-1.5"></p>
         </div>
 
-        <div id="quality-wrap">
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide" for="quality">Quality</label>
-            <span id="quality-val" class="text-xs text-gray-400 font-mono">0.92</span>
+        <div id="percent-field" class="field hidden">
+          <div class="flex items-center justify-between">
+            <label for="scale" class="field-label">Scale</label>
+            <span id="scale-val" class="stats text-gray-400">50%</span>
           </div>
-          <input id="quality" type="range" min="0.30" max="1.00" step="0.01" value="0.92" class="range" aria-label="Output quality">
-          <p class="text-[0.7rem] text-gray-600 mt-1.5">Lossy formats only — the slider is hidden when the output is PNG.</p>
+          <input id="scale" type="range" min="10" max="100" step="5" value="50" class="range">
+          <p class="field-hint">Shrink-only. Use Exact size for bigger dimensions.</p>
         </div>
 
-        <div class="min-w-0 md:col-span-2">
-          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2" for="filename-pattern">Filename pattern</label>
+        <div id="exact-field" class="field hidden">
+          <span class="field-label">Target size</span>
+          <div class="flex items-center gap-2">
+            <input id="exact-w" type="number" min="1" max="20000" value="1200" class="num-input" aria-label="Target width in pixels">
+            <span class="text-gray-500" aria-hidden="true">×</span>
+            <input id="exact-h" type="number" min="1" max="20000" value="630" class="num-input" aria-label="Target height in pixels">
+            <span class="text-xs text-gray-500">px</span>
+          </div>
+          <label class="switch"><input id="exact-lock" type="checkbox" checked><span>Lock aspect ratio</span></label>
+          <p class="field-hint">Locked: editing one side fills in the other. Images are cropped from the centre to fill the target.</p>
+        </div>
+
+        <div id="max-field" class="field hidden">
+          <span class="field-label">Fit inside</span>
+          <div class="flex items-center gap-2">
+            <input id="max-w" type="number" min="1" max="20000" value="1600" class="num-input" aria-label="Maximum width in pixels (blank for no limit)">
+            <span class="text-gray-500" aria-hidden="true">×</span>
+            <input id="max-h" type="number" min="1" max="20000" value="1600" class="num-input" aria-label="Maximum height in pixels (blank for no limit)">
+            <span class="text-xs text-gray-500">px</span>
+          </div>
+          <label class="switch"><input id="max-keep" type="checkbox" checked><span>Lock aspect ratio</span></label>
+          <p class="field-hint">Leave a side blank for no limit. Never upscales. Unlocked stretches to the box.</p>
+        </div>
+
+        <div id="presets-field" class="field hidden">
+          <label for="preset-select" class="field-label">Preset</label>
+          <select id="preset-select" class="select w-full">
+            <option value="">Choose a preset…</option>
+            <optgroup label="Social cards (exact)">
+              <option value="og">Open Graph 1200×630</option>
+              <option value="twitter">Twitter / X 1600×900</option>
+              <option value="facebook">Facebook 1200×630</option>
+              <option value="linkedin">LinkedIn 1200×627</option>
+              <option value="pinterest">Pinterest 1000×1500</option>
+              <option value="igSquare">Instagram post 1080×1080</option>
+              <option value="igPortrait">Instagram portrait 1080×1350</option>
+              <option value="igStory">Instagram / TikTok story 1080×1920</option>
+              <option value="ytThumb">YouTube thumbnail 1280×720</option>
+              <option value="ytBanner">YouTube banner 2560×1440</option>
+            </optgroup>
+            <optgroup label="Scale">
+              <option value="half">Half (50%)</option>
+              <option value="quarter">Quarter (25%)</option>
+              <option value="thumb256">Thumbnail (fit 256×256)</option>
+            </optgroup>
+          </select>
+          <p class="field-hint">Presets set both sides, so they're offered only while the aspect ratio is unlocked.</p>
+        </div>
+
+        <hr class="panel-divider">
+
+        <div class="field">
+          <span id="format-label" class="field-label">Output format</span>
+          <div class="field-group" role="group" aria-labelledby="format-label">
+            <button class="pill" data-format="same" type="button" aria-pressed="false">Same as input</button>
+            <button class="pill" data-format="png" type="button" aria-pressed="false">PNG</button>
+            <button class="pill" data-format="jpeg" type="button" aria-pressed="false">JPEG</button>
+            <button class="pill" data-format="webp" type="button" aria-pressed="false">WebP</button>
+          </div>
+          <p id="format-hint" class="field-hint"></p>
+        </div>
+
+        <div id="quality-field" class="field">
+          <div class="flex items-center justify-between">
+            <label for="quality" class="field-label">Quality</label>
+            <span id="quality-val" class="stats text-gray-400">0.92</span>
+          </div>
+          <input id="quality" type="range" min="0.30" max="1.00" step="0.01" value="0.92" class="range">
+          <p class="field-hint">For JPEG and WebP output. PNG is lossless.</p>
+        </div>
+
+        <hr class="panel-divider">
+
+        <div class="field">
+          <label for="filename-pattern" class="field-label">File name</label>
           <select id="filename-pattern" class="select w-full">
             <option value="{name}.{ext}">{name}.{ext}</option>
             <option value="{name}-{w}x{h}.{ext}">{name}-{w}x{h}.{ext}</option>
             <option value="{name}-resized.{ext}">{name}-resized.{ext}</option>
             <option value="{name}-{scale}.{ext}">{name}-{scale}.{ext}</option>
           </select>
-          <p class="text-[0.7rem] text-gray-600 mt-1.5">Default <code>{name}.{ext}</code> reuses the source filename (overwrites on download if the source is in your Downloads folder).</p>
+          <p class="field-hint">EXIF and colour profiles are stripped from re-encoded files.</p>
         </div>
-      </div>
 
-      <!-- Mode toggle -->
-      <div class="mt-5 pt-4 border-t border-gray-800">
-        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Resize mode</label>
-        <div role="radiogroup" aria-label="Resize mode" class="flex flex-wrap gap-1.5">
-          <button class="pill" data-mode="percent" type="button" role="radio">Percentage</button>
-          <button class="pill" data-mode="exact"   type="button" role="radio">Exact dimensions</button>
-          <button class="pill" data-mode="max"     type="button" role="radio">Max dimensions</button>
+        <div id="reset-row" class="hidden">
+          <button id="reset-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset options</button>
         </div>
-      </div>
+      </aside>
 
-      <!-- Percent mode panel -->
-      <div class="mode-panel mt-4" data-panel="percent">
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide" for="scale">Scale</label>
-            <span id="scale-val" class="text-xs text-gray-400 font-mono">50%</span>
+      <!-- Output -->
+      <div class="min-w-0 flex flex-col gap-4">
+        <div id="warn" class="warn-bar hidden" role="status"></div>
+
+        <section id="single" class="hidden" aria-labelledby="single-title">
+          <div class="wb-head">
+            <div class="wb-head-start">
+              <h2 id="single-title" class="pane-title">Preview</h2>
+              <span id="single-name" class="wb-name"></span>
+            </div>
+            <span id="single-badge" class="badge badge-queued">Queued</span>
           </div>
-          <input id="scale" type="range" min="10" max="100" step="5" value="50" class="range" aria-label="Scale percentage">
-          <p class="text-[0.7rem] text-gray-600 mt-1.5">Percentage mode is shrink-only — use Exact mode for explicit larger dimensions.</p>
+          <div id="stage" class="stage wb-stage"></div>
+          <div id="single-error" class="error-bar hidden mt-3" role="alert"></div>
+          <div id="single-stats" class="wb-stats stats" aria-live="polite"></div>
+        </section>
+
+        <section id="batch" class="hidden" aria-labelledby="batch-title">
+          <div class="wb-head">
+            <h2 id="batch-title" class="pane-title">Files</h2>
+            <span id="summary" class="stats text-gray-400" aria-live="polite"></span>
+          </div>
+          <ul id="queue" class="wb-queue"></ul>
+        </section>
+
+        <div class="action-bar">
+          <button id="run-btn" type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#lu-refresh-cw"/></svg> <span>Resize</span></button>
+          <button id="cancel-btn" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg> Cancel</button>
+          <button id="download-btn" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+          <button id="zip-btn" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download all (zip)</button>
+          <button id="copy-btn" type="button" class="btn btn-secondary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+          <button id="clear-btn" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+          <span id="status" class="field-hint ml-auto" aria-live="polite"></span>
         </div>
+        <p class="field-hint"><kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">Enter</kbd> resizes again · <kbd class="kbd">Esc</kbd> cancels a running batch</p>
       </div>
-
-      <!-- Exact mode panel -->
-      <div class="mode-panel mt-4" data-panel="exact">
-        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Target size</label>
-        <div class="flex items-center gap-2 text-sm text-gray-400 flex-wrap">
-          W <input id="exact-w" type="number" min="1" max="20000" value="1200" class="num-input" aria-label="Target width in pixels">
-          <span>×</span>
-          H <input id="exact-h" type="number" min="1" max="20000" value="630"  class="num-input" aria-label="Target height in pixels">
-        </div>
-        <label class="switch mt-2.5"><input id="exact-lock-aspect" type="checkbox" checked><span>Lock aspect ratio</span></label>
-        <p class="text-[0.7rem] text-gray-600 mt-1">When on, editing one dimension auto-fills the other so the ratio captured at toggle-on stays constant. Source is always cropped from the center to fill the target.</p>
-      </div>
-
-      <!-- Max mode panel -->
-      <div class="mode-panel mt-4" data-panel="max">
-        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Limits (leave blank to skip an axis)</label>
-        <div class="flex items-center gap-2 text-sm text-gray-400 flex-wrap">
-          max W <input id="max-w" type="number" min="1" max="20000" value="1600" class="num-input" aria-label="Max width in pixels">
-          <span>×</span>
-          max H <input id="max-h" type="number" min="1" max="20000" value="1600" class="num-input" aria-label="Max height in pixels">
-        </div>
-        <label class="switch mt-2.5"><input id="max-keep-aspect" type="checkbox" checked><span>Lock aspect ratio</span></label>
-        <p class="text-[0.7rem] text-gray-600 mt-1">When off, the image stretches to fill max W × max H exactly — rarely what you want. Output never exceeds the source resolution.</p>
-      </div>
-
-      <!-- Presets — only visible when the user has opted out of aspect-locking
-           (a preset would otherwise silently violate the locked ratio). -->
-      <section id="presets-section" class="mt-4 hidden">
-        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Presets</label>
-        <div class="flex flex-wrap gap-1.5">
-          <button class="pill" data-preset="og"        type="button">OG 1200×630</button>
-          <button class="pill" data-preset="twitter"   type="button">Twitter 1600×900</button>
-          <button class="pill" data-preset="facebook"  type="button">Facebook 1200×630</button>
-          <button class="pill" data-preset="linkedin"  type="button">LinkedIn 1200×627</button>
-          <button class="pill" data-preset="pinterest" type="button">Pinterest 1000×1500</button>
-          <button class="pill" data-preset="igSquare"  type="button">Instagram post 1080×1080</button>
-          <button class="pill" data-preset="igPortrait" type="button">Instagram portrait 1080×1350</button>
-          <button class="pill" data-preset="igStory"   type="button">Instagram / TikTok story 1080×1920</button>
-          <button class="pill" data-preset="ytThumb"   type="button">YouTube thumbnail 1280×720</button>
-          <button class="pill" data-preset="ytBanner"  type="button">YouTube banner 2560×1440</button>
-          <button class="pill" data-preset="half"      type="button">Half</button>
-          <button class="pill" data-preset="quarter"   type="button">Quarter</button>
-          <button class="pill" data-preset="thumb256"  type="button">Thumb 256</button>
-        </div>
-      </section>
-
-      <div class="flex flex-wrap items-center gap-2 mt-5 pt-4 border-t border-gray-800">
-        <button id="resize-btn"   class="btn btn-secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#lu-refresh-cw"/></svg> Resize all</button>
-        <button id="zip-btn"      class="btn btn-primary"   type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download all (zip)</button>
-        <button id="clear-btn"    class="btn btn-danger"    type="button"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
-        <span id="status" class="ml-auto text-xs text-gray-600" aria-live="polite"></span>
-      </div>
-    </section>
-
-    <!-- Summary bar -->
-    <div id="summary-bar" class="summary-bar hidden stats text-gray-300" aria-live="polite"></div>
-
-    <!-- File list -->
-    <section id="files" class="flex flex-col gap-2"></section>
+    </div>
 
   </main>
 
   <script src="image-utils.js"></script>
   <script type="module">
-    const dropEl       = document.getElementById('drop');
-    const dropEmpty    = document.getElementById('drop-empty');
-    const dropCompact  = document.getElementById('drop-compact');
-    const fileInput    = document.getElementById('file-input');
-    const controlsEl   = document.getElementById('controls');
-    const filesEl      = document.getElementById('files');
-    const errorBar     = document.getElementById('error-bar');
-    const statusEl     = document.getElementById('status');
-    const summaryBar   = document.getElementById('summary-bar');
-    const qualityEl    = document.getElementById('quality');
-    const qualityVal   = document.getElementById('quality-val');
-    const qualityWrap  = document.getElementById('quality-wrap');
-    const formatWrap   = document.getElementById('format-wrap');
-    const formatNote   = document.getElementById('format-note');
-    const filenameSel  = document.getElementById('filename-pattern');
-    const resizeBtn    = document.getElementById('resize-btn');
-    const zipBtn       = document.getElementById('zip-btn');
-    const clearBtn     = document.getElementById('clear-btn');
+    // image-utils.js is a classic script: supportsMime, formatBytes, formatPct,
+    // sourceHasAlpha, computeTargetSize and buildStoreZip are globals (COMMON_BUGS).
+    const $ = (id) => document.getElementById(id);
 
-    const maxW              = document.getElementById('max-w');
-    const maxH              = document.getElementById('max-h');
-    const maxKeepAspect     = document.getElementById('max-keep-aspect');
-    const exactW            = document.getElementById('exact-w');
-    const exactH            = document.getElementById('exact-h');
-    const exactLockAspect   = document.getElementById('exact-lock-aspect');
-    const scaleEl           = document.getElementById('scale');
-    const scaleVal          = document.getElementById('scale-val');
-    const presetsSection    = document.getElementById('presets-section');
-
-    const support = {
-      png:  supportsMime('image/png'),
-      jpeg: supportsMime('image/jpeg'),
-      webp: supportsMime('image/webp'),
+    // ── 1. Constants & defaults ────────────────────────────────────
+    const SLUG = 'image-resizer';
+    const PREFS_KEY = `${SLUG}:prefs`;
+    const MAX_FILES = 100;
+    const FORMATS = {
+      png:  { mime: 'image/png',  ext: 'png',  label: 'PNG',  lossless: true  },
+      jpeg: { mime: 'image/jpeg', ext: 'jpg',  label: 'JPEG', lossless: false },
+      webp: { mime: 'image/webp', ext: 'webp', label: 'WebP', lossless: false },
     };
-
-    const HARD_CAP = 100;
-    const SOFT_WARN = 50;
-
-    // Upscaling is never useful (it just produces a fuzzier copy), so the
-    // worker / computeTargetSize defaults are relied on — no `noUpscale`
-    // toggle is exposed. Percent slider is capped at 100% for the same
-    // reason; for explicit larger dims the user goes to Exact mode.
-    // Aspect lock defaults ON everywhere — max keeps the source aspect, exact
-    // keeps whatever W:H the user last set. Presets are only shown when the
-    // user explicitly opts out of locking.
-    const settings = {
+    const support = Object.fromEntries(Object.entries(FORMATS).map(([k, f]) => [k, supportsMime(f.mime)]));
+    const PATTERNS = ['{name}.{ext}', '{name}-{w}x{h}.{ext}', '{name}-resized.{ext}', '{name}-{scale}.{ext}'];
+    // Aspect lock is on by default everywhere; presets show only once it's off.
+    const DEFAULTS = {
       mode: 'percent',
-      max:    { maxW: 1600, maxH: 1600, keepAspect: true },
-      exact:  { targetW: 1200, targetH: 630, lockAspect: true, lockRatio: 1200 / 630 },
-      percent:{ scale: 50 },
+      scale: 50,
+      exactW: 1200,
+      exactH: 630,
+      exactLock: true,
+      lockRatio: 1200 / 630,
+      maxW: 1600,
+      maxH: 1600,
+      maxKeep: true,
       format: 'same',
       quality: 0.92,
       pattern: '{name}.{ext}',
     };
+    const PRESETS = {
+      og:         { mode: 'exact', exactW: 1200, exactH: 630 },
+      twitter:    { mode: 'exact', exactW: 1600, exactH: 900 },
+      facebook:   { mode: 'exact', exactW: 1200, exactH: 630 },
+      linkedin:   { mode: 'exact', exactW: 1200, exactH: 627 },
+      pinterest:  { mode: 'exact', exactW: 1000, exactH: 1500 },
+      igSquare:   { mode: 'exact', exactW: 1080, exactH: 1080 },
+      igPortrait: { mode: 'exact', exactW: 1080, exactH: 1350 },
+      igStory:    { mode: 'exact', exactW: 1080, exactH: 1920 },
+      ytThumb:    { mode: 'exact', exactW: 1280, exactH: 720 },
+      ytBanner:   { mode: 'exact', exactW: 2560, exactH: 1440 },
+      half:       { mode: 'percent', scale: 50 },
+      quarter:    { mode: 'percent', scale: 25 },
+      thumb256:   { mode: 'max', maxW: 256, maxH: 256, maxKeep: true },
+    };
+    const VERB = { idle: 'Resize', working: 'Resizing' };
 
-    /** @type {Array<{id:string,file:File,name:string,srcMime:string,srcSize:number,srcW:number,srcH:number,srcUrl:string,dstBlob:Blob|null,dstUrl:string|null,dstW:number,dstH:number,dstName:string,kept:boolean,error:string|null,encoding:boolean}>} */
+    // ── 2. State ───────────────────────────────────────────────────
+    const prefs = { ...DEFAULTS, ...loadPrefs() };
+    if (!['percent', 'exact', 'max'].includes(prefs.mode)) prefs.mode = DEFAULTS.mode;
+    if (prefs.format !== 'same' && (!FORMATS[prefs.format] || !support[prefs.format])) prefs.format = DEFAULTS.format;
+    if (!PATTERNS.includes(prefs.pattern)) prefs.pattern = DEFAULTS.pattern;
+    /** @type {Array<any>} */
     const items = [];
+    const queue = new Set();
     let nextId = 1;
+    let current = null; // item being encoded
+    let jobTotal = 0;
+    let jobDone = 0;
+    let split = 50; // single-view diff position
 
-    // ── Worker ────────────────────────────────────────────────────
+    function loadPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        return p && typeof p === 'object' ? p : {};
+      } catch {
+        return {};
+      }
+    }
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+    }
+
+    // ── 3. Elements ────────────────────────────────────────────────
+    const els = {
+      drop: $('drop'), dropFull: $('drop-full'), dropCompact: $('drop-compact'), fileInput: $('file-input'),
+      sampleRow: $('sample-row'), sampleBtn: $('sample-btn'), error: $('error'), warn: $('warn'),
+      workspace: $('workspace'), formatHint: $('format-hint'),
+      percentField: $('percent-field'), scale: $('scale'), scaleVal: $('scale-val'),
+      exactField: $('exact-field'), exactW: $('exact-w'), exactH: $('exact-h'), exactLock: $('exact-lock'),
+      maxField: $('max-field'), maxW: $('max-w'), maxH: $('max-h'), maxKeep: $('max-keep'),
+      presetsField: $('presets-field'), presetSelect: $('preset-select'),
+      qualityField: $('quality-field'), quality: $('quality'), qualityVal: $('quality-val'), pattern: $('filename-pattern'),
+      resetRow: $('reset-row'), resetBtn: $('reset-btn'),
+      single: $('single'), singleName: $('single-name'), singleBadge: $('single-badge'), stage: $('stage'),
+      singleError: $('single-error'), singleStats: $('single-stats'),
+      batch: $('batch'), summary: $('summary'), queue: $('queue'),
+      runBtn: $('run-btn'), cancelBtn: $('cancel-btn'), downloadBtn: $('download-btn'), zipBtn: $('zip-btn'),
+      copyBtn: $('copy-btn'), clearBtn: $('clear-btn'), status: $('status'),
+    };
+    const canCopy = !!(navigator.clipboard?.write && window.ClipboardItem);
+
+    // ── Worker (shared encode pipeline, serial FIFO) ───────────────
     const worker = new Worker(new URL('./image-encode-worker.js', import.meta.url), { type: 'module' });
     const pending = new Map();
     let nextJobId = 1;
@@ -320,9 +345,7 @@
       if (e.data.error) job.reject(new Error(e.data.error));
       else job.resolve(e.data);
     };
-    worker.onerror = (e) => {
-      showError(`Worker error: ${e.message || 'unknown'}`);
-    };
+    worker.onerror = (e) => showError(`The encoder stopped unexpectedly: ${e.message || 'unknown error'}. Reload the page and try again.`);
     function workerEncode(file, opts) {
       const id = `j${nextJobId++}`;
       return new Promise((resolve, reject) => {
@@ -331,732 +354,677 @@
       });
     }
 
-    // ── Mode panels ───────────────────────────────────────────────
-    function syncModePills() {
-      document.querySelectorAll('.pill[data-mode]').forEach(p => {
-        p.classList.toggle('on', p.dataset.mode === settings.mode);
-        p.setAttribute('aria-checked', p.dataset.mode === settings.mode ? 'true' : 'false');
-      });
-      document.querySelectorAll('.mode-panel').forEach(panel => {
-        panel.classList.toggle('on', panel.dataset.panel === settings.mode);
-      });
-      syncPresetsVisibility();
-    }
-
-    // Presets are an "escape hatch" for setting explicit dimensions — visible
-    // only when the user has opted out of aspect-locking in the current mode.
-    // Percent mode is implicitly always locked (uniform scale), so presets
-    // stay hidden there.
-    function syncPresetsVisibility() {
-      const unlockedMax   = settings.mode === 'max'   && !settings.max.keepAspect;
-      const unlockedExact = settings.mode === 'exact' && !settings.exact.lockAspect;
-      presetsSection.classList.toggle('hidden', !(unlockedMax || unlockedExact));
-    }
-
-    document.querySelectorAll('.pill[data-mode]').forEach(p => {
-      p.addEventListener('click', () => {
-        settings.mode = p.dataset.mode;
-        syncModePills();
-        scheduleResize();
-      });
-    });
-
-    // ── Max mode controls ─────────────────────────────────────────
-    maxW.addEventListener('change', () => { settings.max.maxW = clampInt(maxW.value, 1, 20000); scheduleResize(); });
-    maxH.addEventListener('change', () => { settings.max.maxH = clampInt(maxH.value, 1, 20000); scheduleResize(); });
-    maxKeepAspect.addEventListener('change', () => {
-      settings.max.keepAspect = maxKeepAspect.checked;
-      syncPresetsVisibility();
-      scheduleResize();
-    });
-
-    // ── Exact mode controls ───────────────────────────────────────
-    exactW.addEventListener('change', () => {
-      const newW = clampInt(exactW.value, 1, 20000);
-      if (settings.exact.lockAspect && settings.exact.lockRatio > 0) {
-        const newH = Math.max(1, Math.round(newW / settings.exact.lockRatio));
-        settings.exact.targetH = newH;
-        exactH.value = newH;
-      }
-      settings.exact.targetW = newW;
-      scheduleResize();
-    });
-    exactH.addEventListener('change', () => {
-      const newH = clampInt(exactH.value, 1, 20000);
-      if (settings.exact.lockAspect && settings.exact.lockRatio > 0) {
-        const newW = Math.max(1, Math.round(newH * settings.exact.lockRatio));
-        settings.exact.targetW = newW;
-        exactW.value = newW;
-      }
-      settings.exact.targetH = newH;
-      scheduleResize();
-    });
-    exactLockAspect.addEventListener('change', () => {
-      settings.exact.lockAspect = exactLockAspect.checked;
-      // Capture the current W:H as the ratio to preserve from here on.
-      if (settings.exact.lockAspect && settings.exact.targetW > 0 && settings.exact.targetH > 0) {
-        settings.exact.lockRatio = settings.exact.targetW / settings.exact.targetH;
-      }
-      syncPresetsVisibility();
-    });
-    // Fit is hardcoded to `cover` — the encoder always crops from the
-    // center to fill the target. The contain / stretch / background-color
-    // controls were removed because they're not what people reach for in
-    // typical "resize to these dimensions" workflows. If letterbox-with-bg
-    // is genuinely needed, the converter still exposes background, and Max
-    // mode + Lock aspect ratio + a larger box approximates the contain case.
-
-    // ── Percent mode controls ─────────────────────────────────────
-    scaleEl.addEventListener('input', () => {
-      const v = parseInt(scaleEl.value, 10) || 0;
-      settings.percent.scale = v;
-      scaleVal.textContent = `${v}%`;
-    });
-    scaleEl.addEventListener('change', () => scheduleResize());
-
-    // ── Presets ───────────────────────────────────────────────────
-    const PRESETS = {
-      og:        { mode: 'exact',   exact: { targetW: 1200, targetH: 630,  fit: 'cover' } },
-      twitter:   { mode: 'exact',   exact: { targetW: 1600, targetH: 900,  fit: 'cover' } },
-      facebook:  { mode: 'exact',   exact: { targetW: 1200, targetH: 630,  fit: 'cover' } },
-      linkedin:  { mode: 'exact',   exact: { targetW: 1200, targetH: 627,  fit: 'cover' } },
-      pinterest: { mode: 'exact',   exact: { targetW: 1000, targetH: 1500, fit: 'cover' } },
-      igSquare:  { mode: 'exact',   exact: { targetW: 1080, targetH: 1080, fit: 'cover' } },
-      igPortrait:{ mode: 'exact',   exact: { targetW: 1080, targetH: 1350, fit: 'cover' } },
-      igStory:   { mode: 'exact',   exact: { targetW: 1080, targetH: 1920, fit: 'cover' } },
-      ytThumb:   { mode: 'exact',   exact: { targetW: 1280, targetH: 720,  fit: 'cover' } },
-      ytBanner:  { mode: 'exact',   exact: { targetW: 2560, targetH: 1440, fit: 'cover' } },
-      half:      { mode: 'percent', percent: { scale: 50 } },
-      quarter:   { mode: 'percent', percent: { scale: 25 } },
-      thumb256:  { mode: 'max',     max: { maxW: 256, maxH: 256, keepAspect: true } },
-    };
-    document.querySelectorAll('.pill[data-preset]').forEach(p => {
-      p.addEventListener('click', () => applyPreset(p.dataset.preset));
-    });
-    function applyPreset(key) {
-      const preset = PRESETS[key];
-      if (!preset) return;
-      settings.mode = preset.mode;
-      if (preset.max)     Object.assign(settings.max,     preset.max);
-      if (preset.exact)   Object.assign(settings.exact,   preset.exact);
-      if (preset.percent) Object.assign(settings.percent, preset.percent);
-      // If lock-aspect is on in Exact mode, the captured ratio should track
-      // whatever the preset sets — otherwise the next W/H edit would snap
-      // back to the previously-locked ratio.
-      if (settings.exact.lockAspect && settings.exact.targetW > 0 && settings.exact.targetH > 0) {
-        settings.exact.lockRatio = settings.exact.targetW / settings.exact.targetH;
-      }
-      pushSettingsToUi();
-      syncModePills();
-      scheduleResize();
-    }
-
-    function pushSettingsToUi() {
-      maxW.value           = settings.max.maxW;
-      maxH.value           = settings.max.maxH;
-      maxKeepAspect.checked = settings.max.keepAspect;
-      exactW.value         = settings.exact.targetW;
-      exactH.value         = settings.exact.targetH;
-      exactLockAspect.checked = settings.exact.lockAspect;
-      scaleEl.value        = String(settings.percent.scale);
-      scaleVal.textContent  = `${settings.percent.scale}%`;
-    }
-
-    // ── Output format / quality / filename ────────────────────────
-    function syncFormatPills() {
-      document.querySelectorAll('.pill[data-format]').forEach(p => {
-        const f = p.dataset.format;
-        const ok = f === 'same' || support[f];
-        p.disabled = !ok;
-        p.classList.toggle('on', settings.format === f);
-        p.title = ok ? '' : `Your browser can't encode ${f.toUpperCase()}.`;
-      });
-      const resolved = resolveFormatLabel();
-      const lossless = resolved === 'png';
-      // Hide the quality column entirely when the resolved output is lossless,
-      // and let the format column span both grid tracks so the layout stays
-      // balanced on md+.
-      qualityWrap.classList.toggle('hidden', lossless);
-      formatWrap.classList.toggle('md:col-span-2', lossless);
-      formatNote.textContent = settings.format === 'same'
-        ? 'Each file is re-encoded in its source format (PNG, JPEG, or WebP). GIF/BMP/AVIF sources fall back to PNG.'
-        : '';
-    }
-    function resolveFormatLabel() {
-      if (settings.format !== 'same') return settings.format;
-      // "Same" — if all items share a format, show it; otherwise show "mixed".
-      const fmts = new Set(items.map(i => inferFormat(i.srcMime)));
-      if (fmts.size === 1) return [...fmts][0];
-      return fmts.has('png') ? 'png' : 'jpeg';
-    }
-    document.querySelectorAll('.pill[data-format]').forEach(p => {
-      p.addEventListener('click', () => {
-        if (p.disabled) return;
-        settings.format = p.dataset.format;
-        syncFormatPills();
-        scheduleResize();
-      });
-    });
-    qualityEl.addEventListener('input', () => {
-      settings.quality = parseFloat(qualityEl.value);
-      qualityVal.textContent = settings.quality.toFixed(2);
-    });
-    qualityEl.addEventListener('change', () => scheduleResize());
-    filenameSel.addEventListener('change', () => {
-      settings.pattern = filenameSel.value;
-      renderAllCards();
-    });
-
-    // ── Format resolution per-file ────────────────────────────────
+    // ── 4. Pure logic ──────────────────────────────────────────────
     function inferFormat(mime) {
-      if (mime === 'image/png')  return 'png';
+      if (mime === 'image/png') return 'png';
       if (mime === 'image/jpeg') return 'jpeg';
       if (mime === 'image/webp') return 'webp';
-      return 'png';
+      return 'png'; // GIF / BMP / AVIF fall back to PNG
     }
-    function resolveFormatFor(item) {
-      return settings.format === 'same' ? inferFormat(item.srcMime) : settings.format;
+    function resolveFormat(item) {
+      return prefs.format === 'same' ? inferFormat(item.srcMime) : prefs.format;
     }
-
-    // ── Build opts for a single item ──────────────────────────────
-    function buildOpts(item) {
-      const format = resolveFormatFor(item);
-      const base = { enabled: true, mode: settings.mode, format, quality: settings.quality };
-      // noUpscale defaults to true in computeTargetSize when omitted, which
-      // matches the always-on behaviour we want.
-      if (settings.mode === 'max') {
-        Object.assign(base, {
-          maxW: settings.max.maxW,
-          maxH: settings.max.maxH,
-          keepAspect: settings.max.keepAspect,
-        });
-      } else if (settings.mode === 'exact') {
-        Object.assign(base, {
-          targetW: settings.exact.targetW,
-          targetH: settings.exact.targetH,
-          fit: 'cover', // resizer always center-crops to the target; worker handles JPEG-on-alpha bg internally
-        });
-      } else {
-        Object.assign(base, { scale: settings.percent.scale });
-      }
-      return base;
+    function buildJob(item) {
+      const format = resolveFormat(item);
+      const opts = { enabled: true, mode: prefs.mode, format, quality: FORMATS[format].lossless ? undefined : prefs.quality };
+      // noUpscale is left to computeTargetSize's default (on) for max / percent.
+      if (prefs.mode === 'max') Object.assign(opts, { maxW: prefs.maxW, maxH: prefs.maxH, keepAspect: prefs.maxKeep });
+      else if (prefs.mode === 'exact') Object.assign(opts, { targetW: prefs.exactW, targetH: prefs.exactH, fit: 'cover' });
+      else opts.scale = prefs.scale;
+      const { w, h } = computeTargetSize(item.srcW, item.srcH, opts);
+      // Already the right size and format: keep the original bytes, no re-encode.
+      const keep = w === item.srcW && h === item.srcH && prefs.format === 'same' && item.srcMime === FORMATS[format].mime;
+      return { format, opts, keep };
     }
-
-    // ── Action buttons ────────────────────────────────────────────
-    resizeBtn.addEventListener('click', () => resizeAll());
-    clearBtn.addEventListener('click',  () => clearAll());
-    zipBtn.addEventListener('click',    () => downloadZip());
-
-    // ── Drop zone ─────────────────────────────────────────────────
-    ['dragenter', 'dragover'].forEach(evt => {
-      dropEl.addEventListener(evt, e => { e.preventDefault(); dropEl.classList.add('dragover'); });
-    });
-    ['dragleave', 'drop'].forEach(evt => {
-      dropEl.addEventListener(evt, e => {
-        e.preventDefault();
-        if (evt === 'dragleave' && dropEl.contains(e.relatedTarget)) return;
-        dropEl.classList.remove('dragover');
-      });
-    });
-    dropEl.addEventListener('drop', e => {
-      const files = [...(e.dataTransfer?.files || [])];
-      if (files.length) addFiles(files);
-    });
-    dropEl.addEventListener('click', () => fileInput.click());
-    dropEl.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
-    });
-    fileInput.addEventListener('change', () => {
-      if (fileInput.files?.length) addFiles([...fileInput.files]);
-      fileInput.value = '';
-    });
-    window.addEventListener('paste', e => {
-      const list = [...(e.clipboardData?.items || [])];
-      const pasted = list.filter(i => i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
-      if (pasted.length) addFiles(pasted);
-    });
-
-    // ── Add files ─────────────────────────────────────────────────
-    async function addFiles(rawFiles) {
-      const imgFiles = rawFiles.filter(f => f.type.startsWith('image/'));
-      const remaining = HARD_CAP - items.length;
-      const toAdd = imgFiles.slice(0, Math.max(0, remaining));
-      const dropped = rawFiles.length - imgFiles.length;
-      const overflow = imgFiles.length - toAdd.length;
-      const messages = [];
-      if (dropped)  messages.push(`${dropped} non-image file${dropped === 1 ? '' : 's'} skipped`);
-      if (overflow) messages.push(`${overflow} file${overflow === 1 ? '' : 's'} skipped (cap is ${HARD_CAP})`);
-      if (messages.length) showError(messages.join(' · ')); else clearError();
-
-      controlsEl.classList.remove('hidden');
-      summaryBar.classList.remove('hidden');
-      dropEmpty.classList.add('hidden');
-      dropCompact.classList.remove('hidden');
-      dropEl.classList.add('compact', 'p-3');
-      dropEl.classList.remove('p-8');
-
-      if (items.length + toAdd.length > SOFT_WARN) {
-        statusEl.textContent = `Large batch — encoding may take a moment.`;
-      }
-
-      const probeQueue = [];
-      for (const file of toAdd) {
-        const id = `f${nextId++}`;
-        const item = {
-          id, file, name: file.name,
-          srcMime: file.type, srcSize: file.size,
-          srcW: 0, srcH: 0,
-          srcUrl: URL.createObjectURL(file),
-          dstBlob: null, dstUrl: null, dstW: 0, dstH: 0,
-          dstName: file.name,
-          kept: false, error: null, encoding: true,
-        };
-        items.push(item);
-        probeQueue.push(probeAndEncode(item));
-      }
-      // Render everything in the loop's *final* count so the layout picks the
-      // right template (the first dropped file briefly rendered as a single
-      // card before the next one arrives — re-render so they're consistent).
-      renderAllCards();
-      updateSummary();
-      syncFormatPills();
-      await Promise.all(probeQueue);
-      statusEl.textContent = '';
+    function aspectChanges(item) {
+      if (prefs.mode === 'percent' || (prefs.mode === 'max' && prefs.maxKeep)) return false;
+      if (!item.srcW) return false;
+      const { w, h } = computeTargetSize(item.srcW, item.srcH, buildJob(item).opts);
+      return Math.abs(w / h - item.srcW / item.srcH) / (item.srcW / item.srcH) > 0.01;
     }
-
-    async function probeAndEncode(item) {
-      // Decode once on the page to learn dimensions; the worker re-decodes
-      // for the actual encode (no need to keep an ImageBitmap alive across
-      // postMessage trips and re-runs).
-      try {
-        const bm = await createImageBitmap(item.file, { imageOrientation: 'from-image' });
-        item.srcW = bm.width;
-        item.srcH = bm.height;
-        bm.close?.();
-      } catch (err) {
-        item.error = `Decode failed: ${err.message || err}`;
-        item.encoding = false;
-        renderCard(item);
-        updateSummary();
-        return;
-      }
-      await encodeOne(item);
-      updateSummary();
-    }
-
-    // ── Encoding ──────────────────────────────────────────────────
-    async function encodeOne(item) {
-      item.encoding = true;
-      item.error = null;
-      renderCard(item);
-
-      const opts = buildOpts(item);
-      const { w: dstW, h: dstH } = computeTargetSize(item.srcW, item.srcH, opts);
-      const format = resolveFormatFor(item);
-      const noResize = dstW === item.srcW && dstH === item.srcH;
-
-      // "Kept original" path: no resize, no format change → reuse the
-      // source File so we don't re-encode for no benefit.
-      const formatMatchesSource =
-        settings.format === 'same' && inferFormat(item.srcMime) === format && item.srcMime === FORMAT_MIME[format];
-      if (noResize && formatMatchesSource) {
-        if (item.dstUrl) URL.revokeObjectURL(item.dstUrl);
-        item.dstBlob = item.file;
-        item.dstUrl = item.srcUrl;
-        item.dstW = item.srcW;
-        item.dstH = item.srcH;
-        item.kept = true;
-        item.encoding = false;
-        item.dstName = renderFilename(item, format);
-        renderCard(item);
-        return;
-      }
-
-      try {
-        const result = await workerEncode(item.file, opts);
-        if (item.dstUrl && item.dstUrl !== item.srcUrl) URL.revokeObjectURL(item.dstUrl);
-        item.dstBlob = result.blob;
-        item.dstUrl = URL.createObjectURL(result.blob);
-        item.dstW = result.w;
-        item.dstH = result.h;
-        item.kept = false;
-        item.dstName = renderFilename(item, format);
-      } catch (err) {
-        item.error = `Encode failed: ${err.message || err}`;
-      }
-      item.encoding = false;
-      renderCard(item);
-    }
-
-    let resizeTimer = null;
-    function scheduleResize() {
-      // Re-render in place so the single-card preview (aspect / fit / bg)
-      // tracks the controls without waiting for the debounced encode.
-      renderAllCards();
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => resizeAll(), 220);
-    }
-
-    async function resizeAll() {
-      if (items.length === 0) return;
-      statusEl.textContent = `Resizing ${items.length} image${items.length === 1 ? '' : 's'}…`;
-      syncFormatPills();
-      // Run sequentially through the worker (serial queue keeps memory bounded).
-      for (const it of items) {
-        if (!it.srcW) continue;
-        await encodeOne(it);
-        updateSummary();
-      }
-      statusEl.textContent = '';
-    }
-
-    // ── Filename templating ───────────────────────────────────────
-    // Local lookup — `FORMAT_INFO` in image-utils.js is `const`, which classic
-    // scripts share but module scripts can't reach by bare name. The shape
-    // matches FORMAT_INFO (mime + ext).
-    const FORMAT_TABLE = {
-      png:  { mime: 'image/png',  ext: 'png'  },
-      jpeg: { mime: 'image/jpeg', ext: 'jpg'  },
-      webp: { mime: 'image/webp', ext: 'webp' },
-    };
-    const FORMAT_MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
-    function renderFilename(item, format) {
-      const ext = FORMAT_TABLE[format].ext;
+    function outputName(item) {
       const dot = item.name.lastIndexOf('.');
-      const stem = dot >= 0 ? item.name.slice(0, dot) : item.name;
-      const scalePct = item.srcW ? Math.round((item.dstW / item.srcW) * 100) : 100;
-      return settings.pattern
+      const stem = dot > 0 ? item.name.slice(0, dot) : item.name;
+      const pct = item.srcW ? Math.round(((item.dstW || item.srcW) / item.srcW) * 100) : 100;
+      return prefs.pattern
         .replace('{name}', stem)
         .replace('{w}', String(item.dstW || item.srcW))
         .replace('{h}', String(item.dstH || item.srcH))
-        .replace('{scale}', `${scalePct}pct`)
-        .replace('{ext}', ext);
+        .replace('{scale}', `${pct}pct`)
+        .replace('{ext}', FORMATS[item.dstFormat].ext);
     }
-
-    // ── Rendering ─────────────────────────────────────────────────
-    function ensureCardEl(item) {
-      const wantClass = items.length === 1 ? 'single-card' : 'row-card';
-      let card = document.getElementById(`row-${item.id}`);
-      if (card) {
-        // Switching between single and bulk layout — swap the class so the
-        // CSS shape matches the new template.
-        if (card.className !== wantClass) card.className = wantClass;
-        return card;
-      }
-      card = document.createElement('div');
-      card.id = `row-${item.id}`;
-      card.className = wantClass;
-      filesEl.appendChild(card);
-      return card;
+    function mimeLabel(mime) {
+      const f = Object.values(FORMATS).find((x) => x.mime === mime);
+      return f ? f.label : (mime || '?').replace(/^image\//, '').toUpperCase();
     }
-
-    // The resize op preserves aspect when:
-    //   - Percent mode (uniform scale)
-    //   - Max mode + keep aspect (default)
-    //   - Exact mode where the target W:H happens to match the source's
-    function isAspectPreserved(item) {
-      if (settings.mode === 'percent') return true;
-      if (settings.mode === 'max' && settings.max.keepAspect) return true;
-      if (settings.mode === 'exact' && item.srcW && item.srcH
-        && settings.exact.targetW && settings.exact.targetH) {
-        const src = item.srcW / item.srcH;
-        const tgt = settings.exact.targetW / settings.exact.targetH;
-        return Math.abs((src - tgt) / src) < 0.01;
-      }
-      return false;
-    }
-
-    // Inline style for the single-card hero preview — adopts the active
-    // target aspect ratio (and matching object-fit + bg for exact mode).
-    function heroPreviewStyle(item) {
-      if (settings.mode === 'exact'
-        && settings.exact.targetW && settings.exact.targetH) {
-        return `aspect-ratio:${settings.exact.targetW}/${settings.exact.targetH};object-fit:cover`;
-      }
-      if (item.srcW && item.srcH) {
-        return `aspect-ratio:${item.srcW}/${item.srcH};object-fit:cover`;
-      }
-      return '';
-    }
-
     function deltaClass(after, before) {
       if (!before) return 'delta-neutral';
       const pct = (after - before) / before;
       if (pct <= -0.02) return 'delta-good';
-      if (pct >=  0.02) return 'delta-bad';
+      if (pct >= 0.02) return 'delta-bad';
       return 'delta-neutral';
     }
-
-    // Shared bits used by both row + single templates.
-    function statsLines(item) {
-      const srcSize = item.srcSize;
-      const dstSize = item.dstBlob ? item.dstBlob.size : 0;
-      const before = `${item.srcW || '?'}×${item.srcH || '?'} · ${srcExt(item.srcMime)} · ${formatBytes(srcSize)}`;
-      const fmtLabel = item.dstBlob ? (item.kept ? srcExt(item.srcMime) : resolveFormatFor(item).toUpperCase()) : '';
-      const after = item.error
-        ? `<span class="text-red-400">${escapeHtml(item.error)}</span>`
-        : item.dstBlob
-          ? `${item.dstW}×${item.dstH} · ${fmtLabel} · ${formatBytes(dstSize)}${item.kept ? ' · <span class="text-amber-400">kept original</span>' : ''}`
-          : item.encoding
-            ? '<span class="text-gray-500">encoding…</span>'
-            : '<span class="text-gray-500">queued…</span>';
-      const pct = (item.dstBlob && srcSize) ? formatPct(dstSize, srcSize) : '';
-      const pctCls = deltaClass(dstSize, srcSize);
-      return { before, after, pct, pctCls };
-    }
-
-    function renderCard(item) {
-      if (items.length === 1) {
-        if (isAspectPreserved(item)) renderSingleDiffCard(item);
-        else renderSingleHeroCard(item);
-      } else {
-        renderRowCard(item);
-      }
-    }
-
-    function renderRowCard(item) {
-      const card = ensureCardEl(item);
-      const { before, after, pct, pctCls } = statsLines(item);
-
-      card.innerHTML = `
-        <img class="thumb" src="${item.srcUrl}" alt="" loading="lazy">
-        <div class="min-w-0">
-          <div class="text-sm font-medium text-white truncate" title="${escapeHtml(item.dstName || item.name)}">${escapeHtml(item.dstName || item.name)}</div>
-          <div class="row-stats stats text-gray-500">${before}</div>
-          <div class="row-stats stats text-gray-200">→ ${after}${pct ? ` <span class="${pctCls}">(${pct})</span>` : ''}</div>
-        </div>
-        <div class="row-actions">
-          <button class="btn btn-sm btn-primary"   data-action="download" data-id="${item.id}" ${item.dstBlob ? '' : 'disabled'}>⬇️</button>
-          <button class="btn btn-sm btn-secondary" data-action="reencode" data-id="${item.id}">🔄</button>
-          <button class="btn btn-sm btn-danger"    data-action="remove"   data-id="${item.id}">🗑️</button>
-        </div>
-      `;
-    }
-
-    // Single + aspect-changing — show one big preview of the cropped/letterboxed
-    // result using srcUrl + CSS (object-fit). The encoded blob is identical
-    // visually so we don't wait for it.
-    function renderSingleHeroCard(item) {
-      const card = ensureCardEl(item);
-      const { before, after, pct, pctCls } = statsLines(item);
-      const previewStyle = heroPreviewStyle(item);
-      card.innerHTML = `
-        <div class="flex items-baseline justify-between gap-2 mb-3 min-w-0">
-          <span class="text-sm font-medium text-white truncate" title="${escapeHtml(item.dstName || item.name)}">${escapeHtml(item.dstName || item.name)}</span>
-        </div>
-        <img class="preview-area" src="${item.srcUrl}" alt="" style="${previewStyle}">
-        <div class="single-stats stats">
-          <div class="text-gray-500">${before}</div>
-          <div class="text-gray-200">→ ${after}${pct ? ` <span class="${pctCls}">(${pct})</span>` : ''}</div>
-        </div>
-        <div class="single-actions">
-          <button class="btn btn-primary"   data-action="download" data-id="${item.id}" ${item.dstBlob ? '' : 'disabled'}>⬇️ Download</button>
-          <button class="btn btn-secondary" data-action="reencode" data-id="${item.id}">🔄 Re-run</button>
-          <button class="btn btn-danger"    data-action="remove"   data-id="${item.id}">🗑️ Remove</button>
-        </div>
-      `;
-    }
-
-    // Single + aspect-preserved — show a drag-to-compare diff slider once
-    // the encode finishes. Before encode completes (or when there's no
-    // dstUrl yet), fall back to a single source preview.
-    function renderSingleDiffCard(item) {
-      const card = ensureCardEl(item);
-      // Preserve the user's slider position across re-renders so a settings
-      // change after dragging doesn't snap back to 50%.
-      const oldSlider = card.querySelector('.diff-slider');
-      const savedSplit = oldSlider ? oldSlider.value : '50';
-      const { before, after, pct, pctCls } = statsLines(item);
-      const aspect = (item.srcW && item.srcH) ? `aspect-ratio:${item.srcW}/${item.srcH};` : '';
-      const visual = (item.dstBlob && !item.error)
-        ? `
-          <div class="diff-wrap preview-area" style="${aspect}--split:${savedSplit}%;" data-id="${item.id}">
-            <img class="after"  src="${item.dstUrl}" alt="After">
-            <img class="before" src="${item.srcUrl}" alt="Before">
-            <div class="diff-handle"></div>
-            <span class="diff-tag before">before</span>
-            <span class="diff-tag after">after</span>
-            <input type="range" class="diff-slider" min="0" max="100" value="${savedSplit}" aria-label="Reveal slider">
-          </div>`
-        : `<img class="preview-area" src="${item.srcUrl}" alt="" style="${aspect}object-fit:contain">`;
-      card.innerHTML = `
-        <div class="flex items-baseline justify-between gap-2 mb-3 min-w-0">
-          <span class="text-sm font-medium text-white truncate" title="${escapeHtml(item.dstName || item.name)}">${escapeHtml(item.dstName || item.name)}</span>
-        </div>
-        ${visual}
-        <div class="single-stats stats">
-          <div class="text-gray-500">${before}</div>
-          <div class="text-gray-200">→ ${after}${pct ? ` <span class="${pctCls}">(${pct})</span>` : ''}</div>
-        </div>
-        <div class="single-actions">
-          <button class="btn btn-primary"   data-action="download" data-id="${item.id}" ${item.dstBlob ? '' : 'disabled'}>⬇️ Download</button>
-          <button class="btn btn-secondary" data-action="reencode" data-id="${item.id}">🔄 Re-run</button>
-          <button class="btn btn-danger"    data-action="remove"   data-id="${item.id}">🗑️ Remove</button>
-        </div>
-      `;
-    }
-
-    function renderAllCards() {
-      for (const item of items) {
-        // refresh dstName under new pattern
-        if (item.dstBlob) item.dstName = renderFilename(item, resolveFormatFor(item));
-        renderCard(item);
-      }
-    }
-
-    // Diff slider drag — single-aspect-preserved card uses .diff-wrap.
-    filesEl.addEventListener('input', e => {
-      if (e.target.classList?.contains('diff-slider')) {
-        const wrap = e.target.closest('.diff-wrap');
-        if (wrap) wrap.style.setProperty('--split', `${e.target.value}%`);
-      }
-    });
-
-    filesEl.addEventListener('click', e => {
-      const btn = e.target.closest('button[data-action]');
-      if (!btn) return;
-      const item = items.find(i => i.id === btn.dataset.id);
-      if (!item) return;
-      if (btn.dataset.action === 'remove') {
-        if (item.srcUrl) URL.revokeObjectURL(item.srcUrl);
-        if (item.dstUrl && item.dstUrl !== item.srcUrl) URL.revokeObjectURL(item.dstUrl);
-        items.splice(items.indexOf(item), 1);
-        document.getElementById(`row-${item.id}`)?.remove();
-        if (items.length === 0) showEmpty();
-        else renderAllCards(); // remaining card may need single-mode template now
-        updateSummary();
-        syncFormatPills();
-      } else if (btn.dataset.action === 'download') {
-        downloadOne(item);
-      } else if (btn.dataset.action === 'reencode') {
-        encodeOne(item).then(updateSummary);
-      }
-    });
-
-    function showEmpty() {
-      controlsEl.classList.add('hidden');
-      summaryBar.classList.add('hidden');
-      dropEmpty.classList.remove('hidden');
-      dropCompact.classList.add('hidden');
-      dropEl.classList.remove('compact', 'p-3');
-      dropEl.classList.add('p-8');
-    }
-
-    function updateSummary() {
-      const n = items.length;
-      // "all" only reads naturally with 2+ items.
-      resizeBtn.innerHTML = n === 1 ? '<svg class="icon" aria-hidden="true"><use href="#lu-refresh-cw"/></svg> Resize'         : '<svg class="icon" aria-hidden="true"><use href="#lu-refresh-cw"/></svg> Resize all';
-      zipBtn.innerHTML    = n === 1 ? '<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download as zip' : '<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download all (zip)';
-      if (n === 0) { summaryBar.classList.add('hidden'); summaryBar.textContent = ''; return; }
-      summaryBar.classList.remove('hidden');
-      const totalBefore = items.reduce((a, i) => a + (i.srcSize || 0), 0);
-      const totalAfter  = items.reduce((a, i) => a + (i.dstBlob ? i.dstBlob.size : 0), 0);
-      const ready  = items.filter(i => i.dstBlob).length;
-      const kept   = items.filter(i => i.kept).length;
-      const failed = items.filter(i => i.error).length;
-      const cls = deltaClass(totalAfter, totalBefore);
-      const pct = totalBefore ? formatPct(totalAfter, totalBefore) : '';
-      const tail = [];
-      if (kept)   tail.push(`${kept} kept original`);
-      if (failed) tail.push(`${failed} failed`);
-      const tailStr = tail.length ? ` · ${tail.join(' · ')}` : '';
-      summaryBar.innerHTML = `${n} image${n === 1 ? '' : 's'} · ${formatBytes(totalBefore)} → ${formatBytes(totalAfter)} <span class="${cls}">(${pct})</span> · ${ready}/${n} ready${tailStr}`;
-      zipBtn.disabled = ready < 1;
-    }
-
-    function clearAll() {
-      for (const item of items) {
-        if (item.srcUrl) URL.revokeObjectURL(item.srcUrl);
-        if (item.dstUrl && item.dstUrl !== item.srcUrl) URL.revokeObjectURL(item.dstUrl);
-      }
-      items.length = 0;
-      filesEl.innerHTML = '';
-      clearError();
-      statusEl.textContent = '';
-      showEmpty();
-      updateSummary();
-    }
-
-    // ── Download ──────────────────────────────────────────────────
     function uniqueName(base, taken) {
       if (!taken.has(base)) { taken.add(base); return base; }
       const dot = base.lastIndexOf('.');
       const stem = dot >= 0 ? base.slice(0, dot) : base;
-      const ext  = dot >= 0 ? base.slice(dot) : '';
+      const ext = dot >= 0 ? base.slice(dot) : '';
       let n = 1;
       while (taken.has(`${stem}-${n}${ext}`)) n++;
-      const out = `${stem}-${n}${ext}`;
-      taken.add(out);
-      return out;
+      taken.add(`${stem}-${n}${ext}`);
+      return `${stem}-${n}${ext}`;
+    }
+    // The MIME type only says a format *can* carry alpha; sample the pixels to
+    // know whether this image actually uses it (for honest warnings).
+    function hasTransparency(bitmap) {
+      try {
+        const c = new OffscreenCanvas(64, 64);
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(bitmap, 0, 0, 64, 64);
+        const d = g.getImageData(0, 0, 64, 64).data;
+        for (let i = 3; i < d.length; i += 4) if (d[i] < 255) return true;
+        return false;
+      } catch {
+        return true;
+      }
+    }
+    function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
+    function sameDefaults() {
+      return Object.keys(DEFAULTS).every((k) => prefs[k] === DEFAULTS[k]);
     }
 
-    function downloadOne(item) {
-      if (!item.dstBlob) return;
-      const a = document.createElement('a');
-      a.href = item.dstUrl;
-      a.download = item.dstName || item.name;
-      document.body.appendChild(a);
+    // ── DOM helpers ────────────────────────────────────────────────
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    function icon(href) {
+      const svg = document.createElementNS(SVGNS, 'svg');
+      svg.setAttribute('class', 'icon');
+      svg.setAttribute('aria-hidden', 'true');
+      const use = document.createElementNS(SVGNS, 'use');
+      use.setAttribute('href', href);
+      svg.append(use);
+      return svg;
+    }
+    function h(tag, props = {}, ...kids) {
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) {
+        if (v == null || v === false) continue;
+        if (k === 'class') el.className = v;
+        else if (k === 'text') el.textContent = v;
+        else el.setAttribute(k, v === true ? '' : v);
+      }
+      for (const c of kids.flat()) if (c != null && c !== false) el.append(c);
+      return el;
+    }
+    const BADGE = {
+      queued: ['badge-queued', 'Queued'], working: ['badge-working', 'Resizing…'], done: ['badge-done', 'Done'],
+      error: ['badge-error', 'Failed'], skipped: ['badge-queued', 'Skipped'],
+    };
+    function badgeFor(item) {
+      if (item.status === 'done' && item.kept) return ['badge-done', 'Kept original'];
+      if (item.status === 'done' && item.dstBlob && item.dstBlob.size > item.srcSize) return ['badge-warn', 'Larger'];
+      return BADGE[item.status] || BADGE.queued;
+    }
+    function diffView(item, pos, label) {
+      const wrap = h('div', { class: 'diff-wrap wb-view', style: `--wb-ar:${item.dstW / item.dstH};--split:${pos}%` },
+        h('img', { class: 'after', src: item.dstUrl, alt: `${label} after` }),
+        h('img', { class: 'before', src: item.srcUrl, alt: `${label} before` }),
+        h('div', { class: 'diff-handle' }),
+        h('span', { class: 'diff-tag before', text: 'before' }),
+        h('span', { class: 'diff-tag after', text: 'after' }),
+        h('input', { type: 'range', class: 'diff-slider', min: '0', max: '100', value: String(pos), 'aria-label': 'Drag to compare before and after' }));
+      return wrap;
+    }
+    function sizeLine(item) {
+      const src = h('span', {}, h('span', { class: 'wb-k', text: 'In' }), `${item.srcW || '?'}×${item.srcH || '?'} · ${mimeLabel(item.srcMime)} · `, h('b', { text: formatBytes(item.srcSize) }));
+      if (!item.dstBlob) return [src];
+      const dst = h('span', {}, h('span', { class: 'wb-k', text: 'Out' }), `${item.dstW}×${item.dstH} · ${item.kept ? mimeLabel(item.srcMime) : FORMATS[item.dstFormat].label} · `, h('b', { text: formatBytes(item.dstBlob.size) }));
+      const pct = h('span', { class: deltaClass(item.dstBlob.size, item.srcSize), text: formatPct(item.dstBlob.size, item.srcSize) });
+      return [src, h('span', { 'aria-hidden': 'true', text: '→' }), dst, pct];
+    }
+
+    // ── 5. Render ──────────────────────────────────────────────────
+    function renderOptions() {
+      const press = (sel, key) => document.querySelectorAll(sel).forEach((p) => {
+        const on = p.dataset[key] === prefs[key];
+        p.classList.toggle('on', on);
+        p.setAttribute('aria-pressed', String(on));
+      });
+      press('.pill[data-mode]', 'mode');
+      press('.pill[data-format]', 'format');
+      document.querySelectorAll('.pill[data-format]').forEach((p) => {
+        const ok = p.dataset.format === 'same' || support[p.dataset.format];
+        p.disabled = !ok;
+        p.title = ok ? '' : `Your browser can't encode ${FORMATS[p.dataset.format].label}.`;
+      });
+      els.percentField.classList.toggle('hidden', prefs.mode !== 'percent');
+      els.exactField.classList.toggle('hidden', prefs.mode !== 'exact');
+      els.maxField.classList.toggle('hidden', prefs.mode !== 'max');
+      els.presetsField.classList.toggle('hidden', !((prefs.mode === 'max' && !prefs.maxKeep) || (prefs.mode === 'exact' && !prefs.exactLock)));
+      els.scale.value = String(prefs.scale);
+      els.scaleVal.textContent = `${prefs.scale}%`;
+      els.exactW.value = String(prefs.exactW);
+      els.exactH.value = String(prefs.exactH);
+      els.exactLock.checked = prefs.exactLock;
+      els.maxW.value = prefs.maxW ? String(prefs.maxW) : '';
+      els.maxH.value = prefs.maxH ? String(prefs.maxH) : '';
+      els.maxKeep.checked = prefs.maxKeep;
+      els.formatHint.textContent = prefs.format === 'same' ? 'Each file keeps its format. GIF, BMP and AVIF become PNG.' : '';
+      els.formatHint.classList.toggle('hidden', prefs.format !== 'same');
+      // Quality matters as soon as one output is lossy.
+      const lossy = items.length ? items.some((i) => !FORMATS[resolveFormat(i)].lossless) : prefs.format !== 'png';
+      els.qualityField.classList.toggle('hidden', !lossy);
+      els.quality.value = String(prefs.quality);
+      els.qualityVal.textContent = prefs.quality.toFixed(2);
+      els.pattern.value = prefs.pattern;
+      els.resetRow.classList.toggle('hidden', sameDefaults());
+    }
+
+    function renderLayout() {
+      const n = items.length;
+      const loaded = n > 0;
+      els.workspace.classList.toggle('hidden', !loaded);
+      els.sampleRow.classList.toggle('hidden', loaded);
+      els.drop.classList.toggle('compact', loaded);
+      els.dropFull.classList.toggle('hidden', loaded);
+      els.dropCompact.classList.toggle('hidden', !loaded);
+      els.single.classList.toggle('hidden', n !== 1);
+      els.batch.classList.toggle('hidden', n < 2);
+      if (n === 1) {
+        els.queue.replaceChildren();
+        renderSingle();
+      } else if (n > 1) {
+        for (const it of items) renderCard(it);
+        renderSummary();
+      }
+      renderOptions();
+      renderActions();
+      renderWarnings();
+    }
+
+    function renderItem(item) {
+      if (!items.includes(item)) return;
+      if (items.length === 1) renderSingle();
+      else { renderCard(item); renderSummary(); }
+      renderActions();
+      renderWarnings();
+    }
+
+    function renderSingle() {
+      const item = items[0];
+      els.singleName.textContent = item.name;
+      els.singleName.title = item.name;
+      const [cls, text] = badgeFor(item);
+      els.singleBadge.className = `badge ${cls}`;
+      els.singleBadge.textContent = text;
+      if (item.dstBlob && !aspectChanges(item)) {
+        els.stage.replaceChildren(diffView(item, split, item.name));
+      } else if (item.dstBlob) {
+        els.stage.replaceChildren(h('div', { class: 'thumb-box wb-view', style: `--wb-ar:${item.dstW / item.dstH}` }, h('img', { src: item.dstUrl, alt: `${item.name} resized` })));
+      } else {
+        const ar = item.srcW && item.srcH ? item.srcW / item.srcH : 1.5;
+        els.stage.replaceChildren(h('div', { class: 'thumb-box wb-view', style: `--wb-ar:${ar}` }, h('img', { src: item.srcUrl, alt: item.name })));
+      }
+      els.singleError.textContent = item.error || '';
+      els.singleError.classList.toggle('hidden', !item.error);
+      els.singleStats.replaceChildren(...sizeLine(item));
+    }
+
+    function renderCard(item) {
+      let card = document.getElementById(`card-${item.id}`);
+      const focused = card && card.contains(document.activeElement) ? document.activeElement.dataset.action : null;
+      const next = h('li', { id: `card-${item.id}`, class: 'file-card wb-card' });
+      const [cls, text] = badgeFor(item);
+      next.append(
+        h('div', { class: 'thumb-box' }, item.srcW || item.status !== 'error' ? h('img', { src: item.srcUrl, alt: '', loading: 'lazy' }) : null),
+        h('div', { class: 'wb-card-main' },
+          h('div', { class: 'wb-card-line' },
+            h('span', { class: 'wb-name', title: item.name, text: item.name }),
+            h('span', { class: `badge ${cls}`, text })),
+          h('div', { class: 'wb-card-line stats' }, ...sizeLine(item)),
+          item.error ? h('div', { class: 'wb-err', role: 'alert', text: item.error }) : null),
+        h('div', { class: 'wb-card-actions' },
+          item.dstBlob ? h('button', { type: 'button', class: 'btn-icon ghost', 'data-action': 'compare', 'aria-pressed': String(!!item.compare), 'aria-label': `Compare ${item.name} before and after`, title: 'Compare' }, icon('#lu-git-compare')) : null,
+          item.dstBlob ? h('button', { type: 'button', class: 'btn-icon ghost', 'data-action': 'download', 'aria-label': `Download ${outputName(item)}`, title: `Download ${outputName(item)}` }, icon('#icon-download')) : null,
+          h('button', { type: 'button', class: 'btn-icon ghost', 'data-action': 'rerun', 'aria-label': `Resize ${item.name} again`, title: 'Resize again' }, icon('#lu-refresh-cw')),
+          h('button', { type: 'button', class: 'btn-icon ghost', 'data-action': 'remove', 'aria-label': `Remove ${item.name}`, title: 'Remove' }, icon('#icon-x'))),
+      );
+      if (item.compare && item.dstBlob) next.append(h('div', { class: 'wb-card-compare' }, diffView(item, item.split ?? 50, item.name)));
+      next.dataset.id = item.id;
+      if (card) card.replaceWith(next);
+      else {
+        // Keep DOM order in step with items.
+        const after = items.slice(items.indexOf(item) + 1).map((i) => document.getElementById(`card-${i.id}`)).find(Boolean);
+        els.queue.insertBefore(next, after || null);
+      }
+      if (focused) next.querySelector(`[data-action="${focused}"]`)?.focus();
+    }
+
+    function renderSummary() {
+      const n = items.length;
+      const before = items.reduce((a, i) => a + i.srcSize, 0);
+      const ready = items.filter((i) => i.dstBlob);
+      const after = ready.reduce((a, i) => a + i.dstBlob.size, 0);
+      const readyBefore = ready.reduce((a, i) => a + i.srcSize, 0);
+      const failed = items.filter((i) => i.status === 'error').length;
+      els.summary.replaceChildren(
+        `${plural(n, 'image')} · ${formatBytes(before)} → ${formatBytes(after)} `,
+        ready.length ? h('span', { class: deltaClass(after, readyBefore), text: `(${formatPct(after, readyBefore)})` }) : '',
+        ` · ${ready.length}/${n} ready${failed ? ` · ${failed} failed` : ''}`);
+    }
+
+    function renderActions() {
+      const n = items.length;
+      const busy = !!current || queue.size > 0;
+      const ready = items.filter((i) => i.dstBlob).length;
+      els.runBtn.disabled = busy;
+      els.runBtn.querySelector('span').textContent = busy ? 'Working…' : n > 1 ? `${VERB.idle} all` : VERB.idle;
+      els.cancelBtn.classList.toggle('hidden', !(busy && jobTotal > 1));
+      els.downloadBtn.classList.toggle('hidden', !(n === 1 && items[0].dstBlob));
+      els.copyBtn.classList.toggle('hidden', !(canCopy && n === 1 && items[0].dstBlob));
+      els.zipBtn.classList.toggle('hidden', !(n > 1 && ready > 0));
+      if (n === 1 && items[0].dstBlob) els.downloadBtn.title = `Download ${outputName(items[0])}`;
+      if (els.status.dataset.sticky === '1') return;
+      if (busy) els.status.textContent = jobTotal > 1 ? `${VERB.working} ${Math.min(jobDone + 1, jobTotal)} of ${jobTotal}…` : `${VERB.working}…`;
+      else els.status.textContent = '';
+    }
+
+    function renderWarnings() {
+      const msgs = [];
+      const done = items.filter((i) => i.dstBlob);
+      const up = done.filter((i) => i.dstW > i.srcW || i.dstH > i.srcH).length;
+      if (up) msgs.push(`${items.length === 1 ? 'The image is' : `${plural(up, 'image')} ${up === 1 ? 'is' : 'are'}`} upscaled past its original size, so expect softness.`);
+      const cropped = done.filter((i) => prefs.mode === 'exact' && aspectChanges(i)).length;
+      if (cropped) msgs.push(`${items.length === 1 ? 'The image is' : `${plural(cropped, 'image')} ${cropped === 1 ? 'is' : 'are'}`} cropped from the centre to fill ${prefs.exactW}×${prefs.exactH}.`);
+      const flattened = done.filter((i) => i.dstFormat === 'jpeg' && !i.kept && i.hasAlpha).length;
+      if (flattened) msgs.push(`JPEG has no transparency: transparent areas in ${plural(flattened, 'image')} are filled with white.`);
+      const larger = done.filter((i) => !i.kept && i.dstBlob.size > i.srcSize).length;
+      if (larger) msgs.push(`${items.length === 1 ? 'The output is' : `${plural(larger, 'output')} ${larger === 1 ? 'is' : 'are'}`} larger than the original. Try JPEG or WebP, or a lower quality.`);
+      els.warn.replaceChildren(...msgs.map((m) => h('div', { text: m })));
+      els.warn.classList.toggle('hidden', !msgs.length);
+    }
+
+    function showError(msg) {
+      els.error.textContent = msg;
+      els.error.classList.toggle('hidden', !msg);
+    }
+    function setStatus(msg) {
+      els.status.textContent = msg;
+      els.status.dataset.sticky = msg ? '1' : '';
+      if (msg) setTimeout(() => { if (els.status.textContent === msg) { els.status.dataset.sticky = ''; renderActions(); } }, 4000);
+    }
+
+    // ── Processing queue ───────────────────────────────────────────
+    function enqueue(list) {
+      for (const it of list) {
+        if (!items.includes(it) || queue.has(it)) continue;
+        if (it === current) { queue.add(it); jobTotal++; continue; }
+        it.status = 'queued';
+        queue.add(it);
+        jobTotal++;
+        renderItem(it);
+      }
+      pump();
+    }
+
+    let pumping = false;
+    async function pump() {
+      if (pumping) return;
+      pumping = true;
+      renderActions();
+      while (queue.size) {
+        const it = queue.values().next().value;
+        queue.delete(it);
+        current = it;
+        await encodeOne(it);
+        current = null;
+        jobDone++;
+      }
+      pumping = false;
+      jobTotal = jobDone = 0;
+      renderActions();
+    }
+
+    function cancelRun() {
+      if (!queue.size) return;
+      for (const it of queue) {
+        it.status = 'skipped';
+        revokeDst(it);
+        renderItem(it);
+      }
+      const skipped = queue.size;
+      queue.clear();
+      setStatus(`Cancelled — ${plural(skipped, 'image')} skipped.`);
+      renderActions();
+    }
+
+    async function encodeOne(item) {
+      if (!items.includes(item)) return;
+      item.status = 'working';
+      item.error = null;
+      renderItem(item);
+      if (!item.srcW) {
+        try {
+          const bm = await createImageBitmap(item.file, { imageOrientation: 'from-image' });
+          item.srcW = bm.width;
+          item.srcH = bm.height;
+          item.hasAlpha = sourceHasAlpha(item.srcMime) && hasTransparency(bm);
+          bm.close?.();
+        } catch (err) {
+          item.status = 'error';
+          item.error = `Couldn't read this image — the file may be damaged or in a format your browser can't decode (${err.message || err}).`;
+          renderItem(item);
+          return;
+        }
+      }
+      const { format, opts, keep } = buildJob(item);
+      if (keep) {
+        revokeDst(item);
+        item.dstBlob = item.file;
+        item.dstUrl = URL.createObjectURL(item.file);
+        item.dstW = item.srcW;
+        item.dstH = item.srcH;
+        item.dstFormat = format;
+        item.kept = true;
+        item.status = 'done';
+        renderItem(item);
+        return;
+      }
+      try {
+        const res = await workerEncode(item.file, opts);
+        if (!items.includes(item)) return;
+        revokeDst(item);
+        item.dstBlob = res.blob;
+        item.dstUrl = URL.createObjectURL(res.blob);
+        item.dstW = res.w;
+        item.dstH = res.h;
+        item.dstFormat = format;
+        item.kept = false;
+        item.status = 'done';
+      } catch (err) {
+        if (!items.includes(item)) return;
+        item.status = 'error';
+        item.error = `Resizing failed: ${err.message || err}`;
+      }
+      renderItem(item);
+    }
+
+    function revokeDst(item) {
+      if (item.dstUrl) URL.revokeObjectURL(item.dstUrl);
+      item.dstUrl = null;
+      item.dstBlob = null;
+    }
+
+    let optTimer = null;
+    function optionsChanged() {
+      savePrefs();
+      renderOptions();
+      clearTimeout(optTimer);
+      optTimer = setTimeout(() => enqueue(items), 200);
+    }
+
+    // ── Files in ───────────────────────────────────────────────────
+    function addFiles(raw) {
+      const imgs = raw.filter((f) => f.type.startsWith('image/'));
+      const room = Math.max(0, MAX_FILES - items.length);
+      const take = imgs.slice(0, room);
+      const msgs = [];
+      const notImg = raw.length - imgs.length;
+      if (notImg) msgs.push(`Skipped ${plural(notImg, 'file')} that ${notImg === 1 ? "isn't an image" : "aren't images"}${notImg <= 3 ? ` (${raw.filter((f) => !f.type.startsWith('image/')).map((f) => f.name).join(', ')})` : ''}.`);
+      if (imgs.length > take.length) msgs.push(`Skipped ${plural(imgs.length - take.length, 'image')}: the limit is ${MAX_FILES} at a time.`);
+      showError(msgs.join(' '));
+      if (!take.length) return;
+      const added = take.map((file) => ({
+        id: `f${nextId++}`, file, name: file.name || `pasted-image.${(file.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`,
+        srcMime: file.type, srcSize: file.size, srcW: 0, srcH: 0, srcUrl: URL.createObjectURL(file),
+        dstBlob: null, dstUrl: null, dstW: 0, dstH: 0, dstFormat: 'png', kept: false,
+        status: 'queued', error: null, compare: false, split: 50,
+      }));
+      const wasSingle = items.length === 1;
+      items.push(...added);
+      if (wasSingle) items[0].split = split;
+      renderLayout();
+      enqueue(added);
+    }
+
+    function removeItem(item) {
+      queue.delete(item);
+      URL.revokeObjectURL(item.srcUrl);
+      revokeDst(item);
+      items.splice(items.indexOf(item), 1);
+      document.getElementById(`card-${item.id}`)?.remove();
+      if (items.length === 1) split = items[0].split ?? 50;
+      renderLayout();
+    }
+
+    function clearAll() {
+      queue.clear();
+      for (const it of items) { URL.revokeObjectURL(it.srcUrl); revokeDst(it); }
+      items.length = 0;
+      els.queue.replaceChildren();
+      els.stage.replaceChildren();
+      showError('');
+      setStatus('');
+      renderLayout();
+      els.fileInput.focus();
+    }
+
+    async function makeSample() {
+      // A wide JPEG "photo", big enough that every mode has something to do.
+      const c = document.createElement('canvas');
+      c.width = 2400;
+      c.height = 1600;
+      const g = c.getContext('2d');
+      const sky = g.createLinearGradient(0, 0, 0, c.height);
+      sky.addColorStop(0, '#1e3c72');
+      sky.addColorStop(0.55, '#e7a16b');
+      sky.addColorStop(1, '#3a2a4d');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = '#ffe3a3';
+      g.beginPath();
+      g.arc(1700, 760, 180, 0, Math.PI * 2);
+      g.fill();
+      for (const [y, col] of [[1000, '#4b3a66'], [1180, '#33264a'], [1380, '#1f1630']]) {
+        g.fillStyle = col;
+        g.beginPath();
+        g.moveTo(0, c.height);
+        for (let x = 0; x <= c.width; x += 30) g.lineTo(x, y - Math.abs(Math.sin(x / 260 + y)) * 220);
+        g.lineTo(c.width, c.height);
+        g.fill();
+      }
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      g.font = 'bold 96px sans-serif';
+      g.fillText('2400 × 1600', 120, 220);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+      return new File([blob], 'sample-mountains.jpg', { type: 'image/jpeg' });
+    }
+
+    // ── Downloads & copy ───────────────────────────────────────────
+    function saveBlob(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const a = h('a', { href: url, download: name });
+      document.body.append(a);
       a.click();
       a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
-
     async function downloadZip() {
-      const ready = items.filter(i => i.dstBlob);
-      if (ready.length === 0) return;
-      zipBtn.disabled = true;
-      statusEl.textContent = `Packaging ${ready.length} image${ready.length === 1 ? '' : 's'} into a zip…`;
-      const taken = new Set();
-      const entries = ready.map(i => ({
-        name: uniqueName(i.dstName || i.name, taken),
-        blob: i.dstBlob,
-      }));
+      const ready = items.filter((i) => i.dstBlob);
+      if (!ready.length) return;
+      const btn = els.zipBtn;
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Zipping…';
       try {
-        const zip = await buildStoreZip(entries);
-        const url = URL.createObjectURL(zip);
-        const a = document.createElement('a');
-        a.href = url;
-        const stamp = new Date().toISOString().slice(0, 10);
-        a.download = `resized-images-${stamp}.zip`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-        statusEl.textContent = `Downloaded ${ready.length} image${ready.length === 1 ? '' : 's'} as ${a.download}`;
+        const taken = new Set();
+        const zip = await buildStoreZip(ready.map((i) => ({ name: uniqueName(outputName(i), taken), blob: i.dstBlob })));
+        saveBlob(zip, `${SLUG}.zip`);
+        setStatus(`Saved ${plural(ready.length, 'image')} as ${SLUG}.zip`);
       } catch (err) {
-        showError(`Zip build failed: ${err.message || err}`);
-        statusEl.textContent = '';
+        showError(`Couldn't build the zip: ${err.message || err}`);
       }
-      zipBtn.disabled = false;
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+    async function copyImage(item, btn) {
+      const orig = btn.innerHTML;
+      try {
+        let png = item.dstBlob;
+        if (png.type !== 'image/png') {
+          // The clipboard reliably takes PNG only, so re-encode for the copy.
+          const bm = await createImageBitmap(png);
+          const c = new OffscreenCanvas(bm.width, bm.height);
+          c.getContext('2d').drawImage(bm, 0, 0);
+          bm.close?.();
+          png = await c.convertToBlob({ type: 'image/png' });
+        }
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.innerHTML = orig; }, 1500);
+      } catch (err) {
+        showError(`Couldn't copy the image: ${err.message || err}`);
+      }
     }
 
-    // ── Helpers ───────────────────────────────────────────────────
-    function clampInt(value, lo, hi) {
-      const n = parseInt(value, 10);
-      if (!Number.isFinite(n)) return lo;
-      return Math.max(lo, Math.min(hi, n));
+    // ── 6. Events ──────────────────────────────────────────────────
+    for (const key of ['mode', 'format']) {
+      document.querySelectorAll(`.pill[data-${key}]`).forEach((p) => p.addEventListener('click', () => {
+        if (p.disabled || prefs[key] === p.dataset[key]) return;
+        prefs[key] = p.dataset[key];
+        optionsChanged();
+      }));
     }
-    function srcExt(mime) {
-      if (!mime) return '?';
-      return mime.replace(/^image\//, '').toUpperCase();
-    }
-    function showError(msg) {
-      errorBar.textContent = msg;
-      errorBar.classList.remove('hidden');
-    }
-    function clearError() {
-      errorBar.textContent = '';
-      errorBar.classList.add('hidden');
-    }
-    function escapeHtml(s) {
-      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+    els.scale.addEventListener('input', () => {
+      prefs.scale = parseInt(els.scale.value, 10) || DEFAULTS.scale;
+      els.scaleVal.textContent = `${prefs.scale}%`;
+    });
+    els.scale.addEventListener('change', optionsChanged);
+    const clampPx = (v, fallback) => {
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) ? Math.min(20000, Math.max(1, n)) : fallback;
+    };
+    els.exactW.addEventListener('change', () => {
+      prefs.exactW = clampPx(els.exactW.value, prefs.exactW);
+      if (prefs.exactLock && prefs.lockRatio > 0) prefs.exactH = Math.max(1, Math.round(prefs.exactW / prefs.lockRatio));
+      optionsChanged();
+    });
+    els.exactH.addEventListener('change', () => {
+      prefs.exactH = clampPx(els.exactH.value, prefs.exactH);
+      if (prefs.exactLock && prefs.lockRatio > 0) prefs.exactW = Math.max(1, Math.round(prefs.exactH * prefs.lockRatio));
+      optionsChanged();
+    });
+    els.exactLock.addEventListener('change', () => {
+      prefs.exactLock = els.exactLock.checked;
+      // Capture the current W:H as the ratio to keep from now on.
+      if (prefs.exactLock) prefs.lockRatio = prefs.exactW / prefs.exactH;
+      savePrefs();
+      renderOptions();
+    });
+    // Max size: a blank side means "no limit on this axis" (0).
+    els.maxW.addEventListener('change', () => { prefs.maxW = clampPx(els.maxW.value, 0); optionsChanged(); });
+    els.maxH.addEventListener('change', () => { prefs.maxH = clampPx(els.maxH.value, 0); optionsChanged(); });
+    els.maxKeep.addEventListener('change', () => { prefs.maxKeep = els.maxKeep.checked; optionsChanged(); });
+    els.presetSelect.addEventListener('change', () => {
+      const p = PRESETS[els.presetSelect.value];
+      els.presetSelect.value = '';
+      if (!p) return;
+      Object.assign(prefs, p);
+      if (prefs.exactLock) prefs.lockRatio = prefs.exactW / prefs.exactH;
+      optionsChanged();
+    });
+    els.quality.addEventListener('input', () => {
+      prefs.quality = parseFloat(els.quality.value);
+      els.qualityVal.textContent = prefs.quality.toFixed(2);
+    });
+    els.quality.addEventListener('change', optionsChanged);
+    els.pattern.addEventListener('change', () => {
+      // Only the names change, so no re-encode.
+      prefs.pattern = els.pattern.value;
+      savePrefs();
+      renderOptions();
+      renderLayout();
+    });
+    els.resetBtn.addEventListener('click', () => {
+      Object.assign(prefs, DEFAULTS);
+      optionsChanged();
+      els.runBtn.focus();
+    });
 
-    // Initial UI sync
-    pushSettingsToUi();
-    syncModePills();
-    syncFormatPills();
-    qualityVal.textContent = parseFloat(qualityEl.value).toFixed(2);
-    if (!support.webp && settings.format === 'webp') settings.format = 'png';
+    els.fileInput.addEventListener('change', () => {
+      if (els.fileInput.files?.length) addFiles([...els.fileInput.files]);
+      els.fileInput.value = '';
+    });
+    els.sampleBtn.addEventListener('click', async () => {
+      const orig = els.sampleBtn.innerHTML;
+      els.sampleBtn.disabled = true;
+      els.sampleBtn.textContent = 'Generating…';
+      try { addFiles([await makeSample()]); } finally { els.sampleBtn.disabled = false; els.sampleBtn.innerHTML = orig; }
+    });
+    window.addEventListener('paste', (e) => {
+      const files = [...(e.clipboardData?.items || [])].filter((i) => i.kind === 'file' && i.type.startsWith('image/')).map((i) => i.getAsFile()).filter(Boolean);
+      if (files.length) { e.preventDefault(); addFiles(files); }
+    });
+    // Drop anywhere on the page; the drop zone lights up while dragging.
+    let dragDepth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; dragDepth++; els.drop.classList.add('dragover'); });
+    window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; els.drop.classList.remove('dragover'); } });
+    window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    window.addEventListener('drop', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      els.drop.classList.remove('dragover');
+      addFiles([...e.dataTransfer.files]);
+    });
+
+    els.runBtn.addEventListener('click', () => enqueue(items));
+    els.cancelBtn.addEventListener('click', cancelRun);
+    els.clearBtn.addEventListener('click', clearAll);
+    els.downloadBtn.addEventListener('click', () => { const it = items[0]; if (it?.dstBlob) saveBlob(it.dstBlob, outputName(it)); });
+    els.zipBtn.addEventListener('click', downloadZip);
+    els.copyBtn.addEventListener('click', () => { if (items[0]?.dstBlob) copyImage(items[0], els.copyBtn); });
+
+    els.stage.addEventListener('input', (e) => {
+      if (!e.target.classList.contains('diff-slider')) return;
+      split = Number(e.target.value);
+      e.target.closest('.diff-wrap').style.setProperty('--split', `${split}%`);
+    });
+    els.queue.addEventListener('input', (e) => {
+      if (!e.target.classList.contains('diff-slider')) return;
+      const item = items.find((i) => i.id === e.target.closest('li').dataset.id);
+      if (item) item.split = Number(e.target.value);
+      e.target.closest('.diff-wrap').style.setProperty('--split', `${e.target.value}%`);
+    });
+    els.queue.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const item = items.find((i) => i.id === btn.closest('li').dataset.id);
+      if (!item) return;
+      const act = btn.dataset.action;
+      if (act === 'remove') {
+        const li = btn.closest('li');
+        const nextFocus = li.nextElementSibling || li.previousElementSibling;
+        removeItem(item);
+        const target = nextFocus?.isConnected ? nextFocus.querySelector('[data-action="remove"]') : null;
+        (target || els.runBtn).focus();
+      } else if (act === 'download') saveBlob(item.dstBlob, outputName(item));
+      else if (act === 'rerun') enqueue([item]);
+      else if (act === 'compare') { item.compare = !item.compare; renderCard(item); }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && items.length && !els.runBtn.disabled) {
+        e.preventDefault();
+        enqueue(items);
+      } else if (e.key === 'Escape' && queue.size) {
+        cancelRun();
+      }
+    });
+
+    // ── 7. Init ────────────────────────────────────────────────────
+    renderOptions();
+    renderLayout();
   </script>
 
   <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
@@ -1272,7 +1240,7 @@
     <div>&copy; <span id="year"></span> <a href="https://mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Irfan Maulana</a> &amp; Claude</div>
       <div><span id="deploy-time"></span></div>
       <div><span id="commit-sha"></span><a href="https://github.com/mazipan/html-tools" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Source</a></div>
-    <div><a href="design-system.html" rel="nofollow" class="text-blue-400 transition-colors">Design system</a></div>
+    <div><a href="design-system.html" rel="nofollow" class="text-blue-400 transition-colors">Design system</a> · <a href="privacy.html" class="text-blue-400 transition-colors">Privacy</a> · <a href="terms.html" class="text-blue-400 transition-colors">Terms</a></div>
       <div><a href="https://baca-quran.id" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Baca Quran</a> · <a href="https://games.mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Games</a></div>
   </footer>
 
