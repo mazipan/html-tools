@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <include src="_partials/meta-base.html"></include>
+  <title>Privacy Policy — HTML Tools</title>
+  <meta name="description" content="How HTML Tools handles your data: everything runs in your browser, nothing you drop in is uploaded, and there are no accounts, ads, cookies or analytics.">
+  <link rel="canonical" href="https://tools.mazipan.space/privacy">
+  <meta property="og:title" content="Privacy Policy — HTML Tools">
+  <meta property="og:description" content="Everything runs in your browser. No uploads, no accounts, no ads, no cookies, no analytics.">
+  <meta property="og:url" content="https://tools.mazipan.space/privacy">
+  <meta name="twitter:title" content="Privacy Policy — HTML Tools">
+  <meta name="twitter:description" content="Everything runs in your browser. No uploads, no accounts, no ads, no cookies, no analytics.">
+  <include src="_partials/meta-social.html"></include>
+  <include src="_partials/head-fonts.html"></include>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Legal pages (privacy, terms) share these lg- styles. */
+    .lg-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin-bottom: 2rem; }
+    .lg-summary li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.85rem 1rem; font-size: 0.85rem; line-height: 1.5; color: var(--text); }
+    .lg-summary .icon { color: var(--accent-h); flex-shrink: 0; margin-top: 0.15rem; }
+    .lg-toc { margin-bottom: 2rem; }
+    .lg-toc ol { list-style: decimal; padding-left: 1.25rem; columns: 2 14rem; font-size: 0.85rem; }
+    .lg-toc a { color: var(--text-muted); text-decoration: none; }
+    .lg-toc a:hover { color: var(--accent-h); }
+    .lg-body section { margin-bottom: 2rem; scroll-margin-top: 1.5rem; }
+    .lg-body h2 { font-size: 1.15rem; font-weight: 600; color: var(--text-strong); margin-bottom: 0.6rem; }
+    .lg-body p, .lg-body li { font-size: 0.9rem; line-height: 1.75; color: var(--text-muted); }
+    .lg-body p + p { margin-top: 0.6rem; }
+    .lg-body ul { list-style: disc; padding-left: 1.25rem; margin-top: 0.5rem; }
+    .lg-body li + li { margin-top: 0.35rem; }
+    .lg-body ul + p { margin-top: 0.6rem; }
+    .lg-body strong { color: var(--text); font-weight: 600; }
+    .lg-body code { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text); }
+    .lg-body a { color: var(--accent-h); text-decoration: underline; text-underline-offset: 2px; }
+    .lg-meta { font-size: 0.8rem; color: var(--text-subtle); }
+  </style>
+  <include src="_partials/head-theme.html"></include>
+</head>
+<body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
+  <include src="_partials/icons-lucide.html"></include>
+
+  <header class="border-b border-gray-800 px-6 py-4">
+    <nav aria-label="Breadcrumb" class="max-w-[900px] mx-auto flex items-center gap-3">
+      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">
+        HTML Tools
+      </a>
+      <span class="text-gray-700">/</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-shield-check"/></svg> Privacy Policy</span>
+    </nav>
+  </header>
+
+  <main class="max-w-[900px] mx-auto w-full flex-1 py-8 px-6">
+    <header class="mb-7">
+      <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-shield-check"/></svg></span>Privacy Policy</h1>
+      <p class="mt-1.5 lg-meta">Last updated: <time datetime="2026-12-06">2026-12-06</time></p>
+    </header>
+
+    <ul class="lg-summary" aria-label="Summary">
+      <li class="card"><svg class="icon" aria-hidden="true"><use href="#lu-hard-drive"/></svg><span><strong>Your files stay on your device.</strong> Every tool runs in your browser; nothing you paste or drop in is uploaded.</span></li>
+      <li class="card"><svg class="icon" aria-hidden="true"><use href="#lu-user-x"/></svg><span><strong>No accounts.</strong> We don't ask for your name, email or any sign-up.</span></li>
+      <li class="card"><svg class="icon" aria-hidden="true"><use href="#lu-eye-off"/></svg><span><strong>No ads, cookies or analytics.</strong> We don't track you or sell anything about you.</span></li>
+    </ul>
+
+    <nav class="lg-toc panel" aria-label="Contents">
+      <ol>
+        <li><a href="#who">Who we are</a></li>
+        <li><a href="#processing">How the tools process your data</a></li>
+        <li><a href="#collect">What we collect</a></li>
+        <li><a href="#storage">What is stored on your device</a></li>
+        <li><a href="#third-parties">Third-party services</a></li>
+        <li><a href="#rights">Your choices and rights</a></li>
+        <li><a href="#children">Children</a></li>
+        <li><a href="#changes">Changes to this policy</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
+
+    <div class="lg-body">
+      <section id="who">
+        <h2>1. Who we are</h2>
+        <p>HTML Tools (<a href="https://tools.mazipan.space">tools.mazipan.space</a>, "the site") is a free collection of browser-based utilities run by Irfan Maulana as a personal, open-source project. In this policy "we" and "us" mean the site's maintainer. The source code is public on <a href="https://github.com/mazipan/html-tools" rel="noreferrer noopener" target="_blank">GitHub</a>, so you can check everything described here.</p>
+      </section>
+
+      <section id="processing">
+        <h2>2. How the tools process your data</h2>
+        <p>All processing happens locally, in your browser, using standard web APIs (Canvas, Web Workers, WebCrypto and similar). The text, images, PDFs, audio, video and other files you give a tool are read into your browser's memory, processed there and handed back to you as a download or on the clipboard. <strong>They are never sent to us or stored on any server.</strong></p>
+        <p>Closing or reloading the tab discards that data, except for the few settings described in <a href="#storage">section 4</a>. The clipboard is only read or written when you press a Paste or Copy button.</p>
+      </section>
+
+      <section id="collect">
+        <h2>3. What we collect</h2>
+        <p>We do not collect personal data ourselves. We run no analytics, use no advertising or tracking cookies, and include no third-party trackers or social-media pixels.</p>
+        <p>Like every website, the site is served by a hosting provider (<strong>Netlify</strong>). When your browser requests a page, Netlify's servers necessarily receive technical request data such as your IP address, browser user agent, the page requested and the time. Netlify may keep this in short-lived server logs for security and operations, under <a href="https://www.netlify.com/privacy/" rel="noreferrer noopener" target="_blank">Netlify's privacy policy</a>. We don't use these logs to identify or profile visitors.</p>
+        <p>If you email us, we receive your email address and whatever you choose to write. We use it only to reply to you and delete it when it is no longer needed.</p>
+      </section>
+
+      <section id="storage">
+        <h2>4. What is stored on your device</h2>
+        <p>The site uses your browser's own storage so that it works the way you left it. This data stays on your device; it is never sent to us.</p>
+        <ul>
+          <li><strong>Local storage</strong>: your theme and accent colour, your options for each tool (for example indent size or image quality), the tools you pinned and the ones you used recently. The Invoice Generator also remembers the sender details, logo, currency and next invoice number you enter, so you don't retype them; it says so on the page.</li>
+          <li><strong>IndexedDB</strong>: when you drop a file on the homepage and pick a tool, the file is kept briefly so the tool page can open it. It is removed as soon as the tool takes it, or after 5 minutes.</li>
+          <li><strong>Service worker cache</strong>: copies of the site's own pages, scripts, styles and fonts, so the tools load fast and work offline. It never contains your files.</li>
+        </ul>
+        <p>You can clear all of this at any time through your browser's "clear site data" setting.</p>
+      </section>
+
+      <section id="third-parties">
+        <h2>5. Third-party services</h2>
+        <p>A few features contact other services. Each receives the request data described above (such as your IP address and user agent), handled under its own privacy policy:</p>
+        <ul>
+          <li><strong>Google Fonts</strong> serves the site's typefaces (<code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code>).</li>
+          <li><strong>Meta Tag Preview</strong>, in URL mode only, sends the URL you enter to a public proxy (<code>oge.vercel.app</code>) that fetches that page's tags, and loads the site's favicon from Google's favicon service. Pasting raw HTML instead makes no request.</li>
+          <li><strong>SVG to JSX</strong> loads the SVGO optimiser library from the jsDelivr CDN when you use its optimise option. Your SVG is processed locally and is not sent.</li>
+          <li><strong>Links</strong> to other sites (GitHub, the maintainer's other projects) are subject to those sites' own policies once you follow them.</li>
+        </ul>
+        <p>Search engines verify site ownership through meta tags in the page. These tags send nothing about you.</p>
+      </section>
+
+      <section id="rights">
+        <h2>6. Your choices and rights</h2>
+        <p>Because we don't hold personal data about visitors, there is normally nothing for us to access, correct, export or delete. The data that exists lives in your browser, under your control. If you have emailed us and want that correspondence deleted, or you have any other privacy request under laws such as the GDPR, Singapore's PDPA or Indonesia's PDP Law, contact us and we will help.</p>
+      </section>
+
+      <section id="children">
+        <h2>7. Children</h2>
+        <p>The site is a general-purpose tool collection, not directed at children, and it knowingly collects no data from anyone.</p>
+      </section>
+
+      <section id="changes">
+        <h2>8. Changes to this policy</h2>
+        <p>If what the site does with data changes, for example a new tool that needs a network service, we will update this page and the "Last updated" date above. The full change history is public in the repository.</p>
+      </section>
+
+      <section id="contact">
+        <h2>9. Contact</h2>
+        <p>Questions, privacy requests or support: <a href="mailto:mazipanneh+toolssupport@gmail.com">mazipanneh+toolssupport@gmail.com</a>. See also our <a href="terms.html">Terms of Use</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <include src="_partials/footer-script.html"></include>
+
+  <footer class="max-w-[900px] mx-auto w-full py-8 px-6 border-t border-gray-800 text-center text-sm text-gray-600">
+    <div>&copy; <span id="year"></span> <a href="https://mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Irfan Maulana</a> &amp; Claude</div>
+    <div><span id="deploy-time"></span></div>
+    <div><span id="commit-sha"></span><a href="https://github.com/mazipan/html-tools" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Source</a></div>
+    <div><a href="design-system.html" rel="nofollow" class="text-blue-400 transition-colors">Design system</a> · <a href="privacy.html" class="text-blue-400 transition-colors">Privacy</a> · <a href="terms.html" class="text-blue-400 transition-colors">Terms</a></div>
+    <div><a href="https://baca-quran.id" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Baca Quran</a> · <a href="https://games.mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Games</a></div>
+  </footer>
+</body>
+</html>
