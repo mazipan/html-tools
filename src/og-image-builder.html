@@ -15,122 +15,35 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Two-column layout — controls left, canvas right; collapses on mobile. */
-    .og-layout {
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 1.5rem;
-      align-items: start;
-    }
-    @media (max-width: 900px) {
-      .og-layout { grid-template-columns: 1fr; }
-    }
+    /* og-image-builder — tool-local pieces (tokens only, no light overrides needed) */
+    .og-stage { padding: 1rem; min-height: 0; }
+    .og-canvas { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; border-radius: var(--radius); }
+    .og-val { margin-left: auto; font-family: var(--font-mono); font-weight: 400; color: var(--text-muted); text-transform: none; letter-spacing: 0; }
+    .field-label:has(.og-val) { display: flex; align-items: baseline; }
+    /* On narrow screens the preview leads, so edits are visible without scrolling past the panel. */
+    @media (max-width: 1023px) { .og-preview-col { order: -1; } }
+    .og-text { min-height: 0; height: 4.5rem; resize: vertical; }
+    .og-pill-icon { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .og-snippet { font-size: 0.72rem; white-space: pre; overflow-x: auto; max-height: none; }
 
-    /* Stage that scales the 1200×630 canvas to fit available width. */
-    .og-stage {
-      position: sticky;
-      top: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
+    /* Gradient presets: small swatch buttons (the gradients themselves are content colours). */
+    .og-grad-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
+    .og-grad-tile {
+      aspect-ratio: 16 / 9; border-radius: var(--radius-sm); cursor: pointer;
+      border: 2px solid transparent; outline-offset: 2px; transition: transform 0.1s, border-color 0.1s;
     }
-    .og-canvas-wrap {
-      width: 100%;
-      aspect-ratio: 1200 / 630;
-      background: #0b1220;
-      border: 1px solid #1f2937;
-      border-radius: 0.75rem;
-      overflow: hidden;
-      position: relative;
-    }
-    .og-canvas-wrap canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+    .og-grad-tile:hover { transform: scale(1.06); }
+    .og-grad-tile[aria-pressed="true"] { border-color: var(--text-strong); box-shadow: 0 0 0 2px var(--accent); }
+    .og-grad-tile:focus-visible { outline: 2px solid var(--accent-h); }
 
-    /* Section blocks in the controls column */
-    .og-section { margin-bottom: 1rem; }
-    .og-section > .og-section-label {
-      display: block;
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #6b7280;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 0.4rem;
+    /* Loaded-logo row */
+    .og-logo-tile {
+      display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.4rem 0.4rem 0.6rem;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+      font-size: 0.75rem; color: var(--text);
     }
-    .og-row { display: flex; gap: 0.5rem; align-items: center; }
-    .og-row > * { min-width: 0; }
-
-    /* Gradient picker — small thumbnails in a scrollable grid */
-    .grad-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 0.4rem;
-      max-height: 12rem;
-      overflow-y: auto;
-      padding: 0.25rem;
-      border: 1px solid #1f2937;
-      border-radius: 0.5rem;
-      background: color-mix(in srgb, #111827 50%, transparent);
-    }
-    .grad-tile {
-      aspect-ratio: 16 / 9;
-      border-radius: 0.35rem;
-      cursor: pointer;
-      border: 2px solid transparent;
-      transition: transform 0.1s, border-color 0.1s;
-    }
-    .grad-tile:hover { transform: scale(1.05); }
-    .grad-tile.on { border-color: var(--accent); }
-
-    /* Position picker — 4-corner grid */
-    .pos-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.3rem;
-    }
-    .pos-grid .pos-btn { padding: 0.4rem 0.5rem; font-size: 0.75rem; }
-
-    /* Logo preview tile inside the drop-zone after a file is loaded */
-    .logo-tile {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      padding: 0.4rem 0.6rem;
-      background: #0b1220;
-      border: 1px solid #374151;
-      border-radius: 0.4rem;
-      font-size: 0.7rem;
-      color: #d1d5db;
-    }
-    .logo-tile img { width: 28px; height: 28px; object-fit: contain; }
-    .logo-tile button {
-      background: transparent;
-      border: none;
-      color: #9ca3af;
-      cursor: pointer;
-      padding: 0 0.2rem;
-      font-size: 0.85rem;
-    }
-    .logo-tile button:hover { color: #fca5a5; }
-
-    /* Color input — restyle the native one to match .input look */
-    input[type="color"].swatch-input {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 2rem;
-      height: 2rem;
-      padding: 0;
-      border: 1px solid #374151;
-      border-radius: 0.4rem;
-      background: transparent;
-      cursor: pointer;
-    }
-    input[type="color"].swatch-input::-webkit-color-swatch-wrapper { padding: 2px; }
-    input[type="color"].swatch-input::-webkit-color-swatch { border: none; border-radius: 4px; }
-    input[type="color"].swatch-input::-moz-color-swatch { border: none; border-radius: 4px; }
+    .og-logo-tile img { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+    .drop-zone.og-drop, .og-stage.og-drop { border-color: var(--accent); }
   </style>
   <include src="_partials/head-theme.html"></include>
   <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
@@ -159,139 +72,158 @@
       <p class="mt-1.5 text-sm text-gray-500">Design a 1200×630 social card with title, subtitle, gradient background, and logo. Export as PNG, or copy to clipboard.</p>
     </header>
 
-    <!-- Template chips -->
-    <div class="flex flex-wrap items-center gap-1.5 mb-5">
-      <span class="text-xs text-gray-500 mr-1">Templates:</span>
-      <button class="chip" data-template="minimal" onclick="applyTemplate('minimal')">🌙 Minimal</button>
-      <button class="chip" data-template="bold" onclick="applyTemplate('bold')">💥 Bold</button>
-      <button class="chip" data-template="classic" onclick="applyTemplate('classic')">📜 Classic</button>
-    </div>
+    <div class="layout-sidebar" style="--sidebar-w: 22rem">
 
-    <div class="og-layout">
+      <!-- ── Options panel ─────────────────────────────────────── -->
+      <aside class="panel is-sticky" aria-label="Card options">
+        <!-- Logo file input first in the DOM so a handed-off image lands here. -->
+        <input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif,image/avif" class="sr-only" tabindex="-1" aria-hidden="true">
 
-      <!-- ── Controls column ────────────────────────────────────── -->
-      <div>
+        <div class="field">
+          <span id="tpl-label" class="field-label">Template</span>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-labelledby="tpl-label">
+            <button type="button" class="chip" data-template="minimal" aria-pressed="false">🌙 Minimal</button>
+            <button type="button" class="chip" data-template="bold" aria-pressed="false">💥 Bold</button>
+            <button type="button" class="chip" data-template="classic" aria-pressed="false">📜 Classic</button>
+          </div>
+        </div>
 
-        <!-- Text settings -->
-        <div class="og-section">
-          <label class="og-section-label">Text settings</label>
-          <select id="font-family" class="select mb-2" style="width:100%;">
+        <hr class="panel-divider">
+
+        <!-- Text -->
+        <div class="field">
+          <label for="title-input" class="field-label">Title</label>
+          <textarea id="title-input" class="textarea og-text" rows="2" placeholder="Your headline">HTML Tools</textarea>
+          <p class="field-hint">Shrinks automatically to fit the safe area. Press Enter for a manual line break.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="field">
+            <label for="title-size" class="field-label">Size <output id="title-size-val" class="og-val" for="title-size">92</output></label>
+            <input id="title-size" type="range" class="range" min="40" max="140" value="92">
+          </div>
+          <div class="field">
+            <label for="title-weight" class="field-label">Weight</label>
+            <select id="title-weight" class="select">
+              <option value="400">Regular</option>
+              <option value="600">Semibold</option>
+              <option value="700" selected>Bold</option>
+              <option value="800">Extrabold</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="subtitle-input" class="field-label">Subtitle</label>
+          <textarea id="subtitle-input" class="textarea og-text" rows="2" placeholder="A short tagline">Browser-native utilities for developers</textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="field">
+            <label for="subtitle-size" class="field-label">Size <output id="subtitle-size-val" class="og-val" for="subtitle-size">34</output></label>
+            <input id="subtitle-size" type="range" class="range" min="20" max="56" value="34">
+          </div>
+          <div class="field">
+            <label for="title-gap" class="field-label">Gap <output id="title-gap-val" class="og-val" for="title-gap">16</output></label>
+            <input id="title-gap" type="range" class="range" min="0" max="80" value="16">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="font-family" class="field-label">Font</label>
+          <select id="font-family" class="select w-full">
             <option value="'Bricolage Grotesque', system-ui, sans-serif">Bricolage Grotesque (sans)</option>
             <option value="Georgia, 'Times New Roman', serif">Georgia (serif)</option>
             <option value="'IBM Plex Mono', ui-monospace, monospace">IBM Plex Mono (mono)</option>
             <option value="system-ui, -apple-system, sans-serif">System sans-serif</option>
           </select>
-          <div class="toolbar">
-            <label class="flex items-center gap-2 text-xs text-gray-400">
-              Color
-              <input id="title-color" type="color" class="swatch-input" value="#ffffff">
-            </label>
-            <label class="switch text-xs">
-              <input type="checkbox" id="text-shadow" checked>
-              <span>Text shadow</span>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+          <div class="field">
+            <span id="title-color-label" class="field-label">Text color</span>
+            <label class="color-btn" id="title-color-btn">
+              <input id="title-color" type="color" value="#ffffff" aria-labelledby="title-color-label">
+              <span class="color-btn-swatch"></span>
+              <span class="color-btn-hex">FFFFFF</span>
             </label>
           </div>
+          <label class="switch mb-1.5"><input type="checkbox" id="text-shadow" checked><span>Text shadow</span></label>
         </div>
 
-        <!-- Title -->
-        <div class="og-section">
-          <label for="title-input" class="og-section-label">Title</label>
-          <textarea id="title-input" class="textarea" rows="2"
-            placeholder="Your headline">HTML Tools</textarea>
-          <div class="toolbar mt-2" style="flex-wrap: nowrap; gap: 0.75rem;">
-            <label class="flex items-center gap-1.5 text-xs text-gray-400">
-              Size
-              <input id="title-size" type="range" class="range" min="40" max="140" value="92" style="width:70px;">
-              <span id="title-size-val" class="text-gray-500 tabular-nums" style="min-width:2.5em;">92</span>
-            </label>
-            <label class="flex items-center gap-1.5 text-xs text-gray-400">
-              Weight
-              <select id="title-weight" class="select">
-                <option value="400">Regular</option>
-                <option value="600">Semibold</option>
-                <option value="700" selected>Bold</option>
-                <option value="800">Extrabold</option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        <!-- Subtitle -->
-        <div class="og-section">
-          <label for="subtitle-input" class="og-section-label">Subtitle</label>
-          <textarea id="subtitle-input" class="textarea" rows="2"
-            placeholder="A short tagline">Browser-native utilities for developers</textarea>
-          <div class="toolbar mt-2">
-            <label class="flex items-center gap-1.5 text-xs text-gray-400">
-              Size
-              <input id="subtitle-size" type="range" class="range" min="20" max="56" value="34" style="width:90px;">
-              <span id="subtitle-size-val" class="text-gray-500 tabular-nums" style="min-width:2.5em;">34</span>
-            </label>
-            <label class="flex items-center gap-1.5 text-xs text-gray-400">
-              Gap
-              <input id="title-gap" type="range" class="range" min="0" max="80" value="16" style="width:90px;">
-              <span id="title-gap-val" class="text-gray-500 tabular-nums" style="min-width:2.5em;">16</span>
-            </label>
-          </div>
-        </div>
+        <hr class="panel-divider">
 
         <!-- Background -->
-        <div class="og-section">
-          <label class="og-section-label">Background</label>
-          <div class="flex gap-1 mb-2 border-b border-gray-800">
-            <button id="tab-bg-grad" class="tab-btn tab-btn-active" onclick="setBgMode('gradient')"><svg class="icon" aria-hidden="true"><use href="#lu-blend"/></svg> Gradient</button>
-            <button id="tab-bg-solid" class="tab-btn" onclick="setBgMode('solid')"><svg class="icon" aria-hidden="true"><use href="#lu-square"/></svg> Solid</button>
+        <div class="field">
+          <span id="bg-label" class="field-label">Background</span>
+          <div class="flex gap-1" role="group" aria-labelledby="bg-label">
+            <button type="button" class="pill pill-sm og-pill-icon" data-bg="gradient" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#lu-blend"/></svg> Gradient</button>
+            <button type="button" class="pill pill-sm og-pill-icon" data-bg="solid" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-square"/></svg> Solid</button>
           </div>
-          <div id="bg-grad-panel">
-            <div id="grad-grid" class="grad-grid"></div>
-            <details class="disclosure mt-2" id="custom-grad-disclosure">
-              <summary><svg class="icon" aria-hidden="true"><use href="#lu-palette"/></svg> Custom gradient</summary>
-              <div class="disclosure-content"><div class="disclosure-body">
-                <div class="toolbar" style="flex-wrap: nowrap; gap: 0.6rem;">
-                  <label class="flex items-center gap-1 text-xs text-gray-400">
-                    Start
-                    <input id="custom-grad-start" type="color" class="swatch-input" value="#1e3a8a">
-                  </label>
-                  <label class="flex items-center gap-1 text-xs text-gray-400">
-                    End
-                    <input id="custom-grad-end" type="color" class="swatch-input" value="#0f172a">
-                  </label>
-                  <label class="flex items-center gap-1 text-xs text-gray-400">
-                    Angle
-                    <input id="custom-grad-angle" type="range" class="range" min="0" max="360" value="90" step="15" style="width:60px;">
-                    <span id="custom-grad-angle-val" class="text-gray-500 tabular-nums" style="min-width:2.5em;">90°</span>
+        </div>
+        <div id="bg-grad-panel" class="flex flex-col gap-3">
+          <div id="grad-grid" class="og-grad-grid" role="group" aria-label="Gradient presets"></div>
+          <details class="disclosure" id="custom-grad-disclosure">
+            <summary><svg class="icon" aria-hidden="true"><use href="#lu-palette"/></svg> Custom gradient</summary>
+            <div class="disclosure-content"><div class="disclosure-body">
+              <div class="flex flex-wrap items-end gap-3">
+                <div class="field">
+                  <span id="grad-start-label" class="field-label">Start</span>
+                  <label class="color-btn" id="custom-grad-start-btn">
+                    <input id="custom-grad-start" type="color" value="#1e3a8a" aria-labelledby="grad-start-label">
+                    <span class="color-btn-swatch"></span>
+                    <span class="color-btn-hex">1E3A8A</span>
                   </label>
                 </div>
-              </div></div>
-            </details>
-          </div>
-          <div id="bg-solid-panel" class="hidden">
-            <div class="og-row">
-              <input id="bg-color" type="color" class="swatch-input" value="#0b1220">
-              <input id="bg-color-text" type="text" class="input input-mono" value="#0b1220">
-            </div>
+                <div class="field">
+                  <span id="grad-end-label" class="field-label">End</span>
+                  <label class="color-btn" id="custom-grad-end-btn">
+                    <input id="custom-grad-end" type="color" value="#0f172a" aria-labelledby="grad-end-label">
+                    <span class="color-btn-swatch"></span>
+                    <span class="color-btn-hex">0F172A</span>
+                  </label>
+                </div>
+              </div>
+              <div class="field mt-3">
+                <label for="custom-grad-angle" class="field-label">Angle <output id="custom-grad-angle-val" class="og-val" for="custom-grad-angle">90°</output></label>
+                <input id="custom-grad-angle" type="range" class="range" min="0" max="360" value="90" step="15">
+              </div>
+            </div></div>
+          </details>
+        </div>
+        <div id="bg-solid-panel" class="field hidden">
+          <span id="bg-color-label" class="field-label">Color</span>
+          <div class="flex gap-2 items-center">
+            <label class="color-btn" id="bg-color-btn">
+              <input id="bg-color" type="color" value="#0b1220" aria-labelledby="bg-color-label">
+              <span class="color-btn-swatch"></span>
+            </label>
+            <input id="bg-color-text" type="text" class="input input-mono flex-1 min-w-0" value="#0b1220" aria-label="Background color hex" spellcheck="false" autocomplete="off">
           </div>
         </div>
+
+        <hr class="panel-divider">
 
         <!-- Domain badge -->
-        <div class="og-section">
-          <label for="domain-input" class="og-section-label">Domain badge</label>
-          <input id="domain-input" type="text" class="input" placeholder="example.com — leave blank to hide" value="tools.mazipan.space">
-          <div id="badge-color-row" class="toolbar mt-2">
-            <label class="flex items-center gap-2 text-xs text-gray-400">
-              Badge color
-              <input id="badge-color" type="color" class="swatch-input" value="#60a5fa">
-            </label>
-          </div>
+        <div class="field">
+          <label for="domain-input" class="field-label">Domain badge</label>
+          <input id="domain-input" type="text" class="input" placeholder="example.com — leave blank to hide" value="tools.mazipan.space" spellcheck="false" autocomplete="off">
+        </div>
+        <div id="badge-color-row" class="field">
+          <span id="badge-color-label" class="field-label">Badge &amp; pattern color</span>
+          <label class="color-btn" id="badge-color-btn">
+            <input id="badge-color" type="color" value="#60a5fa" aria-labelledby="badge-color-label">
+            <span class="color-btn-swatch"></span>
+            <span class="color-btn-hex">60A5FA</span>
+          </label>
         </div>
 
-        <!-- Pattern (optional, collapsed by default) -->
-        <details class="disclosure mb-4" id="pattern-disclosure">
+        <hr class="panel-divider">
+
+        <!-- Pattern -->
+        <details class="disclosure" id="pattern-disclosure">
           <summary><svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg> Pattern (decoration)</summary>
           <div class="disclosure-content"><div class="disclosure-body">
-            <div class="toolbar" style="flex-wrap: nowrap; gap: 0.75rem;">
-              <label class="flex items-center gap-1.5 text-xs text-gray-400">
-                Shape
+            <div class="grid grid-cols-2 gap-3">
+              <div class="field">
+                <label for="pattern-type" class="field-label">Shape</label>
                 <select id="pattern-type" class="select">
                   <option value="none" selected>None</option>
                   <option value="dots">Dots</option>
@@ -301,66 +233,73 @@
                   <option value="mixed">Mixed</option>
                   <option value="grid">Grid</option>
                 </select>
-              </label>
-              <label class="flex items-center gap-1.5 text-xs text-gray-400">
-                Density
-                <input id="pattern-density" type="range" class="range" min="10" max="600" value="60" style="width:60px;">
-                <span id="pattern-density-val" class="text-gray-500 tabular-nums" style="min-width:2.5em;">60</span>
-              </label>
+              </div>
+              <div class="field">
+                <label for="pattern-density" class="field-label">Density <output id="pattern-density-val" class="og-val" for="pattern-density">60</output></label>
+                <input id="pattern-density" type="range" class="range" min="10" max="600" value="60">
+              </div>
             </div>
-            <button type="button" class="btn btn-secondary mt-2" onclick="shufflePattern()" title="Re-seed the random layout"><svg class="icon" aria-hidden="true"><use href="#lu-shuffle"/></svg> Shuffle</button>
+            <button id="btn-shuffle" type="button" class="btn btn-secondary btn-sm mt-3" title="Re-seed the random layout"><svg class="icon" aria-hidden="true"><use href="#lu-shuffle"/></svg> Shuffle</button>
           </div></div>
         </details>
 
-        <!-- Logo (optional, collapsed by default) -->
-        <details class="disclosure mb-4" id="logo-disclosure">
+        <!-- Logo -->
+        <details class="disclosure" id="logo-disclosure">
           <summary><svg class="icon" aria-hidden="true"><use href="#lu-image"/></svg> Logo / icon (optional)</summary>
           <div class="disclosure-content"><div class="disclosure-body">
-            <div id="logo-drop" class="drop-zone compact text-center" tabindex="0" role="button" aria-label="Drop logo here, or click to choose a file">
-              <div id="logo-empty" class="text-xs text-gray-400">
-                Drop PNG, SVG, or JPEG — or click
-              </div>
-              <div id="logo-loaded" class="hidden">
-                <div class="logo-tile">
-                  <img id="logo-thumb" alt="">
-                  <span id="logo-name" class="truncate" style="max-width:140px;">logo.png</span>
-                  <button type="button" onclick="clearLogo()" title="Remove"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+            <div id="logo-drop" class="drop-zone compact text-center" tabindex="0" role="button" aria-label="Drop a logo here, or click to choose a file">
+              <span class="text-xs text-gray-400">Drop PNG, SVG, JPEG or WebP, or click to browse</span>
+            </div>
+            <div id="logo-loaded" class="og-logo-tile hidden">
+              <img id="logo-thumb" alt="">
+              <span id="logo-name" class="truncate min-w-0 flex-1">logo.png</span>
+              <button id="btn-logo-replace" type="button" class="btn btn-secondary btn-sm">Replace</button>
+              <button id="btn-logo-remove" type="button" class="btn-icon btn-icon-sm ghost" aria-label="Remove logo" title="Remove logo"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mt-3">
+              <div class="field">
+                <span id="logo-pos-label" class="field-label">Corner</span>
+                <div id="logo-pos" class="flex gap-1" role="group" aria-labelledby="logo-pos-label">
+                  <button type="button" class="pill pill-sm is-square" data-pos="tl" aria-pressed="false" aria-label="Top left" title="Top left">↖</button>
+                  <button type="button" class="pill pill-sm is-square" data-pos="tr" aria-pressed="true" aria-label="Top right" title="Top right">↗</button>
+                  <button type="button" class="pill pill-sm is-square" data-pos="bl" aria-pressed="false" aria-label="Bottom left" title="Bottom left">↙</button>
+                  <button type="button" class="pill pill-sm is-square" data-pos="br" aria-pressed="false" aria-label="Bottom right" title="Bottom right">↘</button>
                 </div>
               </div>
-            </div>
-            <input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden">
-            <div class="toolbar mt-2">
-              <span class="flex items-center gap-1 text-xs text-gray-400">
-                Position
-                <span id="logo-pos" class="flex gap-1 ml-1" role="radiogroup" aria-label="Logo position">
-                  <button type="button" class="chip" data-pos="tl" title="Top left">↖</button>
-                  <button type="button" class="chip on" data-pos="tr" title="Top right">↗</button>
-                  <button type="button" class="chip" data-pos="bl" title="Bottom left">↙</button>
-                  <button type="button" class="chip" data-pos="br" title="Bottom right">↘</button>
-                </span>
-              </span>
-              <label class="flex items-center gap-1.5 text-xs text-gray-400">
-                Size
-                <input id="logo-size" type="range" class="range" min="40" max="160" value="96" style="width:80px;">
-                <span id="logo-size-val" class="text-gray-500 tabular-nums" style="min-width:2.5em;">96</span>
-              </label>
+              <div class="field">
+                <label for="logo-size" class="field-label">Size <output id="logo-size-val" class="og-val" for="logo-size">96</output></label>
+                <input id="logo-size" type="range" class="range" min="40" max="160" value="96">
+              </div>
             </div>
           </div></div>
         </details>
 
-      </div>
+        <button id="btn-reset" type="button" class="btn btn-secondary btn-sm self-start hidden"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset options</button>
+      </aside>
 
-      <!-- ── Canvas + export ───────────────────────────────────── -->
-      <div class="og-stage">
-        <div class="og-canvas-wrap">
-          <canvas id="og-canvas" width="1200" height="630" aria-label="OG image preview"></canvas>
+      <!-- ── Preview + export ───────────────────────────────────── -->
+      <div class="min-w-0 flex flex-col gap-4 og-preview-col">
+        <div class="stage og-stage">
+          <canvas id="og-canvas" class="og-canvas" width="1200" height="630" role="img" aria-label="Open Graph image preview"></canvas>
         </div>
-        <div class="flex flex-wrap gap-2 items-center">
-          <button class="btn btn-primary" onclick="downloadPNG()"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PNG</button>
-          <button class="btn btn-secondary" onclick="copyImage()"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy image</button>
-          <span id="export-status" class="text-xs text-gray-500"></span>
-          <span class="ml-auto text-xs text-gray-600">1200 × 630 px</span>
+
+        <div id="export-error" class="error-bar hidden" role="alert"></div>
+        <div id="export-warn" class="warn-bar hidden" role="status"></div>
+
+        <div class="action-bar">
+          <button id="btn-download" type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PNG</button>
+          <button id="btn-copy" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy image</button>
+          <span class="ml-auto stats text-gray-500">1200 × 630 px · PNG <span class="max-sm:hidden">· <kbd class="kbd">Ctrl/⌘ Enter</kbd> downloads</span></span>
         </div>
+
+        <details class="disclosure">
+          <summary><svg class="icon" aria-hidden="true"><use href="#lu-clipboard-list"/></svg> Meta tags snippet</summary>
+          <div class="disclosure-content"><div class="disclosure-body">
+            <p class="text-xs text-gray-500 mb-2">Upload the PNG next to your page, then point these tags at it (replace the URL).</p>
+            <pre id="meta-snippet" class="code-block og-snippet" tabindex="0" aria-label="Meta tags snippet"></pre>
+            <button id="btn-copy-meta" type="button" class="btn btn-secondary btn-sm mt-2"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy tags</button>
+          </div></div>
+        </details>
       </div>
 
     </div>
@@ -407,685 +346,794 @@
     //  OG Image Builder — canvas-driven 1200×630 card designer
     //  All rendering happens locally; nothing leaves the browser.
     // ──────────────────────────────────────────────────────────────
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
 
-    const W = 1200, H = 630;
-    const SAFE = 60; // safe-area inset on all sides
-    const canvas = document.getElementById('og-canvas');
-    const ctx = canvas.getContext('2d');
+      const W = 1200, H = 630;
+      const SAFE = 60; // safe-area inset on all sides
+      const canvas = $('og-canvas');
+      const ctx = canvas.getContext('2d');
 
-    // Pixel-doubled for crisper preview on hi-DPI screens. All draws
-    // below operate in logical (1200×630) coordinates regardless of dpr.
-    (function bumpDPR() {
-      const dpr = window.devicePixelRatio || 1;
-      if (dpr > 1) {
-        canvas.width = W * dpr;
-        canvas.height = H * dpr;
-        ctx.scale(dpr, dpr);
-      }
-    })();
+      // Pixel-doubled for crisper preview on hi-DPI screens. All draws
+      // below operate in logical (1200×630) coordinates regardless of dpr.
+      (function bumpDPR() {
+        const dpr = window.devicePixelRatio || 1;
+        if (dpr > 1) {
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+          ctx.scale(dpr, dpr);
+        }
+      })();
 
-    // ── Curated gradient list ──────────────────────────────────────
-    // A subset of the gradients catalog, restricted to two-stop linears
-    // that read well behind large text. Each entry: [name, angle, stops].
-    // angle is canvas-space (0deg = top→bottom, 90deg = left→right).
-    const GRADIENTS = [
-      // Darks — one per hue family, well-separated.
-      { name: 'Midnight',  angle: 90, stops: ['#1e3a8a', '#0f172a'] },           // deep blue
-      { name: 'Charcoal',  angle: 90, stops: ['#374151', '#030712'] },           // neutral dark
-      { name: 'Plum',      angle: 90, stops: ['#7e22ce', '#1e1b4b'] },           // dark purple
-      { name: 'Forest',    angle: 90, stops: ['#065f46', '#042f2e'] },           // dark green
-      { name: 'Wine',      angle: 90, stops: ['#831843', '#18181b'] },           // dark burgundy
-      // Cool mid-tones — clear hue progressions.
-      { name: 'Ocean',     angle: 90, stops: ['#06b6d4', '#1e40af'] },           // cyan → blue
-      { name: 'Twilight',  angle: 90, stops: ['#1e40af', '#7c3aed'] },           // blue → violet
-      { name: 'Aurora',    angle: 90, stops: ['#10b981', '#3b82f6'] },           // green → blue
-      { name: 'Cosmic',    angle: 90, stops: ['#7c3aed', '#ec4899'] },           // violet → pink
-      // Warm mid-tones (incl. earth).
-      { name: 'Copper',    angle: 90, stops: ['#7c2d12', '#f59e0b'] },           // burnt sienna → amber
-      { name: 'Sunset',    angle: 90, stops: ['#f97316', '#db2777'] },           // orange → pink
-      { name: 'Volcano',   angle: 90, stops: ['#7f1d1d', '#f59e0b'] },           // maroon → amber
-      { name: 'Hyper',     angle: 90, stops: ['#ec4899', '#ef4444', '#facc15'] }, // 3-stop hot
-      { name: 'Cherry',    angle: 90, stops: ['#f43f5e', '#b91c1c'] },           // red
-      // Single-hue brights.
-      { name: 'Tangerine', angle: 90, stops: ['#f97316', '#fde047'] },           // orange → yellow
-      { name: 'Lime',      angle: 90, stops: ['#84cc16', '#059669'] },           // lime → emerald
-      { name: 'Pacific',   angle: 90, stops: ['#0ea5e9', '#22d3ee'] },           // bright cyan
-      // Lights / pastels (good for dark text).
-      { name: 'Sky',       angle: 90, stops: ['#bae6fd', '#38bdf8'] },           // pastel light blue
-      { name: 'Sakura',    angle: 90, stops: ['#fb7185', '#f9a8d4'] },           // soft pink
-      { name: 'Cream',     angle: 90, stops: ['#fed7aa', '#fef3c7'] },           // peach → cream
-    ];
+      // ── Curated gradient list ──────────────────────────────────────
+      // A subset of the gradients catalog, restricted to two-stop linears
+      // that read well behind large text. Each entry: [name, angle, stops].
+      // angle is canvas-space (0deg = top→bottom, 90deg = left→right).
+      const GRADIENTS = [
+        // Darks — one per hue family, well-separated.
+        { name: 'Midnight',  angle: 90, stops: ['#1e3a8a', '#0f172a'] },           // deep blue
+        { name: 'Charcoal',  angle: 90, stops: ['#374151', '#030712'] },           // neutral dark
+        { name: 'Plum',      angle: 90, stops: ['#7e22ce', '#1e1b4b'] },           // dark purple
+        { name: 'Forest',    angle: 90, stops: ['#065f46', '#042f2e'] },           // dark green
+        { name: 'Wine',      angle: 90, stops: ['#831843', '#18181b'] },           // dark burgundy
+        // Cool mid-tones — clear hue progressions.
+        { name: 'Ocean',     angle: 90, stops: ['#06b6d4', '#1e40af'] },           // cyan → blue
+        { name: 'Twilight',  angle: 90, stops: ['#1e40af', '#7c3aed'] },           // blue → violet
+        { name: 'Aurora',    angle: 90, stops: ['#10b981', '#3b82f6'] },           // green → blue
+        { name: 'Cosmic',    angle: 90, stops: ['#7c3aed', '#ec4899'] },           // violet → pink
+        // Warm mid-tones (incl. earth).
+        { name: 'Copper',    angle: 90, stops: ['#7c2d12', '#f59e0b'] },           // burnt sienna → amber
+        { name: 'Sunset',    angle: 90, stops: ['#f97316', '#db2777'] },           // orange → pink
+        { name: 'Volcano',   angle: 90, stops: ['#7f1d1d', '#f59e0b'] },           // maroon → amber
+        { name: 'Hyper',     angle: 90, stops: ['#ec4899', '#ef4444', '#facc15'] }, // 3-stop hot
+        { name: 'Cherry',    angle: 90, stops: ['#f43f5e', '#b91c1c'] },           // red
+        // Single-hue brights.
+        { name: 'Tangerine', angle: 90, stops: ['#f97316', '#fde047'] },           // orange → yellow
+        { name: 'Lime',      angle: 90, stops: ['#84cc16', '#059669'] },           // lime → emerald
+        { name: 'Pacific',   angle: 90, stops: ['#0ea5e9', '#22d3ee'] },           // bright cyan
+        // Lights / pastels (good for dark text).
+        { name: 'Sky',       angle: 90, stops: ['#bae6fd', '#38bdf8'] },           // pastel light blue
+        { name: 'Sakura',    angle: 90, stops: ['#fb7185', '#f9a8d4'] },           // soft pink
+        { name: 'Cream',     angle: 90, stops: ['#fed7aa', '#fef3c7'] },           // peach → cream
+      ];
 
-    // ── State ──────────────────────────────────────────────────────
-    const state = {
-      title: 'HTML Tools',
-      subtitle: 'Browser-native utilities for developers',
-      titleSize: 92,
-      titleWeight: 700,
-      subtitleSize: 34,
-      titleGap: 16,                // px between title baseline-bottom and subtitle
-      bgMode: 'gradient',       // 'gradient' | 'solid'
-      bgGradient: 0,             // index into GRADIENTS
-      bgCustom: false,           // when true, use custom stops/angle instead of GRADIENTS[bgGradient]
-      bgCustomStart: '#1e3a8a',
-      bgCustomEnd: '#0f172a',
-      bgCustomAngle: 90,
-      bgSolid: '#0b1220',
-      titleColor: '#ffffff',
-      badgeColor: '#60a5fa',
-      textShadow: true,
-      logoImg: null,             // HTMLImageElement | null
-      logoName: '',
-      logoPos: 'tr',
-      logoSize: 96,
-      domain: 'tools.mazipan.space',
-      font: "'Bricolage Grotesque', system-ui, sans-serif",
-      pattern: 'none',           // none | dots | circles | squares | triangles | mixed | grid
-      patternDensity: 60,
-      patternSeed: 1,
-    };
-
-    // ── Renderer ──────────────────────────────────────────────────
-    let rafId = null;
-    function scheduleRender() {
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        drawAll(ctx);
-      });
-    }
-
-    // Single render pipeline. Operates in logical (1200×630) coordinates;
-    // dpr scaling on the preview ctx is handled by the canvas transform.
-    function drawAll(c) {
-      c.clearRect(0, 0, W, H);
-      paintBackground(c);
-      if (state.pattern !== 'none' && state.patternDensity > 0) paintPattern(c);
-      if (state.logoImg) paintLogo(c);
-      paintText(c);
-      if (state.domain.trim()) paintDomain(c);
-    }
-
-    function paintBackground(c) {
-      if (state.bgMode === 'gradient') {
-        const g = state.bgCustom
-          ? { angle: state.bgCustomAngle, stops: [state.bgCustomStart, state.bgCustomEnd] }
-          : GRADIENTS[state.bgGradient];
-        // angle 90 = horizontal left→right; 0 = top→bottom
-        const rad = (g.angle - 90) * Math.PI / 180;
-        const cx = W / 2, cy = H / 2;
-        const dx = Math.cos(rad) * W / 2;
-        const dy = Math.sin(rad) * H / 2;
-        const grad = c.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
-        const n = g.stops.length;
-        g.stops.forEach((col, i) => grad.addColorStop(i / (n - 1), col));
-        c.fillStyle = grad;
-      } else {
-        c.fillStyle = state.bgSolid;
-      }
-      c.fillRect(0, 0, W, H);
-    }
-
-    // Deterministic PRNG so the pattern is stable per (seed, type, density);
-    // the Shuffle button bumps `state.patternSeed` to regenerate the layout.
-    function mulberry32(seed) {
-      let s = seed >>> 0;
-      return function () {
-        s = (s + 0x6D2B79F5) | 0;
-        let t = s;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      // ── Defaults + persisted options ───────────────────────────────
+      const DEFAULTS = {
+        title: 'HTML Tools',
+        subtitle: 'Browser-native utilities for developers',
+        titleSize: 92,
+        titleWeight: 700,
+        subtitleSize: 34,
+        titleGap: 16,                // px between title baseline-bottom and subtitle
+        bgMode: 'gradient',       // 'gradient' | 'solid'
+        bgGradient: 0,             // index into GRADIENTS
+        bgCustom: false,           // when true, use custom stops/angle instead of GRADIENTS[bgGradient]
+        bgCustomStart: '#1e3a8a',
+        bgCustomEnd: '#0f172a',
+        bgCustomAngle: 90,
+        bgSolid: '#0b1220',
+        titleColor: '#ffffff',
+        badgeColor: '#60a5fa',
+        textShadow: true,
+        logoImg: null,             // HTMLImageElement | null
+        logoName: '',
+        logoPos: 'tr',
+        logoSize: 96,
+        domain: 'tools.mazipan.space',
+        font: "'Bricolage Grotesque', system-ui, sans-serif",
+        pattern: 'none',           // none | dots | circles | squares | triangles | mixed | grid
+        patternDensity: 60,
+        patternSeed: 1,
       };
-    }
 
-    function paintPattern(c) {
-      const count = state.patternDensity;
 
-      // Grid is a special-case: regular layout instead of random scatter.
-      if (state.pattern === 'grid') {
-        const cols = Math.max(2, Math.round(Math.sqrt(count * (W / H))));
-        const rows = Math.max(2, Math.round(count / cols));
-        const dx = W / (cols + 1);
-        const dy = H / (rows + 1);
-        c.fillStyle = withAlpha(state.badgeColor, 0.18);
-        for (let r = 1; r <= rows; r++) {
-          for (let col = 1; col <= cols; col++) {
+      // Options persist; the card's words, the logo and the pattern seed don't.
+      const PREFS_KEY = 'og-image-builder:prefs';
+      const PREF_KEYS = Object.keys(DEFAULTS).filter((k) => !['title', 'subtitle', 'logoImg', 'logoName', 'patternSeed'].includes(k));
+      function loadPrefs() {
+        try {
+          const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+          const out = {};
+          for (const k of PREF_KEYS) if (p && typeof p[k] === typeof DEFAULTS[k]) out[k] = p[k];
+          if (out.bgGradient != null && !GRADIENTS[out.bgGradient]) delete out.bgGradient;
+          return out;
+        } catch { return {}; }
+      }
+      function savePrefs() {
+        try {
+          const p = {};
+          for (const k of PREF_KEYS) p[k] = state[k];
+          localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+        } catch {}
+      }
+
+      // ── State ──────────────────────────────────────────────────────
+      const state = { ...DEFAULTS, ...loadPrefs() };
+      let activeTemplate = null;
+      let layout = null; // { titlePx, fitted } from the last paint
+
+      // ── Elements ───────────────────────────────────────────────────
+      const els = {
+        stage: document.querySelector('.og-stage'),
+        gradGrid: $('grad-grid'), bgText: $('bg-color-text'),
+        logoFile: $('logo-file'), logoDrop: $('logo-drop'), logoLoaded: $('logo-loaded'),
+        logoThumb: $('logo-thumb'), logoName: $('logo-name'), logoDisclosure: $('logo-disclosure'),
+        reset: $('btn-reset'), download: $('btn-download'), copy: $('btn-copy'),
+        error: $('export-error'), warn: $('export-warn'),
+        snippet: $('meta-snippet'), copyMeta: $('btn-copy-meta'),
+      };
+      const show = (el, on) => el.classList.toggle('hidden', !on);
+
+      // ── Renderer ──────────────────────────────────────────────────
+      let rafId = null;
+      function scheduleRender() {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          drawAll(ctx);
+          afterRender();
+        });
+      }
+
+      // Single render pipeline. Operates in logical (1200×630) coordinates;
+      // dpr scaling on the preview ctx is handled by the canvas transform.
+      function drawAll(c) {
+        c.clearRect(0, 0, W, H);
+        paintBackground(c);
+        if (state.pattern !== 'none' && state.patternDensity > 0) paintPattern(c);
+        if (state.logoImg) paintLogo(c);
+        paintText(c);
+        if (state.domain.trim()) paintDomain(c);
+      }
+
+      function paintBackground(c) {
+        if (state.bgMode === 'gradient') {
+          const g = state.bgCustom
+            ? { angle: state.bgCustomAngle, stops: [state.bgCustomStart, state.bgCustomEnd] }
+            : GRADIENTS[state.bgGradient];
+          // angle 90 = horizontal left→right; 0 = top→bottom
+          const rad = (g.angle - 90) * Math.PI / 180;
+          const cx = W / 2, cy = H / 2;
+          const dx = Math.cos(rad) * W / 2;
+          const dy = Math.sin(rad) * H / 2;
+          const grad = c.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+          const n = g.stops.length;
+          g.stops.forEach((col, i) => grad.addColorStop(i / (n - 1), col));
+          c.fillStyle = grad;
+        } else {
+          c.fillStyle = state.bgSolid;
+        }
+        c.fillRect(0, 0, W, H);
+      }
+
+      // Deterministic PRNG so the pattern is stable per (seed, type, density);
+      // the Shuffle button bumps `state.patternSeed` to regenerate the layout.
+      function mulberry32(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s = (s + 0x6D2B79F5) | 0;
+          let t = s;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function paintPattern(c) {
+        const count = state.patternDensity;
+
+        // Grid is a special-case: regular layout instead of random scatter.
+        if (state.pattern === 'grid') {
+          const cols = Math.max(2, Math.round(Math.sqrt(count * (W / H))));
+          const rows = Math.max(2, Math.round(count / cols));
+          const dx = W / (cols + 1);
+          const dy = H / (rows + 1);
+          c.fillStyle = withAlpha(state.badgeColor, 0.18);
+          for (let r = 1; r <= rows; r++) {
+            for (let col = 1; col <= cols; col++) {
+              c.beginPath();
+              c.arc(col * dx, r * dy, 3, 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+          return;
+        }
+
+        const rng = mulberry32(state.patternSeed);
+        for (let i = 0; i < count; i++) {
+          const x = rng() * W;
+          const y = rng() * H;
+          const size = 10 + rng() * 28;
+          const alpha = 0.08 + rng() * 0.18;
+          c.fillStyle = withAlpha(state.badgeColor, alpha);
+          c.strokeStyle = withAlpha(state.badgeColor, alpha);
+
+          let shape = state.pattern;
+          if (shape === 'mixed') {
+            const r = rng();
+            shape = r < 0.25 ? 'dots'
+                 : r < 0.5  ? 'circles'
+                 : r < 0.75 ? 'squares'
+                            : 'triangles';
+          }
+
+          if (shape === 'dots') {
             c.beginPath();
-            c.arc(col * dx, r * dy, 3, 0, Math.PI * 2);
+            c.arc(x, y, size * 0.22, 0, Math.PI * 2);
             c.fill();
+          } else if (shape === 'circles') {
+            c.lineWidth = 2 + rng() * 2;
+            c.beginPath();
+            c.arc(x, y, size, 0, Math.PI * 2);
+            c.stroke();
+          } else if (shape === 'squares') {
+            c.save();
+            c.translate(x, y);
+            c.rotate(rng() * Math.PI / 2 - Math.PI / 4);
+            c.fillRect(-size / 2, -size / 2, size, size);
+            c.restore();
+          } else if (shape === 'triangles') {
+            c.save();
+            c.translate(x, y);
+            c.rotate(rng() * Math.PI * 2);
+            const r = size / 2;
+            c.beginPath();
+            c.moveTo(0, -r);
+            c.lineTo(r * 0.866, r * 0.5);
+            c.lineTo(-r * 0.866, r * 0.5);
+            c.closePath();
+            c.fill();
+            c.restore();
           }
         }
-        return;
       }
 
-      const rng = mulberry32(state.patternSeed);
-      for (let i = 0; i < count; i++) {
-        const x = rng() * W;
-        const y = rng() * H;
-        const size = 10 + rng() * 28;
-        const alpha = 0.08 + rng() * 0.18;
-        c.fillStyle = withAlpha(state.badgeColor, alpha);
-        c.strokeStyle = withAlpha(state.badgeColor, alpha);
-
-        let shape = state.pattern;
-        if (shape === 'mixed') {
-          const r = rng();
-          shape = r < 0.25 ? 'dots'
-               : r < 0.5  ? 'circles'
-               : r < 0.75 ? 'squares'
-                          : 'triangles';
+      function paintLogo(c) {
+        const max = state.logoSize;
+        const img = state.logoImg;
+        const ar = img.naturalWidth / img.naturalHeight;
+        let lw, lh;
+        if (ar >= 1) { lw = max; lh = max / ar; }
+        else         { lh = max; lw = max * ar; }
+        let x, y;
+        switch (state.logoPos) {
+          case 'tl': x = SAFE; y = SAFE; break;
+          case 'tr': x = W - SAFE - lw; y = SAFE; break;
+          case 'bl': x = SAFE; y = H - SAFE - lh; break;
+          case 'br': x = W - SAFE - lw; y = H - SAFE - lh; break;
         }
+        c.drawImage(img, x, y, lw, lh);
+      }
 
-        if (shape === 'dots') {
-          c.beginPath();
-          c.arc(x, y, size * 0.22, 0, Math.PI * 2);
-          c.fill();
-        } else if (shape === 'circles') {
-          c.lineWidth = 2 + rng() * 2;
-          c.beginPath();
-          c.arc(x, y, size, 0, Math.PI * 2);
-          c.stroke();
-        } else if (shape === 'squares') {
-          c.save();
-          c.translate(x, y);
-          c.rotate(rng() * Math.PI / 2 - Math.PI / 4);
-          c.fillRect(-size / 2, -size / 2, size, size);
-          c.restore();
-        } else if (shape === 'triangles') {
-          c.save();
-          c.translate(x, y);
-          c.rotate(rng() * Math.PI * 2);
-          const r = size / 2;
-          c.beginPath();
-          c.moveTo(0, -r);
-          c.lineTo(r * 0.866, r * 0.5);
-          c.lineTo(-r * 0.866, r * 0.5);
-          c.closePath();
-          c.fill();
-          c.restore();
+      function paintText(c) {
+        const maxW = W - SAFE * 2;
+        const maxH = H - SAFE * 2 - 80; // leave room for domain badge
+
+        // Title — auto-shrink to fit. Step down 4 px at a time until the
+        // (title + gap + subtitle) block fits the safe area, or we hit
+        // the minimum legible size.
+        let titlePx = state.titleSize;
+        let titleLines = [];
+        const minPx = 32;
+        let fitted = false;
+        while (titlePx >= minPx) {
+          c.font = `${state.titleWeight} ${titlePx}px ${state.font}`;
+          titleLines = wrapText(c, state.title, maxW);
+          const lineH = titlePx * 1.15;
+          const titleH = titleLines.length
+            ? (titleLines.length - 1) * lineH + titlePx
+            : 0;
+          c.font = `400 ${state.subtitleSize}px ${state.font}`;
+          const subN = state.subtitle.trim() ? wrapText(c, state.subtitle, maxW).length : 0;
+          const subH = subN ? (subN - 1) * state.subtitleSize * 1.3 + state.subtitleSize : 0;
+          const totalH = titleH + (subN ? state.titleGap + subH : 0);
+          c.font = `${state.titleWeight} ${titlePx}px ${state.font}`;
+          const fits = titleLines.every(ln => c.measureText(ln).width <= maxW);
+          if (totalH <= maxH && fits) { fitted = true; break; }
+          titlePx -= 4;
         }
-      }
-    }
+        // Never fitted: render at the minimum size (the loop overshoots it by 4 px)
+        // and let the page warn that the text may be clipped.
+        if (!fitted) {
+          titlePx = minPx;
+          c.font = `${state.titleWeight} ${titlePx}px ${state.font}`;
+          titleLines = wrapText(c, state.title, maxW);
+        }
+        layout = { titlePx, fitted };
 
-    function paintLogo(c) {
-      const max = state.logoSize;
-      const img = state.logoImg;
-      const ar = img.naturalWidth / img.naturalHeight;
-      let lw, lh;
-      if (ar >= 1) { lw = max; lh = max / ar; }
-      else         { lh = max; lw = max * ar; }
-      let x, y;
-      switch (state.logoPos) {
-        case 'tl': x = SAFE; y = SAFE; break;
-        case 'tr': x = W - SAFE - lw; y = SAFE; break;
-        case 'bl': x = SAFE; y = H - SAFE - lh; break;
-        case 'br': x = W - SAFE - lw; y = H - SAFE - lh; break;
-      }
-      c.drawImage(img, x, y, lw, lh);
-    }
-
-    function paintText(c) {
-      const maxW = W - SAFE * 2;
-      const maxH = H - SAFE * 2 - 80; // leave room for domain badge
-
-      // Title — auto-shrink to fit. Step down 4 px at a time until the
-      // (title + gap + subtitle) block fits the safe area, or we hit
-      // the minimum legible size.
-      let titlePx = state.titleSize;
-      let titleLines = [];
-      const minPx = 32;
-      while (titlePx >= minPx) {
-        c.font = `${state.titleWeight} ${titlePx}px ${state.font}`;
-        titleLines = wrapText(c, state.title, maxW);
         const lineH = titlePx * 1.15;
-        const titleH = titleLines.length
-          ? (titleLines.length - 1) * lineH + titlePx
-          : 0;
         c.font = `400 ${state.subtitleSize}px ${state.font}`;
-        const subN = state.subtitle.trim() ? wrapText(c, state.subtitle, maxW).length : 0;
-        const subH = subN ? (subN - 1) * state.subtitleSize * 1.3 + state.subtitleSize : 0;
-        const totalH = titleH + (subN ? state.titleGap + subH : 0);
+        const subtitleLines = state.subtitle.trim() ? wrapText(c, state.subtitle, maxW) : [];
+        const subLineH = state.subtitleSize * 1.3;
+
+        // Block height measured top-of-em-box to bottom-of-em-box; no
+        // trailing line-height padding. That makes `state.titleGap` the
+        // literal pixel space between the title's last line and the
+        // subtitle, instead of being padded by line-height leading.
+        const titleH = titleLines.length ? (titleLines.length - 1) * lineH + titlePx : 0;
+        const subH = subtitleLines.length ? (subtitleLines.length - 1) * subLineH + state.subtitleSize : 0;
+        const blockH = titleH + (subtitleLines.length ? state.titleGap + subH : 0);
+
+        // Vertical-center the title+subtitle block within the safe area.
+        // textBaseline='top' so `y` tracks the top of each em-box.
+        let y = SAFE + (maxH - blockH) / 2;
+
+        c.fillStyle = state.titleColor;
+        c.textBaseline = 'top';
+        c.textAlign = 'left';
+        if (state.textShadow) {
+          c.shadowColor = 'rgba(0,0,0,0.35)';
+          c.shadowBlur = 16;
+          c.shadowOffsetY = 4;
+        }
         c.font = `${state.titleWeight} ${titlePx}px ${state.font}`;
-        const fits = titleLines.every(ln => c.measureText(ln).width <= maxW);
-        if (totalH <= maxH && fits) break;
-        titlePx -= 4;
-      }
-
-      const lineH = titlePx * 1.15;
-      c.font = `400 ${state.subtitleSize}px ${state.font}`;
-      const subtitleLines = state.subtitle.trim() ? wrapText(c, state.subtitle, maxW) : [];
-      const subLineH = state.subtitleSize * 1.3;
-
-      // Block height measured top-of-em-box to bottom-of-em-box; no
-      // trailing line-height padding. That makes `state.titleGap` the
-      // literal pixel space between the title's last line and the
-      // subtitle, instead of being padded by line-height leading.
-      const titleH = titleLines.length ? (titleLines.length - 1) * lineH + titlePx : 0;
-      const subH = subtitleLines.length ? (subtitleLines.length - 1) * subLineH + state.subtitleSize : 0;
-      const blockH = titleH + (subtitleLines.length ? state.titleGap + subH : 0);
-
-      // Vertical-center the title+subtitle block within the safe area.
-      // textBaseline='top' so `y` tracks the top of each em-box.
-      let y = SAFE + (maxH - blockH) / 2;
-
-      c.fillStyle = state.titleColor;
-      c.textBaseline = 'top';
-      c.textAlign = 'left';
-      if (state.textShadow) {
-        c.shadowColor = 'rgba(0,0,0,0.35)';
-        c.shadowBlur = 16;
-        c.shadowOffsetY = 4;
-      }
-      c.font = `${state.titleWeight} ${titlePx}px ${state.font}`;
-      for (const line of titleLines) {
-        c.fillText(line, SAFE, y);
-        y += lineH;
-      }
-      // Strip trailing line-leading so `y` lands at the title's em-box bottom.
-      if (titleLines.length) y -= (lineH - titlePx);
-
-      if (subtitleLines.length) {
-        y += state.titleGap;
-        c.font = `400 ${state.subtitleSize}px ${state.font}`;
-        c.fillStyle = blend(state.titleColor, 0.75);
-        for (const line of subtitleLines) {
+        for (const line of titleLines) {
           c.fillText(line, SAFE, y);
-          y += subLineH;
+          y += lineH;
         }
-      }
-      c.shadowColor = 'transparent';
-      c.shadowBlur = 0;
-      c.shadowOffsetY = 0;
-    }
+        // Strip trailing line-leading so `y` lands at the title's em-box bottom.
+        if (titleLines.length) y -= (lineH - titlePx);
 
-    // Greedy word-wrap against the current font on context `c`. Honors \n.
-    function wrapText(c, text, maxW) {
-      const out = [];
-      for (const p of text.split('\n')) {
-        const words = p.split(/\s+/).filter(Boolean);
-        if (!words.length) { out.push(''); continue; }
-        let line = words[0];
-        for (let i = 1; i < words.length; i++) {
-          const test = line + ' ' + words[i];
-          if (c.measureText(test).width <= maxW) line = test;
-          else { out.push(line); line = words[i]; }
+        if (subtitleLines.length) {
+          y += state.titleGap;
+          c.font = `400 ${state.subtitleSize}px ${state.font}`;
+          c.fillStyle = blend(state.titleColor, 0.75);
+          for (const line of subtitleLines) {
+            c.fillText(line, SAFE, y);
+            y += subLineH;
+          }
         }
-        out.push(line);
+        c.shadowColor = 'transparent';
+        c.shadowBlur = 0;
+        c.shadowOffsetY = 0;
       }
-      return out;
-    }
 
-    function paintDomain(c) {
-      const pad = 12;
-      const fontPx = 22;
-      c.font = `500 ${fontPx}px ${state.font}`;
-      const text = state.domain.trim();
-      const w = c.measureText(text).width + pad * 2;
-      const h = fontPx + pad * 1.1;
-      const x = SAFE;
-      const y = H - SAFE - h;
-
-      c.fillStyle = withAlpha(state.badgeColor, 0.18);
-      roundRect(c, x, y, w, h, 999); c.fill();
-      c.strokeStyle = withAlpha(state.badgeColor, 0.5);
-      c.lineWidth = 1.5;
-      roundRect(c, x, y, w, h, 999); c.stroke();
-
-      c.fillStyle = state.titleColor;
-      c.textBaseline = 'middle';
-      c.fillText(text, x + pad, y + h / 2 + 1);
-    }
-
-    function roundRect(c, x, y, w, h, r) {
-      r = Math.min(r, w / 2, h / 2);
-      c.beginPath();
-      c.moveTo(x + r, y);
-      c.arcTo(x + w, y,     x + w, y + h, r);
-      c.arcTo(x + w, y + h, x,     y + h, r);
-      c.arcTo(x,     y + h, x,     y,     r);
-      c.arcTo(x,     y,     x + w, y,     r);
-      c.closePath();
-    }
-
-    // ── Color helpers ──────────────────────────────────────────────
-    function withAlpha(hex, a) {
-      const { r, g, b } = hexToRgb(hex);
-      return `rgba(${r}, ${g}, ${b}, ${a})`;
-    }
-    function hexToRgb(hex) {
-      hex = hex.replace('#', '');
-      if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
-      const n = parseInt(hex, 16);
-      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-    }
-    // Blend toward gray to soften subtitle (alpha-ish dim without losing color tint)
-    function blend(hex, factor) {
-      const { r, g, b } = hexToRgb(hex);
-      // Pull every channel toward 128 by (1 - factor); factor=1 keeps the color
-      const k = factor;
-      return `rgb(${Math.round(r * k + 128 * (1 - k))}, ${Math.round(g * k + 128 * (1 - k))}, ${Math.round(b * k + 128 * (1 - k))})`;
-    }
-
-    // ── Gradient picker UI ────────────────────────────────────────
-    function buildGradGrid() {
-      const grid = document.getElementById('grad-grid');
-      grid.innerHTML = '';
-      GRADIENTS.forEach((g, i) => {
-        const tile = document.createElement('button');
-        tile.type = 'button';
-        tile.className = 'grad-tile';
-        tile.title = g.name;
-        tile.setAttribute('aria-label', g.name);
-        tile.style.background = `linear-gradient(90deg, ${g.stops.join(', ')})`;
-        if (!state.bgCustom && i === state.bgGradient) tile.classList.add('on');
-        tile.addEventListener('click', () => {
-          state.bgGradient = i;
-          state.bgCustom = false;
-          grid.querySelectorAll('.grad-tile').forEach(t => t.classList.remove('on'));
-          tile.classList.add('on');
-          scheduleRender();
-        });
-        grid.appendChild(tile);
-      });
-    }
-
-    function setBgMode(mode) {
-      state.bgMode = mode;
-      document.getElementById('tab-bg-grad').classList.toggle('tab-btn-active', mode === 'gradient');
-      document.getElementById('tab-bg-solid').classList.toggle('tab-btn-active', mode === 'solid');
-      document.getElementById('bg-grad-panel').classList.toggle('hidden', mode !== 'gradient');
-      document.getElementById('bg-solid-panel').classList.toggle('hidden', mode !== 'solid');
-      scheduleRender();
-    }
-
-    // ── Logo handling ─────────────────────────────────────────────
-    const logoDrop = document.getElementById('logo-drop');
-    const logoFileInput = document.getElementById('logo-file');
-    logoDrop.addEventListener('click', () => logoFileInput.click());
-    logoDrop.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logoFileInput.click(); }
-    });
-    ['dragenter', 'dragover'].forEach(evt => {
-      logoDrop.addEventListener(evt, e => { e.preventDefault(); logoDrop.classList.add('dragover'); });
-    });
-    ['dragleave', 'drop'].forEach(evt => {
-      logoDrop.addEventListener(evt, e => {
-        e.preventDefault();
-        logoDrop.classList.remove('dragover');
-        if (evt === 'drop' && e.dataTransfer?.files?.[0]) loadLogoFile(e.dataTransfer.files[0]);
-      });
-    });
-    logoFileInput.addEventListener('change', e => {
-      if (e.target.files?.[0]) loadLogoFile(e.target.files[0]);
-    });
-
-    function loadLogoFile(file) {
-      if (!/^image\//.test(file.type)) {
-        setStatus('Logo must be an image file', 'error');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          state.logoImg = img;
-          state.logoName = file.name;
-          document.getElementById('logo-empty').classList.add('hidden');
-          document.getElementById('logo-loaded').classList.remove('hidden');
-          document.getElementById('logo-thumb').src = reader.result;
-          document.getElementById('logo-name').textContent = file.name;
-          scheduleRender();
-        };
-        img.onerror = () => setStatus('Could not decode that image', 'error');
-        img.src = reader.result;
-      };
-      reader.onerror = () => setStatus('Could not read that file', 'error');
-      reader.readAsDataURL(file);
-    }
-
-    function clearLogo() {
-      state.logoImg = null;
-      state.logoName = '';
-      logoFileInput.value = '';
-      document.getElementById('logo-empty').classList.remove('hidden');
-      document.getElementById('logo-loaded').classList.add('hidden');
-      scheduleRender();
-    }
-
-    // ── Templates ────────────────────────────────────────────────
-    const TEMPLATES = {
-      minimal: {
-        title: 'Ship faster.',
-        subtitle: 'A short, punchy description.',
-        titleSize: 100, titleWeight: 700,
-        subtitleSize: 32, titleGap: 16,
-        bgMode: 'gradient', bgGradient: 0, bgCustom: false, // Midnight
-        titleColor: '#ffffff', badgeColor: '#60a5fa',
-        textShadow: false,
-        font: "'Bricolage Grotesque', system-ui, sans-serif",
-        domain: 'tools.mazipan.space',
-      },
-      bold: {
-        title: 'Big Claim,\nFew Words.',
-        subtitle: '',
-        titleSize: 132, titleWeight: 800,
-        subtitleSize: 36, titleGap: 16,
-        bgMode: 'solid', bgSolid: '#ec4899',
-        titleColor: '#ffffff', badgeColor: '#fde047',
-        textShadow: true,
-        font: "'Bricolage Grotesque', system-ui, sans-serif",
-        domain: 'tools.mazipan.space',
-      },
-      classic: {
-        title: 'The Classic Card',
-        subtitle: 'Subtle, readable, and timeless.',
-        titleSize: 80, titleWeight: 600,
-        subtitleSize: 30, titleGap: 12,
-        bgMode: 'solid', bgSolid: '#f8fafc',
-        titleColor: '#0f172a', badgeColor: '#1e3a8a',
-        textShadow: false,
-        font: 'Georgia, "Times New Roman", serif',
-        domain: 'tools.mazipan.space',
-      },
-    };
-
-    function applyTemplate(name) {
-      const t = TEMPLATES[name];
-      if (!t) return;
-      Object.assign(state, t);
-      syncControls();
-      // Highlight the active chip
-      document.querySelectorAll('[data-template]').forEach(c => c.classList.remove('on'));
-      document.querySelector(`[data-template="${name}"]`)?.classList.add('on');
-      scheduleRender();
-    }
-
-    // ── Control wiring ───────────────────────────────────────────
-    function bind(id, key, parse = v => v, sideEffect) {
-      const el = document.getElementById(id);
-      const evt = el.type === 'range' || el.type === 'color' ? 'input' : 'input';
-      el.addEventListener(evt, () => {
-        state[key] = parse(el.value);
-        if (sideEffect) sideEffect();
-        scheduleRender();
-      });
-    }
-
-    function syncControls() {
-      const $ = id => document.getElementById(id);
-      $('title-input').value = state.title;
-      $('subtitle-input').value = state.subtitle;
-      $('title-size').value = state.titleSize;
-      $('title-size-val').textContent = state.titleSize;
-      $('title-weight').value = state.titleWeight;
-      $('subtitle-size').value = state.subtitleSize;
-      $('subtitle-size-val').textContent = state.subtitleSize;
-      $('title-gap').value = state.titleGap;
-      $('title-gap-val').textContent = state.titleGap;
-      $('bg-color').value = state.bgSolid;
-      $('custom-grad-start').value = state.bgCustomStart;
-      $('custom-grad-end').value   = state.bgCustomEnd;
-      $('custom-grad-angle').value = state.bgCustomAngle;
-      $('custom-grad-angle-val').textContent = state.bgCustomAngle + '°';
-      $('bg-color-text').value = state.bgSolid;
-      $('title-color').value = state.titleColor;
-      $('badge-color').value = state.badgeColor;
-      $('text-shadow').checked = state.textShadow;
-      document.querySelectorAll('#logo-pos .chip').forEach(b => {
-        b.classList.toggle('on', b.dataset.pos === state.logoPos);
-      });
-      $('logo-size').value = state.logoSize;
-      $('logo-size-val').textContent = state.logoSize;
-      $('domain-input').value = state.domain;
-      $('font-family').value = state.font;
-      $('pattern-type').value = state.pattern;
-      $('pattern-density').value = state.patternDensity;
-      $('pattern-density-val').textContent = state.patternDensity;
-      setBgMode(state.bgMode);
-      // Refresh active gradient tile
-      document.querySelectorAll('#grad-grid .grad-tile').forEach((t, i) => {
-        t.classList.toggle('on', i === state.bgGradient);
-      });
-      updateBadgeRowVisibility();
-    }
-
-    function wireControls() {
-      bind('title-input', 'title');
-      bind('subtitle-input', 'subtitle');
-      bind('title-size', 'titleSize', v => +v, () => {
-        document.getElementById('title-size-val').textContent = state.titleSize;
-      });
-      bind('title-weight', 'titleWeight', v => +v);
-      bind('subtitle-size', 'subtitleSize', v => +v, () => {
-        document.getElementById('subtitle-size-val').textContent = state.subtitleSize;
-      });
-      bind('title-gap', 'titleGap', v => +v, () => {
-        document.getElementById('title-gap-val').textContent = state.titleGap;
-      });
-      bind('bg-color', 'bgSolid', v => v, () => {
-        document.getElementById('bg-color-text').value = state.bgSolid;
-      });
-      const bgText = document.getElementById('bg-color-text');
-      bgText.addEventListener('input', () => {
-        const v = bgText.value.trim();
-        if (/^#[0-9a-fA-F]{3}$|^#[0-9a-fA-F]{6}$/.test(v)) {
-          state.bgSolid = v;
-          document.getElementById('bg-color').value = v;
-          scheduleRender();
+      // Greedy word-wrap against the current font on context `c`. Honors \n.
+      function wrapText(c, text, maxW) {
+        const out = [];
+        for (const p of text.split('\n')) {
+          const words = p.split(/\s+/).filter(Boolean);
+          if (!words.length) { out.push(''); continue; }
+          let line = words[0];
+          for (let i = 1; i < words.length; i++) {
+            const test = line + ' ' + words[i];
+            if (c.measureText(test).width <= maxW) line = test;
+            else { out.push(line); line = words[i]; }
+          }
+          out.push(line);
         }
-      });
-
-      // Custom gradient — any change activates custom mode and deselects presets.
-      function activateCustom() {
-        state.bgCustom = true;
-        document.querySelectorAll('#grad-grid .grad-tile').forEach(t => t.classList.remove('on'));
+        return out;
       }
-      bind('custom-grad-start', 'bgCustomStart', v => v, activateCustom);
-      bind('custom-grad-end',   'bgCustomEnd',   v => v, activateCustom);
-      bind('custom-grad-angle', 'bgCustomAngle', v => +v, () => {
-        document.getElementById('custom-grad-angle-val').textContent = state.bgCustomAngle + '°';
-        activateCustom();
-      });
-      bind('title-color', 'titleColor');
-      bind('badge-color', 'badgeColor');
-      const ts = document.getElementById('text-shadow');
-      ts.addEventListener('change', () => { state.textShadow = ts.checked; scheduleRender(); });
-      document.querySelectorAll('#logo-pos .chip').forEach(b => {
-        b.addEventListener('click', () => {
-          state.logoPos = b.dataset.pos;
-          document.querySelectorAll('#logo-pos .chip').forEach(x => {
-            x.classList.toggle('on', x === b);
+
+      function paintDomain(c) {
+        const pad = 12;
+        const fontPx = 22;
+        c.font = `500 ${fontPx}px ${state.font}`;
+        const text = state.domain.trim();
+        const w = c.measureText(text).width + pad * 2;
+        const h = fontPx + pad * 1.1;
+        const x = SAFE;
+        const y = H - SAFE - h;
+
+        c.fillStyle = withAlpha(state.badgeColor, 0.18);
+        roundRect(c, x, y, w, h, 999); c.fill();
+        c.strokeStyle = withAlpha(state.badgeColor, 0.5);
+        c.lineWidth = 1.5;
+        roundRect(c, x, y, w, h, 999); c.stroke();
+
+        c.fillStyle = state.titleColor;
+        c.textBaseline = 'middle';
+        c.fillText(text, x + pad, y + h / 2 + 1);
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y,     x + w, y + h, r);
+        c.arcTo(x + w, y + h, x,     y + h, r);
+        c.arcTo(x,     y + h, x,     y,     r);
+        c.arcTo(x,     y,     x + w, y,     r);
+        c.closePath();
+      }
+
+      // ── Color helpers ──────────────────────────────────────────────
+      function withAlpha(hex, a) {
+        const { r, g, b } = hexToRgb(hex);
+        return `rgba(${r}, ${g}, ${b}, ${a})`;
+      }
+      function hexToRgb(hex) {
+        hex = hex.replace('#', '');
+        if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+        const n = parseInt(hex, 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+      // Blend toward gray to soften subtitle (alpha-ish dim without losing color tint)
+      function blend(hex, factor) {
+        const { r, g, b } = hexToRgb(hex);
+        // Pull every channel toward 128 by (1 - factor); factor=1 keeps the color
+        const k = factor;
+        return `rgb(${Math.round(r * k + 128 * (1 - k))}, ${Math.round(g * k + 128 * (1 - k))}, ${Math.round(b * k + 128 * (1 - k))})`;
+      }
+
+      // ── Gradient picker ───────────────────────────────────────────
+      function buildGradGrid() {
+        els.gradGrid.replaceChildren();
+        GRADIENTS.forEach((g, i) => {
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'og-grad-tile';
+          tile.title = g.name;
+          tile.setAttribute('aria-label', `${g.name} gradient`);
+          tile.style.background = `linear-gradient(90deg, ${g.stops.join(', ')})`;
+          tile.addEventListener('click', () => {
+            state.bgGradient = i;
+            state.bgCustom = false;
+            changed();
           });
+          els.gradGrid.appendChild(tile);
+        });
+      }
+
+      // ── Logo handling ─────────────────────────────────────────────
+      function loadLogoFile(file) {
+        if (!file) return;
+        if (!/^image\//.test(file.type)) {
+          showError(`${file.name} isn't an image. Use PNG, SVG, JPEG or WebP for the logo.`);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            clearError();
+            state.logoImg = img;
+            state.logoName = file.name;
+            els.logoThumb.src = reader.result;
+            els.logoName.textContent = file.name;
+            els.logoDisclosure.open = true;
+            syncControls();
+            scheduleRender();
+          };
+          img.onerror = () => showError(`Couldn't decode ${file.name}. Try a PNG or JPEG.`);
+          img.src = reader.result;
+        };
+        reader.onerror = () => showError(`Couldn't read ${file.name}.`);
+        reader.readAsDataURL(file);
+      }
+
+      function clearLogo() {
+        state.logoImg = null;
+        state.logoName = '';
+        els.logoFile.value = '';
+        syncControls();
+        scheduleRender();
+      }
+
+      // ── Templates ────────────────────────────────────────────────
+      const TEMPLATES = {
+        minimal: {
+          title: 'Ship faster.',
+          subtitle: 'A short, punchy description.',
+          titleSize: 100, titleWeight: 700,
+          subtitleSize: 32, titleGap: 16,
+          bgMode: 'gradient', bgGradient: 0, bgCustom: false, // Midnight
+          titleColor: '#ffffff', badgeColor: '#60a5fa',
+          textShadow: false,
+          font: "'Bricolage Grotesque', system-ui, sans-serif",
+          domain: 'tools.mazipan.space',
+        },
+        bold: {
+          title: 'Big Claim,\nFew Words.',
+          subtitle: '',
+          titleSize: 132, titleWeight: 800,
+          subtitleSize: 36, titleGap: 16,
+          bgMode: 'solid', bgSolid: '#ec4899',
+          titleColor: '#ffffff', badgeColor: '#fde047',
+          textShadow: true,
+          font: "'Bricolage Grotesque', system-ui, sans-serif",
+          domain: 'tools.mazipan.space',
+        },
+        classic: {
+          title: 'The Classic Card',
+          subtitle: 'Subtle, readable, and timeless.',
+          titleSize: 80, titleWeight: 600,
+          subtitleSize: 30, titleGap: 12,
+          bgMode: 'solid', bgSolid: '#f8fafc',
+          titleColor: '#0f172a', badgeColor: '#1e3a8a',
+          textShadow: false,
+          font: "Georgia, 'Times New Roman', serif",
+          domain: 'tools.mazipan.space',
+        },
+      };
+
+      function applyTemplate(name) {
+        const t = TEMPLATES[name];
+        if (!t) return;
+        Object.assign(state, t);
+        activeTemplate = name;
+        syncControls();
+        loadFont();
+        savePrefs();
+        scheduleRender();
+      }
+
+      // ── Controls ⇄ state ─────────────────────────────────────────
+      function setColorBtn(btn, hex) {
+        btn.style.setProperty('--color-btn-c', hex);
+        const label = btn.querySelector('.color-btn-hex');
+        if (label) label.textContent = hex.replace('#', '').toUpperCase();
+        btn.querySelector('input').value = hex;
+      }
+
+      function syncControls() {
+        $('title-input').value = state.title;
+        $('subtitle-input').value = state.subtitle;
+        for (const [id, key, suffix = ''] of [
+          ['title-size', 'titleSize'], ['subtitle-size', 'subtitleSize'], ['title-gap', 'titleGap'],
+          ['custom-grad-angle', 'bgCustomAngle', '°'], ['logo-size', 'logoSize'], ['pattern-density', 'patternDensity'],
+        ]) {
+          $(id).value = state[key];
+          $(`${id}-val`).textContent = state[key] + suffix;
+        }
+        $('title-weight').value = String(state.titleWeight);
+        $('font-family').value = state.font;
+        $('pattern-type').value = state.pattern;
+        $('domain-input').value = state.domain;
+        $('text-shadow').checked = state.textShadow;
+        setColorBtn($('title-color-btn'), state.titleColor);
+        setColorBtn($('badge-color-btn'), state.badgeColor);
+        setColorBtn($('custom-grad-start-btn'), state.bgCustomStart);
+        setColorBtn($('custom-grad-end-btn'), state.bgCustomEnd);
+        setColorBtn($('bg-color-btn'), state.bgSolid);
+        if (document.activeElement !== els.bgText) els.bgText.value = state.bgSolid;
+
+        for (const b of document.querySelectorAll('[data-bg]')) {
+          const on = b.dataset.bg === state.bgMode;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', String(on));
+        }
+        show($('bg-grad-panel'), state.bgMode === 'gradient');
+        show($('bg-solid-panel'), state.bgMode === 'solid');
+        els.gradGrid.querySelectorAll('.og-grad-tile').forEach((t, i) => {
+          t.setAttribute('aria-pressed', String(!state.bgCustom && i === state.bgGradient));
+        });
+        for (const b of document.querySelectorAll('#logo-pos [data-pos]')) {
+          const on = b.dataset.pos === state.logoPos;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', String(on));
+        }
+        for (const c of document.querySelectorAll('[data-template]')) {
+          const on = c.dataset.template === activeTemplate;
+          c.classList.toggle('on', on);
+          c.setAttribute('aria-pressed', String(on));
+        }
+        show($('badge-color-row'), !!state.domain.trim() || state.pattern !== 'none');
+        show(els.logoDrop, !state.logoImg);
+        show(els.logoLoaded, !!state.logoImg);
+      }
+
+      // Called after every preview paint: warnings + Reset visibility.
+      function afterRender() {
+        const warn = [];
+        if (layout && !layout.fitted) {
+          warn.push('The title and subtitle don’t fit even at the smallest title size (32 px), so text may run off the card. Shorten them or reduce the subtitle size.');
+        } else if (layout && layout.titlePx < state.titleSize) {
+          warn.push(`The title was shrunk from ${state.titleSize} px to ${layout.titlePx} px to fit the safe area.`);
+        }
+        els.warn.replaceChildren(...warn.map((s) => { const p = document.createElement('p'); p.textContent = s; return p; }));
+        show(els.warn, warn.length > 0);
+        show(els.reset, PREF_KEYS.some((k) => state[k] !== DEFAULTS[k]));
+        renderSnippet();
+      }
+
+      function changed() {
+        activeTemplate = null;
+        syncControls();
+        savePrefs();
+        scheduleRender();
+      }
+
+      function bind(id, key, parse = (v) => v) {
+        const el = $(id);
+        el.addEventListener('input', () => {
+          state[key] = parse(el.value);
+          if (key === 'font' || key === 'titleWeight') loadFont();
+          changed();
+        });
+      }
+
+      // Canvas only uses a web font once it's loaded; ask for the chosen face and repaint.
+      function loadFont() {
+        if (!document.fonts || !document.fonts.load) return;
+        Promise.all([
+          document.fonts.load(`${state.titleWeight} 40px ${state.font}`),
+          document.fonts.load(`400 40px ${state.font}`),
+        ]).then(() => scheduleRender(), () => {});
+      }
+
+      function wireControls() {
+        bind('title-input', 'title');
+        bind('subtitle-input', 'subtitle');
+        bind('title-size', 'titleSize', (v) => +v);
+        bind('title-weight', 'titleWeight', (v) => +v);
+        bind('subtitle-size', 'subtitleSize', (v) => +v);
+        bind('title-gap', 'titleGap', (v) => +v);
+        bind('font-family', 'font');
+        bind('title-color', 'titleColor');
+        bind('badge-color', 'badgeColor');
+        bind('bg-color', 'bgSolid');
+        bind('custom-grad-start', 'bgCustomStart');
+        bind('custom-grad-end', 'bgCustomEnd');
+        bind('custom-grad-angle', 'bgCustomAngle', (v) => +v);
+        bind('logo-size', 'logoSize', (v) => +v);
+        bind('domain-input', 'domain');
+        bind('pattern-type', 'pattern');
+        bind('pattern-density', 'patternDensity', (v) => +v);
+        // Any custom-gradient edit switches to the custom gradient.
+        for (const id of ['custom-grad-start', 'custom-grad-end', 'custom-grad-angle']) {
+          $(id).addEventListener('input', () => { state.bgCustom = true; changed(); });
+        }
+        els.bgText.addEventListener('input', () => {
+          const v = els.bgText.value.trim();
+          const ok = /^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v);
+          els.bgText.setAttribute('aria-invalid', String(!ok && v !== ''));
+          if (!ok) return;
+          let hex = v.startsWith('#') ? v : `#${v}`;
+          if (hex.length === 4) hex = '#' + hex.slice(1).split('').map((c) => c + c).join('');
+          state.bgSolid = hex.toLowerCase();
+          changed();
+        });
+        els.bgText.addEventListener('blur', () => { els.bgText.value = state.bgSolid; els.bgText.removeAttribute('aria-invalid'); });
+
+        $('text-shadow').addEventListener('change', () => { state.textShadow = $('text-shadow').checked; changed(); });
+        for (const b of document.querySelectorAll('[data-bg]')) {
+          b.addEventListener('click', () => { state.bgMode = b.dataset.bg; changed(); });
+        }
+        for (const b of document.querySelectorAll('#logo-pos [data-pos]')) {
+          b.addEventListener('click', () => { state.logoPos = b.dataset.pos; changed(); });
+        }
+        for (const c of document.querySelectorAll('[data-template]')) {
+          c.addEventListener('click', () => applyTemplate(c.dataset.template));
+        }
+        $('btn-shuffle').addEventListener('click', () => {
+          state.patternSeed = Math.floor(Math.random() * 1e9);
           scheduleRender();
         });
-      });
-      bind('logo-size', 'logoSize', v => +v, () => {
-        document.getElementById('logo-size-val').textContent = state.logoSize;
-      });
-      bind('domain-input', 'domain', v => v, updateBadgeRowVisibility);
-      bind('font-family', 'font');
-      bind('pattern-type', 'pattern');
-      bind('pattern-density', 'patternDensity', v => +v, () => {
-        document.getElementById('pattern-density-val').textContent = state.patternDensity;
-      });
-    }
+        els.reset.addEventListener('click', () => {
+          for (const k of PREF_KEYS) state[k] = DEFAULTS[k];
+          activeTemplate = null;
+          syncControls();
+          loadFont();
+          savePrefs();
+          scheduleRender();
+        });
 
-    function shufflePattern() {
-      state.patternSeed = Math.floor(Math.random() * 1e9);
+        // Logo: click / keyboard / drop on the zone, or drop an image anywhere on the page.
+        els.logoDrop.addEventListener('click', () => els.logoFile.click());
+        els.logoDrop.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); els.logoFile.click(); }
+        });
+        $('btn-logo-replace').addEventListener('click', () => els.logoFile.click());
+        $('btn-logo-remove').addEventListener('click', clearLogo);
+        els.logoFile.addEventListener('change', () => loadLogoFile(els.logoFile.files && els.logoFile.files[0]));
+
+        let dragDepth = 0;
+        const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+        const dropOff = () => { dragDepth = 0; els.logoDrop.classList.remove('og-drop'); els.stage.classList.remove('og-drop'); };
+        window.addEventListener('dragenter', (e) => {
+          if (!hasFiles(e)) return;
+          dragDepth++;
+          els.logoDrop.classList.add('og-drop');
+          els.stage.classList.add('og-drop');
+        });
+        window.addEventListener('dragleave', () => { if (--dragDepth <= 0) dropOff(); });
+        window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+        window.addEventListener('drop', (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          dropOff();
+          loadLogoFile(e.dataTransfer.files[0]);
+        });
+
+        els.download.addEventListener('click', downloadPNG);
+        els.copy.addEventListener('click', copyImage);
+        els.copyMeta.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(els.snippet.textContent);
+            flash(els.copyMeta);
+          } catch { showError('Copy failed. Your browser blocked clipboard access.'); }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); downloadPNG(); }
+        });
+      }
+
+      // ── Export ───────────────────────────────────────────────────
+      function exportBlob() {
+        // Render onto a fresh canvas at exact 1200×630 so the output PNG
+        // is independent of the dpr-scaled preview ctx.
+        const out = document.createElement('canvas');
+        out.width = W;
+        out.height = H;
+        drawAll(out.getContext('2d'));
+        return new Promise((resolve) => out.toBlob((b) => resolve(b), 'image/png'));
+      }
+
+      function flash(btn) {
+        const orig = btn.innerHTML;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.innerHTML = orig; }, 1500);
+      }
+
+      async function withWorking(btn, label, fn) {
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.textContent = label;
+        try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = orig; }
+      }
+
+      async function downloadPNG() {
+        if (els.download.disabled) return;
+        clearError();
+        try {
+          await withWorking(els.download, 'Working…', async () => {
+            const blob = await exportBlob();
+            if (!blob) throw new Error('the browser could not encode the PNG');
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'og-image.png';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          });
+        } catch (err) {
+          showError(`Download failed: ${err.message}.`);
+        }
+      }
+
+      async function copyImage() {
+        clearError();
+        if (!navigator.clipboard || !window.ClipboardItem) {
+          showError('This browser can’t copy images to the clipboard. Use Download PNG instead.');
+          return;
+        }
+        try {
+          // Pass the promise straight to ClipboardItem so Safari keeps the user gesture.
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': exportBlob() })]);
+          flash(els.copy);
+        } catch (err) {
+          showError(`Copy failed (${err.message || err.name}). Use Download PNG instead.`);
+        }
+      }
+
+      function renderSnippet() {
+        els.snippet.textContent = [
+          '<meta property="og:image" content="https://example.com/og-image.png">',
+          '<meta property="og:image:width" content="1200">',
+          '<meta property="og:image:height" content="630">',
+          `<meta property="og:image:alt" content="${(state.title || '').replace(/\s+/g, ' ').trim().replace(/"/g, '&quot;')}">`,
+          '<meta name="twitter:card" content="summary_large_image">',
+          '<meta name="twitter:image" content="https://example.com/og-image.png">',
+        ].join('\n');
+      }
+
+      function showError(msg) { els.error.textContent = msg; show(els.error, true); }
+      function clearError() { show(els.error, false); }
+
+      // ── Init ─────────────────────────────────────────────────────
+      buildGradGrid();
+      wireControls();
+      syncControls();
+      // Defer a repaint until web fonts load so the preview matches the exported PNG.
+      loadFont();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => scheduleRender());
       scheduleRender();
-    }
-
-    function updateBadgeRowVisibility() {
-      // Inline style wins over the .toolbar { display: flex } rule;
-      // toggling Tailwind's .hidden class doesn't, because .toolbar
-      // is defined later in the stylesheet cascade.
-      const hasDomain = !!state.domain.trim();
-      document.getElementById('badge-color-row').style.display = hasDomain ? '' : 'none';
-    }
-
-    // ── Export ───────────────────────────────────────────────────
-    function exportBlob() {
-      // Render onto a fresh canvas at exact 1200×630 so the output PNG
-      // is independent of the dpr-scaled preview ctx.
-      const out = document.createElement('canvas');
-      out.width = W;
-      out.height = H;
-      drawAll(out.getContext('2d'));
-      return new Promise(resolve => out.toBlob(b => resolve(b), 'image/png'));
-    }
-
-    async function downloadPNG() {
-      try {
-        const blob = await exportBlob();
-        if (!blob) throw new Error('Encoding failed');
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'og-image.png';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        setStatus('Downloaded og-image.png');
-      } catch (err) {
-        setStatus('Download failed: ' + err.message, 'error');
-      }
-    }
-
-    async function copyImage() {
-      if (!navigator.clipboard || !window.ClipboardItem) {
-        setStatus('Clipboard image API not available — use Download', 'error');
-        return;
-      }
-      try {
-        const blob = await exportBlob();
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        setStatus('Copied to clipboard');
-      } catch (err) {
-        setStatus('Copy failed: ' + (err.message || err.name), 'error');
-      }
-    }
-
-    let statusTimer = null;
-    function setStatus(msg, kind) {
-      const el = document.getElementById('export-status');
-      el.textContent = msg;
-      el.style.color = kind === 'error' ? '#fca5a5' : '#86efac';
-      clearTimeout(statusTimer);
-      statusTimer = setTimeout(() => { el.textContent = ''; }, 3000);
-    }
-
-    // ── Init ─────────────────────────────────────────────────────
-    buildGradGrid();
-    wireControls();
-    syncControls();
-    // Defer first render until web fonts have a chance to load so the
-    // initial preview matches the exported PNG.
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => scheduleRender());
-    }
-    scheduleRender();
+    })();
   </script>
 
   <include src="_partials/footer-script.html"></include>
