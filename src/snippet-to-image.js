@@ -585,7 +585,9 @@ async function changeLangOrTheme() {
     await Promise.all([ensureLang(state.lang), ensureTheme(state.theme)]);
   } catch (err) {
     console.warn('[snippet-to-image] lang/theme load failed', err);
-    setError(`Couldn't load the ${langLabel(state.lang)} grammar or the ${themeLabel(state.theme)} theme. Check your connection and try again.`);
+    setError(
+      `Couldn't load the ${langLabel(state.lang)} grammar or the ${themeLabel(state.theme)} theme. Check your connection and try again.`,
+    );
   }
   if (seq !== loadSeq) return; // a newer switch is in flight
   tokenized = tokenize();
@@ -659,7 +661,8 @@ function renderShell() {
 
   const lines = state.code === '' ? 0 : state.code.split('\n').length;
   const longest = state.code.split('\n').reduce((m, l) => Math.max(m, l.length), 0);
-  $('code-meta').textContent = `${lines} line${lines === 1 ? '' : 's'} · ${state.code.length} chars · longest ${longest}`;
+  $('code-meta').textContent =
+    `${lines} line${lines === 1 ? '' : 's'} · ${state.code.length} chars · longest ${longest}`;
   $('lang-badge').textContent = langLabel(state.lang);
 }
 
@@ -684,15 +687,19 @@ function syncControls() {
   $('bg-solid-hex').textContent = state.bgSolid.slice(1).toUpperCase();
   $('bg-solid-btn').style.setProperty('--color-btn-c', state.bgSolid);
   const press = (sel, attr, val) =>
-    document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
+    document
+      .querySelectorAll(sel)
+      .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
   press('[data-chrome]', 'chrome', state.chrome);
   press('[data-radius]', 'radius', state.radius);
   press('[data-width]', 'width', state.widthPreset);
   press('[data-bg]', 'bg', state.bgMode);
-  document.querySelectorAll('[data-chrome],[data-radius],[data-width],[data-bg]').forEach((b) =>
-    b.classList.toggle('on', b.getAttribute('aria-pressed') === 'true'),
-  );
-  gradGrid.querySelectorAll('.sn-grad-tile').forEach((t, i) => t.setAttribute('aria-pressed', String(i === state.bgGradient)));
+  document
+    .querySelectorAll('[data-chrome],[data-radius],[data-width],[data-bg]')
+    .forEach((b) => b.classList.toggle('on', b.getAttribute('aria-pressed') === 'true'));
+  gradGrid
+    .querySelectorAll('.sn-grad-tile')
+    .forEach((t, i) => t.setAttribute('aria-pressed', String(i === state.bgGradient)));
 
   // Hide what does nothing in the current mode.
   filenameRow.classList.toggle('hidden', state.chrome !== 'title');
@@ -701,7 +708,10 @@ function syncControls() {
   $('bg-solid-panel').classList.toggle('hidden', state.bgMode !== 'solid');
   $('bg-none-hint').classList.toggle('hidden', state.bgMode !== 'transparent');
   $('width-field').classList.toggle('hidden', state.bgMode === 'transparent'); // width presets need a background
-  $('btn-reset-opts').classList.toggle('hidden', Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k]));
+  $('btn-reset-opts').classList.toggle(
+    'hidden',
+    Object.keys(DEFAULTS).every((k) => state[k] === DEFAULTS[k]),
+  );
 }
 
 // Option changed: persist, refresh controls, repaint.
@@ -804,10 +814,18 @@ themeSelect.addEventListener('change', () => {
   changeLangOrTheme();
 });
 
-document.querySelectorAll('[data-chrome]').forEach((b) => b.addEventListener('click', () => setOpt({ chrome: b.dataset.chrome })));
-document.querySelectorAll('[data-radius]').forEach((b) => b.addEventListener('click', () => setOpt({ radius: Number(b.dataset.radius) })));
-document.querySelectorAll('[data-width]').forEach((b) => b.addEventListener('click', () => setOpt({ widthPreset: b.dataset.width })));
-document.querySelectorAll('[data-bg]').forEach((b) => b.addEventListener('click', () => setOpt({ bgMode: b.dataset.bg })));
+document
+  .querySelectorAll('[data-chrome]')
+  .forEach((b) => b.addEventListener('click', () => setOpt({ chrome: b.dataset.chrome })));
+document
+  .querySelectorAll('[data-radius]')
+  .forEach((b) => b.addEventListener('click', () => setOpt({ radius: Number(b.dataset.radius) })));
+document
+  .querySelectorAll('[data-width]')
+  .forEach((b) => b.addEventListener('click', () => setOpt({ widthPreset: b.dataset.width })));
+document
+  .querySelectorAll('[data-bg]')
+  .forEach((b) => b.addEventListener('click', () => setOpt({ bgMode: b.dataset.bg })));
 
 filenameInput.addEventListener('input', () => {
   state.filename = filenameInput.value;
@@ -826,7 +844,8 @@ fontFamily.addEventListener('change', async () => {
   scheduleRepaint();
 });
 
-const expandHex = (v) => (v.length === 4 ? '#' + [...v.slice(1)].map((ch) => ch + ch).join('') : v).toLowerCase();
+const expandHex = (v) =>
+  (v.length === 4 ? '#' + [...v.slice(1)].map((ch) => ch + ch).join('') : v).toLowerCase();
 bgSolidColor.addEventListener('input', () => setOpt({ bgSolid: bgSolidColor.value.toLowerCase() }));
 bgSolidText.addEventListener('change', () => {
   const v = bgSolidText.value.trim();
@@ -938,7 +957,9 @@ const MAX_FILE = 2 * 1024 * 1024;
 async function loadFile(file) {
   if (!file) return;
   if (file.size > MAX_FILE) {
-    setError(`${file.name} is ${(file.size / 1048576).toFixed(1)} MB — snippets over 2 MB are too big to render as an image.`);
+    setError(
+      `${file.name} is ${(file.size / 1048576).toFixed(1)} MB — snippets over 2 MB are too big to render as an image.`,
+    );
     return;
   }
   let text;
@@ -1004,7 +1025,10 @@ function exportName() {
   if (sourceStem) return `${sourceStem}.png`;
   const custom = state.chrome === 'title' && state.filename && !EXT_PATTERN.test(state.filename);
   if (custom) {
-    const stem = state.filename.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '-').trim();
+    const stem = state.filename
+      .replace(/\.[^.]+$/, '')
+      .replace(/[\\/:*?"<>|]+/g, '-')
+      .trim();
     if (stem) return `${stem}.png`;
   }
   return 'snippet-to-image.png';
@@ -1029,7 +1053,9 @@ function toPngBlob() {
 async function downloadPNG() {
   const blob = await toPngBlob();
   if (!blob) {
-    setError("Couldn't encode the PNG — the image may be too large for this browser. Shorten long lines or lower the font size.");
+    setError(
+      "Couldn't encode the PNG — the image may be too large for this browser. Shorten long lines or lower the font size.",
+    );
     return false;
   }
   setError('');
@@ -1051,7 +1077,11 @@ async function copyPNG() {
   }
   try {
     // Pass the blob as a promise so Safari keeps the user-gesture context.
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPngBlob().then((b) => b || Promise.reject(new Error('encode failed'))) })]);
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'image/png': toPngBlob().then((b) => b || Promise.reject(new Error('encode failed'))),
+      }),
+    ]);
     setError('');
     flash(btnCopy, '✓ Copied!');
   } catch (err) {
@@ -1078,7 +1108,11 @@ renderShell();
   try {
     showLoading('Loading highlighter');
     await initHighlighter();
-    await Promise.all([ensureFont(state.fontFamily), ensureLang(state.lang), ensureTheme(state.theme)]);
+    await Promise.all([
+      ensureFont(state.fontFamily),
+      ensureLang(state.lang),
+      ensureTheme(state.theme),
+    ]);
     tokenized = tokenize();
     hideLoading();
     scheduleRepaint();
