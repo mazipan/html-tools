@@ -85,7 +85,7 @@
       "svgIcon": "braces",
       "category": "JSON",
       "card": "Prettify, minify, and validate JSON with syntax highlighting.",
-      "description": "Format, validate, and minify JSON with syntax highlighting and a collapsible tree view. Runs in your browser — no installs, no servers, no tracking.",
+      "description": "Format, validate, and minify JSON with syntax highlighting, a collapsible tree view, search and copyable paths. Errors point to the exact line and column. Runs in your browser — no installs, no servers, no tracking.",
       "faqs": [
         {
           "q": "Is JSON Formatter free?",
@@ -96,12 +96,20 @@
           "a": "No. The page is a single static HTML file; all parsing and formatting happen locally in your browser."
         },
         {
-          "q": "What's the difference between Format and Minify?",
-          "a": "Format pretty-prints with two-space indentation for readability. Minify strips whitespace and newlines so the output is the smallest valid JSON."
+          "q": "What's the difference between Pretty and Minified?",
+          "a": "Pretty indents the output with 2 spaces, 4 spaces or tabs for readability. Minified strips all whitespace so the output is the smallest valid JSON. Both can sort keys alphabetically."
         },
         {
           "q": "Can I search through formatted output?",
-          "a": "Yes. Press Ctrl/Cmd+F to open an inline search that highlights matches across keys and values, even inside the collapsible tree view."
+          "a": "Yes. Press Ctrl/Cmd+F (or the search button) to find keys and values in the tree or code view. Enter jumps to the next match, revealing collapsed branches, and the path of the match is shown so you can copy it."
+        },
+        {
+          "q": "Can it read JSON with comments or trailing commas?",
+          "a": "Yes. With Auto-fix on, comments, trailing commas, single-quoted strings and unquoted keys are repaired to strict JSON, and a note lists what was fixed. Turn it off to validate strictly."
+        },
+        {
+          "q": "Are very large numbers kept exactly?",
+          "a": "In current browsers, yes. Integers beyond 2^53, like database IDs, keep every digit instead of being rounded. Older browsers can't, so the page warns you and suggests quoting them as strings."
         }
       ],
       "maxWidth": "1200px",

@@ -33,28 +33,43 @@ Vertical rhythm: `mb-4` between a toolbar and what it controls, `mb-6` between m
 
 ### A. Converter skeleton
 
+Reference: **`src/json-formatter.html`** (the pilot). Panes are `.editor`s: the title, view switch and actions live in a bar inside the frame, the body has a fixed height so both panes line up, and a status foot carries caret position, size, validity and stats.
+
 ```html
 <div class="toolbar mb-4">
-  <!-- dense options: pills, .select, .num-input, .switch -->
+  <!-- dense options: .field-label + pills, .select, .num-input, .switch -->
 </div>
-<div class="layout-split" style="--editor-h: 28rem">
-  <section class="pane">
-    <div class="pane-head">
-      <h2 class="pane-title">Input</h2>
-      <div class="pane-actions"><!-- Sample, Open file, Clear --></div>
+<div class="layout-split" style="--editor-h: 34rem">
+  <section class="editor">
+    <div class="editor-bar">
+      <label for="input" class="pane-title">Input</label>
+      <div class="pane-actions"><!-- Sample, Open, Clear (icon, hidden when empty) --></div>
     </div>
-    <textarea id="input" class="textarea textarea-code" spellcheck="false"></textarea>
+    <div class="editor-body">
+      <textarea id="input" class="textarea textarea-code" spellcheck="false"></textarea>
+    </div>
+    <div class="editor-foot"><span>Ln 1, Col 1 · 12 lines · 1.2 kB</span><span class="badge badge-done">Valid</span></div>
   </section>
-  <section class="pane">
-    <div class="pane-head">
-      <h2 class="pane-title">Output</h2>
-      <div class="pane-actions"><!-- Copy, Download (hidden until there's output) --></div>
+  <section class="editor">
+    <div class="editor-bar">
+      <div class="editor-bar-start">
+        <h2 class="pane-title">Output</h2>
+        <!-- optional view switch: .segmented > button.seg[aria-pressed] -->
+      </div>
+      <div class="pane-actions hidden"><!-- Copy, Download — shown once there's output --></div>
     </div>
-    <div id="error" class="error-bar hidden mb-2" role="alert"></div>
-    <pre id="output" class="code-block"></pre>
+    <div class="editor-body">
+      <div class="empty-state">…what to do + Load sample…</div>
+      <div class="error-bar editor-inset hidden" role="alert">…line, column, snippet, "Show in input"…</div>
+      <div class="warn-bar editor-inset hidden" role="status"></div>
+      <pre id="output" class="code-block hidden"></pre>
+    </div>
+    <div class="editor-foot"><!-- stats (.stats), delta vs input --></div>
   </section>
 </div>
 ```
+
+The simpler `.pane` + `.pane-head` (title above a framed control) is still fine for small Utility inputs.
 
 ### B. Utility skeleton
 
@@ -110,10 +125,12 @@ Vertical rhythm: `mb-4` between a toolbar and what it controls, `mb-6` between m
 | Row of choices (≤ 6) | `.pill`/`.pill-sm` (`.on`) inside `.field-group` | radio buttons, custom toggles |
 | Choices (> 6) | `.select` | a pill wall |
 | Mode switch (changes the whole UI) | `.tab-btn` | pills |
+| View switch inside a pane bar (Tree \| Code) | `.segmented` > `button.seg[aria-pressed]` | pills, tabs |
 | On/off setting | `.switch` | bare checkbox (checkboxes are for multi-select lists) |
 | Number | `.num-input` (+ `.range` if scrubbing helps) | `.input type=number` |
 | Short text | `.input` (`.input-mono` for code-ish values) | — |
-| Big editor / output | `.textarea.textarea-code` / `pre.code-block` | ad-hoc `h-[500px] p-4 …` textareas |
+| Big editor / output | `.editor` framing `.textarea.textarea-code` / `pre.code-block` | ad-hoc `h-[500px] p-4 …` textareas |
+| Status line (caret, size, validity, stats) | `.editor-foot` | a loose `<p id="status">` under the panes |
 | Colour | `.color-btn` | bare `<input type=color>` |
 | Files | `.drop-zone` + hidden `input[type=file]` | a bare file input |
 | Main action | `.btn.btn-primary` (one per view) | several primaries |
@@ -225,7 +242,20 @@ The inline script (or sibling module) follows one shape, so any agent can find t
 
 ---
 
-## 7. Definition of done (tool PRs)
+## 7. Patterns from the pilot (json-formatter)
+
+These came out of rebuilding the JSON Formatter. Reuse them; don't re-derive them.
+
+- **Errors point somewhere.** Show *where* (line, column), *what* (the engine's message, cleaned) and the surrounding lines with a caret (`.error-bar` + a small `pre` snippet), plus a **Show in input** button that selects the spot in the textarea. Engines word errors differently and some give no position, so compute the offset yourself (json-formatter's `errorOffset` is a ~50-line strict scanner) instead of regex-parsing messages.
+- **Say what you changed.** Lenient input repaired, keys dropped, precision lost: one `.warn-bar` sentence each, naming the thing. The validity badge in the input foot says *Valid* / *Auto-fixed* / *Invalid*.
+- **Stats in the foot.** Count, depth and size of the output, plus a `.delta-*` percentage against the input.
+- **Big inputs stay instant.** Build a data model once per parse and render from it lazily: tree children are built on first expand, in chunks of 500 with a **Show more** / **Show all** row. Open everything only for small documents (≤ 2,500 nodes), otherwise just the top level. Search walks the model, not the DOM, then reveals the active hit. 20k array elements render in < 1 s.
+- **Selection is useful.** Clicking a row selects it and the foot shows its path (`$.items[0].sku`) with **Copy path** / **Copy value**. Trees are keyboard-driven: ↑/↓ move, ←/→ collapse or expand (or go to the parent / first child), Enter toggles.
+- **Find is a floating widget** over the output body (top-right, like an IDE), so opening it doesn't change the pane height. Enter / Shift+Enter step through, Esc closes, `n / total` is `aria-live`. Ctrl/⌘+F opens it, but not while the input textarea has focus.
+- **Options apply cheaply.** Options that only change serialization (indent, minify) re-serialize the cached value; only options that change meaning (sort, auto-fix) re-parse.
+- **Drop anywhere.** Page-level `dragenter`/`drop` loads the file into the input; the input editor gets an accent ring while dragging. Downloads are named after the opened file (`data.min.json`).
+
+## 8. Definition of done (tool PRs)
 
 - [ ] Archetype chosen. The body follows its skeleton and the section order, and the width tier matches `tools.json`.
 - [ ] Only shared components for controls, bars, panels, stages and empty states. No hand-rolled buttons, inputs or selects.

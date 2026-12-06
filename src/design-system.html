@@ -270,6 +270,7 @@
           <h3>Tool anatomy</h3>
           <a href="#field">Field</a>
           <a href="#pane">Pane &amp; code editor</a>
+          <a href="#editor">Editor &amp; segmented</a>
           <a href="#panel">Panel</a>
           <a href="#action-bar">Action bar</a>
           <a href="#empty-state">Empty state</a>
@@ -315,7 +316,7 @@
         <!-- Foundations -->
         <section id="colors" class="ds-section">
           <h2>Colors &amp; tokens</h2>
-          <p class="lead">Semantic CSS custom properties that flip with the theme — toggle light mode and watch the chips change. <strong>Tool CSS uses these, never hex values</strong>, so one rule works in both themes with no <code class="text-gray-300">html[data-theme="light"]</code> override. The accent comes from the tweaks panel via <code class="text-gray-300">--accent</code> / <code class="text-gray-300">--accent-h</code>. Radii: <code class="text-gray-300">--radius-sm</code> (controls), <code class="text-gray-300">--radius</code> (bars), <code class="text-gray-300">--radius-lg</code> (cards, panels, stages); mono font: <code class="text-gray-300">--font-mono</code>.</p>
+          <p class="lead">Semantic CSS custom properties that flip with the theme — toggle light mode and watch the chips change. <strong>Tool CSS uses these, never hex values</strong>, so one rule works in both themes with no <code class="text-gray-300">html[data-theme="light"]</code> override. The accent comes from the tweaks panel via <code class="text-gray-300">--accent</code> / <code class="text-gray-300">--accent-h</code>. Radii: <code class="text-gray-300">--radius-sm</code> (controls), <code class="text-gray-300">--radius</code> (bars), <code class="text-gray-300">--radius-lg</code> (cards, panels, stages); mono font: <code class="text-gray-300">--font-mono</code>; floating widgets: <code class="text-gray-300">--shadow-lg</code>.</p>
           <div class="ds-grid">
             <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--bg);border:1px solid var(--border-strong)"></div><div><div class="name">--bg</div><div class="val">page</div></div></div>
             <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--surface);border:1px solid var(--border-strong)"></div><div><div class="name">--surface</div><div class="val">cards, panels, stages</div></div></div>
@@ -457,6 +458,99 @@ private: true</pre>
     &lt;/div&gt;
     &lt;pre class="code-block"&gt;name: html-tools
 private: true&lt;/pre&gt;
+  &lt;/section&gt;
+&lt;/div&gt;</pre>
+          </div>
+        </section>
+
+        <!-- Editor -->
+        <section id="editor" class="ds-section">
+          <h2>Editor &amp; segmented</h2>
+          <p class="lead">The Converter pane, IDE-style: <code class="text-gray-300">.editor</code> → <code class="text-gray-300">.editor-bar</code> (title, view switch, actions) → <code class="text-gray-300">.editor-body</code> (fixed <code class="text-gray-300">--editor-h</code> height, so both panes line up and long output scrolls inside) → <code class="text-gray-300">.editor-foot</code> (status: caret, size, validity badge, selected path, stats). The textarea / <code class="text-gray-300">pre.code-block</code> / <code class="text-gray-300">.editor-scroll</code> in the body loses its own frame. Put non-editor content in the body with <code class="text-gray-300">.editor-inset</code> (error and warn bars) or as an <code class="text-gray-300">.empty-state</code>. <code class="text-gray-300">.segmented</code> + <code class="text-gray-300">button.seg[aria-pressed]</code> is the view switch that lives in a bar (Tree | Code). Reference: <a href="/json-formatter">JSON Formatter</a>.</p>
+          <div class="mb-4">
+<div class="layout-split" style="--editor-h:9rem">
+  <section class="editor">
+    <div class="editor-bar">
+      <h2 class="pane-title">Input</h2>
+      <div class="pane-actions">
+        <button type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
+      </div>
+    </div>
+    <div class="editor-body">
+      <textarea class="textarea textarea-code" spellcheck="false" aria-label="Input">{"name": "html-tools", "private": true}</textarea>
+    </div>
+    <div class="editor-foot">
+      <span>Ln 1, Col 1 · 40 B</span>
+      <span class="badge badge-done">Valid JSON</span>
+    </div>
+  </section>
+  <section class="editor">
+    <div class="editor-bar">
+      <div class="editor-bar-start">
+        <h2 class="pane-title">Output</h2>
+        <div class="segmented" role="group" aria-label="Output view">
+          <button type="button" class="seg" aria-pressed="true">Tree</button>
+          <button type="button" class="seg" aria-pressed="false">Code</button>
+        </div>
+      </div>
+      <div class="pane-actions">
+        <button type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+      </div>
+    </div>
+    <div class="editor-body">
+      <div class="empty-state">
+        <p class="empty-state-title">Nothing to format yet</p>
+        <p class="empty-state-hint">Paste JSON on the left.</p>
+      </div>
+    </div>
+    <div class="editor-foot">
+      <span>$.name</span>
+      <span class="stats">2 keys · 40 B</span>
+    </div>
+  </section>
+</div>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;div class="layout-split" style="--editor-h:9rem"&gt;
+  &lt;section class="editor"&gt;
+    &lt;div class="editor-bar"&gt;
+      &lt;h2 class="pane-title"&gt;Input&lt;/h2&gt;
+      &lt;div class="pane-actions"&gt;
+        &lt;button type="button" class="btn btn-secondary btn-sm"&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#lu-file-input"/&gt;&lt;/svg&gt; Sample&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="editor-body"&gt;
+      &lt;textarea class="textarea textarea-code" spellcheck="false" aria-label="Input"&gt;{"name": "html-tools", "private": true}&lt;/textarea&gt;
+    &lt;/div&gt;
+    &lt;div class="editor-foot"&gt;
+      &lt;span&gt;Ln 1, Col 1 · 40 B&lt;/span&gt;
+      &lt;span class="badge badge-done"&gt;Valid JSON&lt;/span&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  &lt;section class="editor"&gt;
+    &lt;div class="editor-bar"&gt;
+      &lt;div class="editor-bar-start"&gt;
+        &lt;h2 class="pane-title"&gt;Output&lt;/h2&gt;
+        &lt;div class="segmented" role="group" aria-label="Output view"&gt;
+          &lt;button type="button" class="seg" aria-pressed="true"&gt;Tree&lt;/button&gt;
+          &lt;button type="button" class="seg" aria-pressed="false"&gt;Code&lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class="pane-actions"&gt;
+        &lt;button type="button" class="btn btn-secondary btn-sm"&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#icon-copy"/&gt;&lt;/svg&gt; Copy&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="editor-body"&gt;
+      &lt;div class="empty-state"&gt;
+        &lt;p class="empty-state-title"&gt;Nothing to format yet&lt;/p&gt;
+        &lt;p class="empty-state-hint"&gt;Paste JSON on the left.&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class="editor-foot"&gt;
+      &lt;span&gt;$.name&lt;/span&gt;
+      &lt;span class="stats"&gt;2 keys · 40 B&lt;/span&gt;
+    &lt;/div&gt;
   &lt;/section&gt;
 &lt;/div&gt;</pre>
           </div>

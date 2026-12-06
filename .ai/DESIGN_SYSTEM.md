@@ -8,7 +8,7 @@ Shared UI components live in `src/styles.css` (the "Shared components" block at 
 - text: `--text-strong`, `--text`, `--text-muted`, `--text-subtle`;
 - status: `--danger`, `--warn`, `--success`;
 - accent: `--accent`, `--accent-h`;
-- type and shape: `--font-mono`, `--radius-sm`, `--radius`, `--radius-lg`.
+- type and shape: `--font-mono`, `--radius-sm`, `--radius`, `--radius-lg`, `--shadow-lg` (popovers, floating widgets).
 
 They flip with `data-theme`. Tool-specific CSS must use them instead of hex for UI chrome, so it needs no `html[data-theme="light"]` override. Hex is only for *content* colours such as gradient presets or syntax themes. New shared components should be written with tokens too. Older shared classes still carry hardcoded hex plus a light override block; migrate them to tokens when you touch them.
 
@@ -16,6 +16,8 @@ They flip with `data-theme`. Tool-specific CSS must use them instead of hex for 
 - `.field` / `.field-label` / `.field-hint` / `.field-group`: label + control stacks;
 - `.pane` / `.pane-head` / `.pane-title` / `.pane-actions`: titled input and output columns;
 - `.textarea.textarea-code` / `pre.code-block`: editor surfaces sized by `--editor-h`, with `.is-wrap`;
+- `.editor` / `.editor-bar` (+ `-start`) / `.editor-body` / `.editor-foot` (+ `-group`) / `.editor-scroll` / `.editor-inset`: the framed IDE-style Converter pane (bar, fixed-height body, status foot);
+- `.segmented` > `button.seg[aria-pressed]`: a view switch inside a bar (Tree | Code);
 - `.panel` / `hr.panel-divider`: grouped controls and sidebars;
 - `.action-bar`: the row of result actions;
 - `.empty-state` (+ `-icon` / `-title` / `-hint` / `-actions`);

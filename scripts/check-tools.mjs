@@ -34,7 +34,7 @@ const remapped = new Set(
 );
 
 const CONTROL_CLASSES =
-  /^(btn|btn-icon|pill|pill-sm|tab-btn|chip|toggle-btn|swatch|color-btn|cmdk-[\w-]+)$/;
+  /^(btn|btn-icon|seg|pill|pill-sm|tab-btn|chip|toggle-btn|swatch|color-btn|cmdk-[\w-]+)$/;
 // Whole class tokens — a regex \b would match `btn` inside `pos-btn`.
 const hasClass = (cls, re) => cls.split(/\s+/).some((c) => re.test(c));
 const ACCENT_HEX =
