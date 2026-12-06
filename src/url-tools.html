@@ -15,31 +15,31 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .ut-label { font-size: 0.75rem; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; }
-    .ut-meta { font-size: 0.75rem; color: #6b7280; }
-    .qs-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 0.5rem; align-items: center; padding: 0.375rem; border-radius: 0.5rem; border: 1px solid transparent; }
-    .qs-row.dragging { border-color: var(--accent-h); background: color-mix(in srgb, var(--accent) 8%, transparent); }
-    .qs-row.off .input { opacity: 0.45; text-decoration: line-through; }
-    .qs-handle { cursor: grab; touch-action: none; color: #6b7280; display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 2rem; border-radius: 0.375rem; }
-    .qs-handle:hover { color: #d1d5db; background: #1f2937; }
-    .qs-handle:active { cursor: grabbing; }
-    .qs-head { display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 0.5rem; padding: 0 0.375rem; }
-    .qs-switch { gap: 0; }
-    .ut-result { word-break: break-all; white-space: pre-wrap; min-height: 2.5rem; }
-    .ut-result .q { color: var(--accent-h); }
-    .ut-result .k { color: #93c5fd; }
-    .ut-result .v { color: #86efac; }
-    .ut-result .p { color: #6b7280; }
-    html[data-theme="light"] .qs-handle:hover { color: #111827; background: #f3f4f6; }
-    html[data-theme="light"] .ut-result .k { color: #1d4ed8; }
-    html[data-theme="light"] .ut-result .v { color: #15803d; }
-    html[data-theme="light"] .ut-result .p { color: #9ca3af; }
-    .qs-row > .qs-handle { grid-area: h; } .qs-row > .switch { grid-area: s; } .qs-row > .qs-key { grid-area: k; } .qs-row > .qs-val { grid-area: v; } .qs-row > .btn-icon { grid-area: x; }
-    .qs-row { grid-template-areas: "h s k v x"; }
+    /* url-tools — tool-local pieces (tokens only, no light overrides needed) */
+    .editor.ut-drop { border-color: var(--accent); outline: 3px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+    .ut-out { word-break: break-all; }
+    .ut-snippet { margin: 0.625rem 0 0; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.72rem/1.55 var(--font-mono); white-space: pre; overflow-x: auto; }
+    /* Parameters / result editors grow with their content instead of a fixed body height. */
+    .ut-params .editor-body, .ut-result-editor .editor-body { height: auto; }
+    .ut-params .editor-body > .empty-state { min-height: 11rem; }
+    .ut-result-editor { --editor-h: 4.5rem; }
+    .ut-list { padding: 0.375rem 0.5rem 0.5rem; }
+    .ut-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1.4fr) auto; grid-template-areas: "h s k v x"; gap: 0.5rem; align-items: center; padding: 0.25rem; border-radius: var(--radius); border: 1px solid transparent; }
+    .ut-head { padding-block: 0.125rem 0.25rem; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-subtle); }
+    .ut-head > span:first-child { width: 1.5rem; }
+    .ut-head > span:nth-child(2) { width: 2.75rem; }
+    .ut-head > span:last-child { width: 1.5rem; }
+    .ut-row.dragging { border-color: var(--accent-h); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .ut-row.off .input { opacity: 0.45; text-decoration: line-through; }
+    .ut-row > .ut-handle { grid-area: h; cursor: grab; touch-action: none; }
+    .ut-row > .ut-handle:active { cursor: grabbing; }
+    .ut-row > .switch { grid-area: s; gap: 0; }
+    .ut-row > .ut-key { grid-area: k; }
+    .ut-row > .ut-val { grid-area: v; }
+    .ut-row > .ut-remove { grid-area: x; }
     @media (max-width: 640px) {
-      .qs-row { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "h s k x" "h s v x"; padding: 0.5rem 0.375rem; border-color: #1f2937; }
-      html[data-theme="light"] .qs-row { border-color: #e5e7eb; }
-      .qs-head { display: none; }
+      .ut-row { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "h s k x" "h s v x"; padding: 0.5rem 0.25rem; border-color: var(--border); margin-bottom: 0.375rem; }
+      .ut-head { display: none; }
     }
   </style>
   <include src="_partials/head-theme.html"></include>
@@ -70,93 +70,167 @@
       <p class="mt-1.5 text-sm text-gray-500">Percent-encode or decode URLs, and parse or build query strings with an editable key/value table.</p>
     </header>
 
-    <div class="flex border-b border-gray-800 mb-6" role="tablist" aria-label="Tool">
-      <button id="tab-codec" class="tab-btn tab-btn-active" role="tab" aria-selected="true" aria-controls="panel-codec" onclick="setTab('codec')">Encode / Decode</button>
-      <button id="tab-qs" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-qs" onclick="setTab('qs')">Query String Builder</button>
+    <div class="flex border-b border-gray-800 mb-4" role="tablist" aria-label="Tool">
+      <button type="button" id="tab-codec" class="tab-btn" role="tab" data-tab="codec" aria-controls="panel-codec">Encode / Decode</button>
+      <button type="button" id="tab-qs" class="tab-btn" role="tab" data-tab="qs" aria-controls="panel-qs">Query String Builder</button>
     </div>
 
     <!-- ── Tab 1: Encode / Decode ─────────────────────────────── -->
     <section id="panel-codec" role="tabpanel" aria-labelledby="tab-codec">
-      <h2 class="sr-only">Encode or decode</h2>
       <div class="toolbar mb-4">
-        <div class="flex gap-1" role="group" aria-label="Encoding scope">
-          <button id="scope-component" class="pill on" onclick="setScope('component')" title="encodeURIComponent — escapes everything except A–Z a–z 0–9 - _ . ! ~ * ' ( ). Use for a single query value or path segment.">Component</button>
-          <button id="scope-uri" class="pill" onclick="setScope('uri')" title="encodeURI — keeps URL syntax characters such as : / ? # &amp; = intact. Use for a whole URL.">Full URL</button>
+        <div class="field-group">
+          <span id="dir-label" class="field-label">Direction</span>
+          <div class="flex gap-1" role="group" aria-labelledby="dir-label">
+            <button type="button" class="pill pill-sm" data-dir="encode" aria-pressed="true">Encode</button>
+            <button type="button" class="pill pill-sm" data-dir="decode" aria-pressed="false">Decode</button>
+          </div>
         </div>
-        <label class="switch" title="When decoding, turn + into a space (application/x-www-form-urlencoded). When encoding, emit + instead of %20 for spaces.">
-          <input type="checkbox" id="plus" onchange="runCodec()"><span>Space as +</span>
-        </label>
-        <span class="tooltip" tabindex="0"><span class="tooltip-trigger" aria-hidden="true">i</span><span class="tooltip-text" role="tooltip">Component uses encodeURIComponent and escapes reserved characters like / ? &amp; =. Full URL uses encodeURI and leaves them alone.</span></span>
+        <div class="field-group">
+          <span id="scope-label" class="field-label">Scope</span>
+          <span class="tooltip" tabindex="0"><span class="tooltip-trigger" aria-hidden="true">i</span><span class="tooltip-text" role="tooltip">Component (encodeURIComponent) escapes reserved characters such as / ? &amp; = # — right for one query value or path segment. Full URL (encodeURI) keeps URL syntax intact — right for a whole address.</span></span>
+          <div class="flex gap-1" role="group" aria-labelledby="scope-label">
+            <button type="button" class="pill pill-sm" data-scope="component" aria-pressed="true">Component</button>
+            <button type="button" class="pill pill-sm" data-scope="uri" aria-pressed="false">Full URL</button>
+          </div>
+        </div>
+        <span class="inline-flex items-center gap-1.5">
+          <label class="switch"><input type="checkbox" id="plus"><span>Space as +</span></label>
+          <span class="tooltip" tabindex="0"><span class="tooltip-trigger" aria-hidden="true">i</span><span class="tooltip-text" role="tooltip">Form style (application/x-www-form-urlencoded): encoding writes + instead of %20 for spaces, and decoding turns + into a space.</span></span>
+        </span>
+        <button id="btn-swap" type="button" class="btn btn-secondary btn-sm hidden" title="Use the output as the new input and flip the direction"><svg class="icon" aria-hidden="true"><use href="#lu-arrow-left-right"/></svg> Swap</button>
       </div>
 
-      <div class="flex flex-wrap gap-2 mb-4">
-        <button id="btn-encode" class="btn btn-primary" onclick="setDirection('encode')">Encode</button>
-        <button id="btn-decode" class="btn btn-secondary" onclick="setDirection('decode')">Decode</button>
-        <button id="btn-swap" class="btn btn-secondary hidden" onclick="swapCodec()" title="Move the output into the input">⇅ Use output as input</button>
-        <button class="btn btn-secondary" onclick="sampleCodec()"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
-      </div>
+      <div class="layout-split" style="--editor-h: 22rem">
+        <section id="in-editor" class="editor">
+          <div class="editor-bar">
+            <label for="codec-in" class="pane-title">Input</label>
+            <div class="pane-actions">
+              <button id="btn-sample" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
+              <button id="btn-open" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-folder-open"/></svg> Open</button>
+              <input id="file" type="file" class="sr-only" tabindex="-1" accept="text/plain,.txt,.text,.url,.log,.csv,.tsv,.json,.md,.html,.xml">
+              <button id="btn-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear input" title="Clear input"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+            </div>
+          </div>
+          <div class="editor-body">
+            <textarea id="codec-in" class="textarea textarea-code is-wrap" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste text or a URL. Pasting into an empty box picks Encode or Decode for you."></textarea>
+          </div>
+          <div class="editor-foot">
+            <span id="in-meta" class="editor-foot-group"></span>
+          </div>
+        </section>
 
-      <div class="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-        <div>
-          <div class="flex items-center justify-between mb-2 min-h-[2rem]">
-            <label for="codec-in" class="ut-label">Input</label>
-            <button id="codec-clear" class="btn btn-secondary btn-sm hidden" onclick="clearCodec()"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+        <section class="editor">
+          <div class="editor-bar">
+            <h2 id="out-label" class="pane-title">Encoded</h2>
+            <div id="out-actions" class="pane-actions hidden">
+              <button id="btn-copy" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+              <button id="btn-download" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+            </div>
           </div>
-          <textarea id="codec-in" class="textarea input-mono w-full h-56" spellcheck="false" autocomplete="off" placeholder="Paste text or a URL. Pasting into an empty box picks Encode or Decode automatically."></textarea>
-          <p id="codec-in-meta" class="ut-meta mt-2 min-h-[1rem]"></p>
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-2 min-h-[2rem]">
-            <label for="codec-out" id="codec-out-label" class="ut-label">Encoded</label>
-            <button id="codec-copy" class="btn btn-secondary btn-sm hidden" onclick="copyText(this, $('codec-out').value)"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+          <div class="editor-body">
+            <div id="empty" class="empty-state">
+              <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-link"/></svg>
+              <p id="empty-title" class="empty-state-title">Nothing to encode yet</p>
+              <p id="empty-hint" class="empty-state-hint">Type or paste text on the left, open a text file, or start from a sample. The result updates as you type.</p>
+              <div class="empty-state-actions">
+                <button id="btn-sample-2" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+              </div>
+            </div>
+
+            <div id="error" class="error-bar editor-inset hidden" role="alert">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p id="error-where" class="font-semibold"></p>
+                  <p id="error-msg" class="mt-0.5"></p>
+                </div>
+                <button id="btn-goto" type="button" class="btn btn-secondary btn-xs hidden"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input</button>
+              </div>
+              <pre id="error-snippet" class="ut-snippet hidden"></pre>
+            </div>
+
+            <div id="warn" class="warn-bar editor-inset hidden" role="status"></div>
+
+            <pre id="codec-out" class="code-block is-wrap ut-out hidden" tabindex="0" aria-labelledby="out-label"></pre>
           </div>
-          <div id="codec-error" class="error-bar hidden mb-2" role="alert"></div>
-          <textarea id="codec-out" class="textarea input-mono w-full h-56" spellcheck="false" readonly placeholder="Output appears here"></textarea>
-          <p id="codec-out-meta" class="ut-meta mt-2 min-h-[1rem]"></p>
-        </div>
+          <div class="editor-foot">
+            <span id="out-meta" class="editor-foot-group stats"></span>
+          </div>
+        </section>
       </div>
     </section>
 
     <!-- ── Tab 2: Query string builder ────────────────────────── -->
     <section id="panel-qs" class="hidden" role="tabpanel" aria-labelledby="tab-qs">
-      <h2 class="sr-only">Query string builder</h2>
-      <div class="flex items-center justify-between mb-2 gap-2 flex-wrap">
-        <label for="qs-url" class="ut-label">URL or query string</label>
-        <div class="flex gap-1">
-          <button class="btn btn-secondary btn-sm" onclick="sampleQs()"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
-          <button id="qs-clear" class="btn btn-secondary btn-sm hidden" onclick="clearQs()"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
-        </div>
-      </div>
-      <textarea id="qs-url" class="textarea input-mono w-full" rows="3" style="min-height:4.5rem" spellcheck="false" autocomplete="off" placeholder="https://example.com/search?q=hello+world&amp;page=2 — or just ?a=1&amp;b=2"></textarea>
-      <p class="ut-meta mt-2">Edit the URL to re-parse it, or edit the table below — the URL updates live.</p>
-
-      <div class="toolbar mt-4 mb-3">
-        <label class="switch" title="Encode spaces as + (form style) instead of %20">
-          <input type="checkbox" id="qs-plus" onchange="buildUrl()"><span>Spaces as +</span>
-        </label>
-        <button id="qs-sort" class="btn btn-secondary btn-sm hidden" onclick="sortRows()">A → Z Sort keys</button>
-      </div>
-
-      <div class="qs-head ut-label mb-1" aria-hidden="true">
-        <span class="w-6"></span><span class="w-11">On</span><span>Key</span><span>Value</span><span class="w-8"></span>
-      </div>
-      <div id="qs-rows" class="space-y-1" aria-label="Query parameters"></div>
-      <p id="qs-empty" class="ut-meta py-3 px-1.5">No parameters yet — paste a URL above or add a row.</p>
-      <button class="btn btn-secondary btn-sm mt-2" onclick="addRow()"><svg class="icon" aria-hidden="true"><use href="#lu-plus"/></svg> Add parameter</button>
-
-      <div class="mt-6">
-        <div class="flex items-center justify-between mb-2 gap-2 flex-wrap">
-          <h3 class="ut-label">Result</h3>
-          <div class="flex gap-1">
-            <button id="qs-copy-url" class="btn btn-secondary btn-sm hidden" onclick="copyText(this, currentUrl())"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy URL</button>
-            <button id="qs-copy-qs" class="btn btn-secondary btn-sm hidden" onclick="copyText(this, currentQuery())"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy query string</button>
+      <section id="qs-editor" class="editor mb-4" style="--editor-h: 6.5rem">
+        <div class="editor-bar">
+          <label for="qs-url" class="pane-title">URL or query string</label>
+          <div class="pane-actions">
+            <button id="qs-sample" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
+            <button id="qs-clear" type="button" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear URL and parameters" title="Clear URL and parameters"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
           </div>
         </div>
-        <div id="qs-result" class="ut-result card p-3 font-mono text-[0.8rem]"></div>
-        <p id="qs-meta" class="ut-meta mt-2 min-h-[1rem]"></p>
-      </div>
-    </section>
+        <div class="editor-body">
+          <textarea id="qs-url" class="textarea textarea-code is-wrap" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="https://example.com/search?q=hello+world&amp;page=2 — or just ?a=1&amp;b=2"></textarea>
+        </div>
+        <div class="editor-foot">
+          <span class="editor-foot-group">Edit the URL to re-parse it, or edit the parameters — both stay in sync.</span>
+          <span id="qs-url-meta" class="editor-foot-group"></span>
+        </div>
+      </section>
 
+      <div class="toolbar mb-4">
+        <span class="inline-flex items-center gap-1.5">
+          <label class="switch"><input type="checkbox" id="qs-plus"><span>Spaces as +</span></label>
+          <span class="tooltip" tabindex="0"><span class="tooltip-trigger" aria-hidden="true">i</span><span class="tooltip-text" role="tooltip">Write spaces as + (form style) instead of %20. Picked automatically from the URL you paste.</span></span>
+        </span>
+        <button id="qs-sort" type="button" class="btn btn-secondary btn-sm hidden" title="Sort parameters by key">A → Z Sort keys</button>
+      </div>
+
+      <section id="qs-params" class="editor ut-params mb-4">
+        <div class="editor-bar">
+          <div class="editor-bar-start">
+            <h2 class="pane-title">Parameters</h2>
+            <span id="qs-count" class="badge badge-queued hidden"></span>
+          </div>
+          <div class="pane-actions">
+            <button id="qs-add" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-plus"/></svg> Add parameter</button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <div id="qs-empty" class="empty-state">
+            <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-list"/></svg>
+            <p class="empty-state-title">No parameters yet</p>
+            <p class="empty-state-hint">Paste a URL above or add a parameter. Drag the handle (or focus it and press ↑ / ↓) to reorder; switch a row off to drop it without deleting it.</p>
+            <div class="empty-state-actions">
+              <button id="qs-sample-2" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+            </div>
+          </div>
+          <div id="qs-list" class="ut-list hidden">
+            <div class="ut-row ut-head" aria-hidden="true">
+              <span></span><span>On</span><span>Key</span><span>Value</span><span></span>
+            </div>
+            <div id="qs-rows" role="list" aria-label="Query parameters"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="editor ut-result-editor">
+        <div class="editor-bar">
+          <h2 id="qs-result-label" class="pane-title">Result</h2>
+          <div id="qs-actions" class="pane-actions hidden">
+            <button id="qs-copy-url" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy URL</button>
+            <button id="qs-copy-qs" type="button" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy query string</button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <div id="qs-warn" class="warn-bar editor-inset hidden" role="status"></div>
+          <pre id="qs-result" class="code-block is-wrap ut-out" tabindex="0" aria-labelledby="qs-result-label"></pre>
+        </div>
+        <div class="editor-foot">
+          <span id="qs-meta" class="editor-foot-group stats" aria-live="polite"></span>
+        </div>
+      </section>
+    </section>
 
   </main>
 
@@ -334,229 +408,581 @@
   </footer>
 
   <script>
-    const $ = id => document.getElementById(id);
-    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
 
-    function setTab(t) {
-      for (const k of ['codec', 'qs']) {
-        $('tab-' + k).classList.toggle('tab-btn-active', k === t);
-        $('tab-' + k).setAttribute('aria-selected', String(k === t));
-        $('panel-' + k).classList.toggle('hidden', k !== t);
-      }
-      // Hand a URL from tab 1 over to the builder if the builder is still empty.
-      if (t === 'qs' && !$('qs-url').value.trim()) {
-        const src = direction === 'decode' ? $('codec-out').value : $('codec-in').value;
-        if (/^[a-z][\w+.-]*:\/\/\S+$|^\?\S+$/i.test(src.trim())) { $('qs-url').value = src.trim(); parseUrl(); }
-      }
-    }
+    // ── 1. Constants & defaults ─────────────────────────────────
+    const PREFS_KEY = 'url-tools:prefs';
+    const DEFAULTS = { tab: 'codec', dir: 'encode', scope: 'component', plus: false, qsPlus: false };
+    const SAMPLES = {
+      encode: 'https://example.com/search?q=café & crème&lang=fr',
+      decode: 'https%3A%2F%2Fexample.com%2Fsearch%3Fq%3Dcaf%C3%A9%20%26%20cr%C3%A8me%26lang%3Dfr',
+      qs: 'https://example.com/search?q=caf%C3%A9+cr%C3%A8me&page=2&sort=price_asc&tags=new&tags=sale&debug#results',
+    };
+    // Escapes that decodeURI deliberately leaves alone (URL syntax characters).
+    const RESERVED_ESC = /%(?:2[346BCF]|3[ABDF]|40)/gi;
 
-    async function copyText(btn, text) {
+    // ── 2. State ────────────────────────────────────────────────
+    const state = {
+      ...DEFAULTS,
+      ...loadPrefs(),
+      out: '', fileStem: '',            // codec
+      rows: [], base: '', hash: '', nextId: 1, badParts: [],   // query builder
+    };
+
+    // ── 3. Elements ─────────────────────────────────────────────
+    const els = {
+      tabs: [...document.querySelectorAll('[role="tab"]')],
+      // codec
+      input: $('codec-in'), inEditor: $('in-editor'), inMeta: $('in-meta'), file: $('file'),
+      plus: $('plus'), swap: $('btn-swap'), clear: $('btn-clear'),
+      outLabel: $('out-label'), outActions: $('out-actions'), copy: $('btn-copy'), download: $('btn-download'),
+      empty: $('empty'), emptyTitle: $('empty-title'), emptyHint: $('empty-hint'),
+      error: $('error'), errorWhere: $('error-where'), errorMsg: $('error-msg'), errorSnippet: $('error-snippet'), goto: $('btn-goto'),
+      warn: $('warn'), output: $('codec-out'), outMeta: $('out-meta'),
+      // query builder
+      qsEditor: $('qs-editor'), qsUrl: $('qs-url'), qsUrlMeta: $('qs-url-meta'), qsClear: $('qs-clear'), qsPlus: $('qs-plus'),
+      qsSort: $('qs-sort'), qsCount: $('qs-count'), qsEmpty: $('qs-empty'), qsList: $('qs-list'), rows: $('qs-rows'),
+      qsActions: $('qs-actions'), qsCopyUrl: $('qs-copy-url'), qsCopyQs: $('qs-copy-qs'),
+      qsWarn: $('qs-warn'), qsResult: $('qs-result'), qsMeta: $('qs-meta'),
+    };
+
+    // ── 4. Pure logic ───────────────────────────────────────────
+    function loadPrefs() {
       try {
-        await navigator.clipboard.writeText(text);
-        const old = btn.innerHTML;
-        btn.textContent = '✓ Copied';
-        setTimeout(() => { btn.innerHTML = old; }, 1200);
-      } catch { /* clipboard blocked — nothing useful to do */ }
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        if (!p || typeof p !== 'object') return {};
+        const ok = {};
+        if (p.tab === 'codec' || p.tab === 'qs') ok.tab = p.tab;
+        if (p.dir === 'encode' || p.dir === 'decode') ok.dir = p.dir;
+        if (p.scope === 'component' || p.scope === 'uri') ok.scope = p.scope;
+        if (typeof p.plus === 'boolean') ok.plus = p.plus;
+        if (typeof p.qsPlus === 'boolean') ok.qsPlus = p.qsPlus;
+        return ok;
+      } catch { return {}; }
+    }
+    function savePrefs() {
+      const { tab, dir, scope, plus, qsPlus } = state;
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify({ tab, dir, scope, plus, qsPlus })); } catch {}
     }
 
-    // ═══ Tab 1: Encode / Decode ═══════════════════════════════════════
-    let scope = 'component', direction = 'encode';
-    const codecIn = $('codec-in'), codecOut = $('codec-out');
-
-    function setScope(s) {
-      scope = s;
-      $('scope-component').classList.toggle('on', s === 'component');
-      $('scope-uri').classList.toggle('on', s === 'uri');
-      runCodec();
-    }
-    function setDirection(d) {
-      direction = d;
-      $('btn-encode').className = 'btn ' + (d === 'encode' ? 'btn-primary' : 'btn-secondary');
-      $('btn-decode').className = 'btn ' + (d === 'decode' ? 'btn-primary' : 'btn-secondary');
-      $('codec-out-label').textContent = d === 'encode' ? 'Encoded' : 'Decoded';
-      runCodec();
+    class CodecError extends Error {
+      constructor(message, pos, where) { super(message); this.pos = pos; this.where = where; }
     }
 
-    function encode(s) {
-      let out = scope === 'component' ? encodeURIComponent(s) : encodeURI(s);
-      if ($('plus').checked) out = out.replace(/%20/g, '+');
-      return out;
-    }
-    function decode(s) {
-      if ($('plus').checked) s = s.replace(/\+/g, ' ');
-      return scope === 'component' ? decodeURIComponent(s) : decodeURI(s);
-    }
-    function looksEncoded(s) { return /%[0-9a-f]{2}/i.test(s) && !/\s/.test(s.trim()); }
+    const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-    function runCodec() {
-      const s = codecIn.value;
-      $('codec-error').classList.add('hidden');
-      let out = '';
-      if (s) {
-        try { out = direction === 'encode' ? encode(s) : decode(s); }
-        catch {
-          $('codec-error').textContent = direction === 'decode'
-            ? '❌ Malformed percent-encoding — a "%" must be followed by two hex digits that form valid UTF-8 bytes.'
-            : '❌ Cannot encode: the text contains a lone surrogate character.';
-          $('codec-error').classList.remove('hidden');
+    function encode(s, { scope, plus }) {
+      const m = LONE_SURROGATE.exec(s);
+      if (m) {
+        const cp = m[0].charCodeAt(0).toString(16).toUpperCase();
+        throw new CodecError(`A lone surrogate (U+${cp}) has no UTF-8 form, so it can't be percent-encoded. It usually comes from text cut in the middle of an emoji.`, m.index, 'Invalid character');
+      }
+      const out = scope === 'component' ? encodeURIComponent(s) : encodeURI(s);
+      return plus ? out.replace(/%20/g, '+') : out;
+    }
+
+    // Index (in bytes) of the first byte that doesn't start a valid UTF-8 sequence, or -1.
+    function badUtf8(bytes) {
+      for (let i = 0; i < bytes.length;) {
+        const b = bytes[i];
+        const n = b < 0x80 ? 0 : b >= 0xc2 && b <= 0xdf ? 1 : b >= 0xe0 && b <= 0xef ? 2 : b >= 0xf0 && b <= 0xf4 ? 3 : -1;
+        if (n < 0) return i;
+        for (let k = 1; k <= n; k++) if (bytes[i + k] === undefined || (bytes[i + k] & 0xc0) !== 0x80) return i;
+        const c = bytes[i + 1];
+        if ((b === 0xe0 && c < 0xa0) || (b === 0xed && c > 0x9f) || (b === 0xf0 && c < 0x90) || (b === 0xf4 && c > 0x8f)) return i;
+        i += n + 1;
+      }
+      return -1;
+    }
+
+    // Locate why decoding failed so the error can point at it.
+    function explainDecodeError(s) {
+      const bad = /%(?![0-9a-f]{2})/i.exec(s);
+      if (bad) {
+        const seen = s.slice(bad.index, bad.index + 3).replace(/\s.*$/s, '');
+        return new CodecError(`"${seen}" is not a valid escape: "%" must be followed by two hex digits. To keep a literal "%", encode it as %25.`, bad.index, 'Malformed escape');
+      }
+      const runs = /(?:%[0-9a-f]{2})+/gi;
+      for (let m; (m = runs.exec(s));) {
+        const bytes = m[0].match(/%[0-9a-f]{2}/gi).map((h) => Number.parseInt(h.slice(1), 16));
+        const at = badUtf8(bytes);
+        if (at < 0) continue;
+        const pos = m.index + at * 3;
+        const seq = s.slice(pos, Math.min(m.index + m[0].length, pos + 12));
+        return new CodecError(`"${seq}" is not valid UTF-8: the escaped bytes don't form a complete character (often a value cut short, or text encoded as Latin-1).`, pos, 'Invalid UTF-8');
+      }
+      return new CodecError('The input is not valid percent-encoding.', -1, 'Cannot decode');
+    }
+
+    function decode(s, { scope, plus }) {
+      const src = plus ? s.replace(/\+/g, ' ') : s;
+      try { return scope === 'component' ? decodeURIComponent(src) : decodeURI(src); }
+      catch { throw explainDecodeError(s); }
+    }
+
+    // One sentence per thing the user may not expect.
+    function codecWarnings(input, out, { dir, scope, plus }) {
+      const w = [];
+      if (dir === 'encode') {
+        const esc = input.match(/%[0-9a-f]{2}/gi);
+        if (esc) w.push(`The input already contains percent-escapes (${uniq(esc).slice(0, 3).join(', ')}); they were escaped again as %25… — switch to Decode if it was already encoded.`);
+      } else {
+        if (!plus && input.includes('+')) w.push('"+" was kept as a plus sign — turn on Space as + if this came from a form or a query string.');
+        if (scope === 'uri') {
+          const kept = input.match(RESERVED_ESC);
+          if (kept) w.push(`Full URL decoding keeps escaped URL syntax (${uniq(kept.map((k) => k.toUpperCase())).slice(0, 4).join(', ')}) as-is — choose Component to decode those too.`);
+        } else if (/%[0-9a-f]{2}/i.test(out)) {
+          w.push('The result still contains percent-escapes, so the input was probably encoded twice — use Swap to decode it again.');
         }
       }
-      codecOut.value = out;
-      $('codec-in-meta').textContent = s ? `${s.length.toLocaleString()} chars` : '';
-      $('codec-out-meta').textContent = out ? `${out.length.toLocaleString()} chars` : '';
-      $('codec-copy').classList.toggle('hidden', !out);
-      $('btn-swap').classList.toggle('hidden', !out || out === s);
-      $('codec-clear').classList.toggle('hidden', !s);
+      return w;
     }
-    codecIn.addEventListener('input', runCodec);
-    codecIn.addEventListener('paste', e => {
-      // Auto-detect direction when pasting into an empty box.
-      if (codecIn.value) return;
-      const text = e.clipboardData?.getData('text') || '';
-      if (text) setTimeout(() => setDirection(looksEncoded(text) ? 'decode' : 'encode'), 0);
-    });
-    function swapCodec() {
-      codecIn.value = codecOut.value;
-      setDirection(direction === 'encode' ? 'decode' : 'encode');
-    }
-    function clearCodec() { codecIn.value = ''; runCodec(); codecIn.focus(); }
-    function sampleCodec() {
-      if (direction === 'decode') codecIn.value = 'https%3A%2F%2Fexample.com%2Fsearch%3Fq%3Dcaf%C3%A9%20%26%20cr%C3%A8me%26lang%3Dfr';
-      else codecIn.value = 'https://example.com/search?q=café & crème&lang=fr';
-      runCodec();
-    }
+    const uniq = (a) => [...new Set(a)];
 
-    // ═══ Tab 2: Query string builder ══════════════════════════════════
-    let rows = [];        // { id, key, value, on, bare }  bare = key had no "=" in the source
-    let base = '', hash = '', nextId = 1;
-    const qsUrl = $('qs-url'), rowsEl = $('qs-rows');
+    const looksEncoded = (s) => /%[0-9a-f]{2}/i.test(s) && !/\s/.test(s.trim());
 
-    function safeDecode(s) {
-      try { return decodeURIComponent(s.replace(/\+/g, ' ')); } catch { return s; }
+    const utf8Len = (s) => new TextEncoder().encode(s).length;
+    function lineCol(text, pos) {
+      const before = text.slice(0, pos);
+      return { line: before.split('\n').length, col: pos - before.lastIndexOf('\n') };
     }
-    function encPart(s) {
-      let out = encodeURIComponent(s);
-      return $('qs-plus').checked ? out.replace(/%20/g, '+') : out;
+    function snippet(text, pos) {
+      const ls = text.lastIndexOf('\n', pos - 1) + 1;
+      let le = text.indexOf('\n', pos);
+      if (le === -1) le = text.length;
+      const from = Math.max(ls, pos - 30), to = Math.min(le, pos + 30);
+      const pre = from > ls ? '…' : '';
+      return `${pre}${text.slice(from, to)}${to < le ? '…' : ''}\n${' '.repeat(pre.length + pos - from)}^`;
     }
+    function formatBytes(n) {
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} kB`;
+      return `${(n / 1024 / 1024).toFixed(2)} MB`;
+    }
+    const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
 
-    function parseUrl() {
-      let s = qsUrl.value.trim();
+    // Query string ------------------------------------------------------
+    function safeDecode(s, bad) {
+      try { return decodeURIComponent(s.replace(/\+/g, ' ')); }
+      catch { bad.push(s); return s.replace(/\+/g, ' '); }
+    }
+    const encPart = (s, plus) => {
+      const out = encodeURIComponent(s.replace(LONE_SURROGATE, '�'));
+      return plus ? out.replace(/%20/g, '+') : out;
+    };
+
+    function parseQs(raw) {
+      let s = raw.trim();
       const hi = s.indexOf('#');
-      hash = hi >= 0 ? s.slice(hi) : ''; if (hi >= 0) s = s.slice(0, hi);
+      const hash = hi >= 0 ? s.slice(hi) : '';
+      if (hi >= 0) s = s.slice(0, hi);
       const qi = s.indexOf('?');
-      let query;
+      let base, query;
       if (qi >= 0) { base = s.slice(0, qi); query = s.slice(qi + 1); }
-      else if (/^[^/:?#\s]+=/.test(s) || (s.includes('&') && !/^[a-z][\w+.-]*:/i.test(s))) { base = ''; query = s; }  // bare "a=1&b=2"
+      else if (/^[^/:?#\s]+=/.test(s) || (s.includes('&') && !/^[a-z][\w+.-]*:/i.test(s))) { base = ''; query = s; } // bare "a=1&b=2"
       else { base = s; query = ''; }
-      if (/\+/.test(query) && !/%20/.test(query)) $('qs-plus').checked = true;
-      else if (/%20/.test(query) && !/\+/.test(query)) $('qs-plus').checked = false;
-      rows = query.split('&').filter(Boolean).map(pair => {
+      let plus = null;
+      if (/\+/.test(query) && !/%20/.test(query)) plus = true;
+      else if (/%20/.test(query) && !/\+/.test(query)) plus = false;
+      const bad = [];
+      const pairs = query.split('&').filter(Boolean).map((pair) => {
         const ei = pair.indexOf('=');
-        return { id: nextId++, key: safeDecode(ei >= 0 ? pair.slice(0, ei) : pair), value: ei >= 0 ? safeDecode(pair.slice(ei + 1)) : '', on: true, bare: ei < 0 };
+        return {
+          key: safeDecode(ei >= 0 ? pair.slice(0, ei) : pair, bad),
+          value: ei >= 0 ? safeDecode(pair.slice(ei + 1), bad) : '',
+          bare: ei < 0,
+        };
       });
-      renderRows();
-      renderResult();
+      return { base, hash, pairs, plus, bad };
     }
-
-    function currentQuery() {
-      return rows.filter(r => r.on && (r.key || r.value))
-        .map(r => (r.bare && !r.value) ? encPart(r.key) : `${encPart(r.key)}=${encPart(r.value)}`).join('&');
-    }
+    const activeRows = () => state.rows.filter((r) => r.on && (r.key || r.value));
+    const rowQs = (r) => (r.bare && !r.value ? encPart(r.key, state.qsPlus) : `${encPart(r.key, state.qsPlus)}=${encPart(r.value, state.qsPlus)}`);
+    const currentQuery = () => activeRows().map(rowQs).join('&');
     function currentUrl() {
       const q = currentQuery();
-      return base + (q ? '?' + q : '') + hash;
+      return state.base + (q ? `?${q}` : '') + state.hash;
     }
 
-    function buildUrl() {
-      qsUrl.value = currentUrl();
-      renderResult();
+    // ── 5. Render ───────────────────────────────────────────────
+    const show = (el, on) => el.classList.toggle('hidden', !on);
+
+    function renderTabs() {
+      for (const t of els.tabs) {
+        const on = t.dataset.tab === state.tab;
+        t.classList.toggle('tab-btn-active', on);
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        show($(t.getAttribute('aria-controls')), on);
+      }
     }
 
-    function renderResult() {
-      const active = rows.filter(r => r.on && (r.key || r.value));
-      const parts = active.map(r => {
-        const k = `<span class="k">${esc(encPart(r.key))}</span>`;
-        return (r.bare && !r.value) ? k : `${k}<span class="p">=</span><span class="v">${esc(encPart(r.value))}</span>`;
+    function renderOptions() {
+      for (const b of document.querySelectorAll('[data-dir]')) {
+        const on = b.dataset.dir === state.dir;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+      for (const b of document.querySelectorAll('[data-scope]')) {
+        const on = b.dataset.scope === state.scope;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+      els.plus.checked = state.plus;
+      els.qsPlus.checked = state.qsPlus;
+      els.outLabel.textContent = state.dir === 'encode' ? 'Encoded' : 'Decoded';
+      els.input.placeholder = state.dir === 'encode'
+        ? 'Type or paste text or a URL to encode. Pasting into an empty box picks Encode or Decode for you.'
+        : 'Paste percent-encoded text, e.g. caf%C3%A9%20cr%C3%A8me. Pasting into an empty box picks Encode or Decode for you.';
+    }
+
+    function updateInputMeta() {
+      const v = els.input.value;
+      if (!v) { els.inMeta.textContent = ''; return; }
+      const { line, col } = lineCol(v, els.input.selectionStart ?? 0);
+      els.inMeta.textContent = `Ln ${line}, Col ${col} · ${plural(v.length, 'char')} · ${formatBytes(utf8Len(v))}`;
+    }
+
+    function runCodec() {
+      const s = els.input.value;
+      const opts = { dir: state.dir, scope: state.scope, plus: state.plus };
+      let err = null;
+      state.out = '';
+      if (s) {
+        try { state.out = state.dir === 'encode' ? encode(s, opts) : decode(s, opts); }
+        catch (e) { err = e instanceof CodecError ? e : new CodecError(String(e.message || e), -1, 'Error'); }
+      }
+      const has = !!state.out;
+      show(els.empty, !s);
+      els.emptyTitle.textContent = state.dir === 'encode' ? 'Nothing to encode yet' : 'Nothing to decode yet';
+      show(els.output, has);
+      els.output.textContent = state.out;
+      show(els.outActions, has);
+      show(els.clear, !!s);
+      show(els.swap, has && state.out !== s);
+
+      // error
+      show(els.error, !!err);
+      if (err) {
+        const where = err.pos >= 0 ? lineCol(s, err.pos) : null;
+        els.errorWhere.textContent = where ? `${err.where} at line ${where.line}, column ${where.col}` : err.where;
+        els.errorMsg.textContent = err.message;
+        els.errorSnippet.textContent = where ? snippet(s, err.pos) : '';
+        show(els.errorSnippet, !!where);
+        show(els.goto, !!where);
+        els.goto.dataset.pos = String(err.pos);
+      }
+
+      // warnings
+      const w = has ? codecWarnings(s, state.out, opts) : [];
+      els.warn.replaceChildren(...w.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+      show(els.warn, w.length > 0);
+
+      // stats
+      if (has) {
+        const pct = Math.round(((state.out.length - s.length) / s.length) * 100);
+        const delta = Object.assign(document.createElement('span'), {
+          className: 'delta-neutral',
+          textContent: `${pct > 0 ? '+' : ''}${pct}% vs input`,
+        });
+        els.outMeta.replaceChildren(`${plural(state.out.length, 'char')} · ${formatBytes(utf8Len(state.out))} · `, delta);
+      } else els.outMeta.textContent = '';
+      updateInputMeta();
+    }
+
+    function renderQs() {
+      const active = activeRows();
+      const total = state.rows.length;
+      const off = state.rows.filter((r) => !r.on).length;
+      show(els.qsEmpty, total === 0);
+      show(els.qsList, total > 0);
+      show(els.qsSort, total >= 2);
+      show(els.qsClear, !!els.qsUrl.value || total > 0);
+      show(els.qsCount, total > 0);
+      els.qsCount.textContent = off ? `${active.length} on · ${off} off` : `${total}`;
+
+      // Result: built from text nodes and spans (never innerHTML with user text).
+      const frag = document.createDocumentFragment();
+      const span = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text });
+      if (state.base) frag.append(state.base);
+      active.forEach((r, i) => {
+        frag.append(span('json-punct', i === 0 ? '?' : '&'));
+        frag.append(span('json-key', encPart(r.key, state.qsPlus)));
+        if (!(r.bare && !r.value)) frag.append(span('json-punct', '='), span('json-string', encPart(r.value, state.qsPlus)));
       });
-      const html = esc(base) + (parts.length ? `<span class="q">?</span>` + parts.join('<span class="p">&amp;</span>') : '') + esc(hash);
-      $('qs-result').innerHTML = html || '<span class="p">—</span>';
-      const has = !!(base || parts.length || hash);
-      $('qs-copy-url').classList.toggle('hidden', !has);
-      $('qs-copy-qs').classList.toggle('hidden', !parts.length);
-      $('qs-clear').classList.toggle('hidden', !qsUrl.value && !rows.length);
-      $('qs-sort').classList.toggle('hidden', rows.length < 2);
-      $('qs-empty').classList.toggle('hidden', rows.length > 0);
-      const off = rows.length - rows.filter(r => r.on).length;
-      $('qs-meta').textContent = rows.length
-        ? `${active.length} parameter${active.length === 1 ? '' : 's'}${off ? ` · ${off} disabled` : ''} · ${currentUrl().length.toLocaleString()} chars`
-        : '';
-    }
+      if (state.hash) frag.append(span('json-punct', state.hash));
+      const url = currentUrl();
+      if (!url) frag.append(span('json-punct', 'The rebuilt URL appears here.'));
+      els.qsResult.replaceChildren(frag);
+      show(els.qsActions, !!url);
+      show(els.qsCopyQs, active.length > 0);
 
-    function renderRows() {
-      rowsEl.innerHTML = '';
-      for (const r of rows) rowsEl.appendChild(rowEl(r));
+      const w = state.badParts.length
+        ? [`${plural(state.badParts.length, 'part')} had malformed percent-encoding (${state.badParts.slice(0, 3).map((b) => `"${b}"`).join(', ')}) and ${state.badParts.length === 1 ? 'was' : 'were'} kept as typed — the result re-encodes ${state.badParts.length === 1 ? 'it' : 'them'}.`]
+        : [];
+      els.qsWarn.replaceChildren(...w.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+      show(els.qsWarn, w.length > 0);
+
+      els.qsMeta.textContent = url
+        ? `${plural(active.length, 'parameter')}${off ? ` · ${off} switched off` : ''} · ${plural(url.length, 'char')}`
+        : '';
+      const v = els.qsUrl.value;
+      els.qsUrlMeta.textContent = v ? plural(v.length, 'char') : '';
     }
 
     function rowEl(r) {
       const div = document.createElement('div');
-      div.className = 'qs-row' + (r.on ? '' : ' off');
-      div.dataset.id = r.id;
+      div.className = `ut-row${r.on ? '' : ' off'}`;
+      div.setAttribute('role', 'listitem');
+      div.dataset.id = String(r.id);
       div.innerHTML = `
-        <span class="qs-handle" title="Drag to reorder" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-grip-vertical"/></svg></span>
-        <label class="switch qs-switch" title="Include this parameter"><input type="checkbox" ${r.on ? 'checked' : ''} aria-label="Include parameter"><span class="sr-only">Enabled</span></label>
-        <input class="input input-mono qs-key" placeholder="key" spellcheck="false" autocomplete="off" aria-label="Key">
-        <input class="input input-mono qs-val" placeholder="value" spellcheck="false" autocomplete="off" aria-label="Value">
-        <button class="btn-icon ghost" title="Remove parameter" aria-label="Remove parameter"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>`;
-      const valIn = div.querySelector('.qs-val');
-      const keyIn = div.querySelector('.qs-key');
-      keyIn.value = r.key; valIn.value = r.value;
-      keyIn.addEventListener('input', () => { r.key = keyIn.value; buildUrl(); });
-      valIn.addEventListener('input', () => { r.value = valIn.value; buildUrl(); });
-      div.querySelector('input[type=checkbox]').addEventListener('change', e => {
-        r.on = e.target.checked; div.classList.toggle('off', !r.on); buildUrl();
+        <button type="button" class="btn-icon btn-icon-sm ghost ut-handle" aria-label="Move parameter (drag, or press ↑ / ↓)" title="Drag to reorder, or focus and press ↑ / ↓"><svg class="icon" aria-hidden="true"><use href="#lu-grip-vertical"/></svg></button>
+        <label class="switch" title="Include this parameter"><input type="checkbox"><span class="sr-only">Include</span></label>
+        <input class="input input-mono ut-key" placeholder="key" spellcheck="false" autocomplete="off" aria-label="Key">
+        <input class="input input-mono ut-val" placeholder="value" spellcheck="false" autocomplete="off" aria-label="Value">
+        <button type="button" class="btn-icon btn-icon-sm ghost ut-remove" aria-label="Remove parameter" title="Remove parameter"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>`;
+      const keyIn = div.querySelector('.ut-key');
+      const valIn = div.querySelector('.ut-val');
+      const check = div.querySelector('input[type=checkbox]');
+      keyIn.value = r.key;
+      valIn.value = r.value;
+      check.checked = r.on;
+      const label = () => check.setAttribute('aria-label', `Include ${r.key || 'parameter'}`);
+      label();
+      keyIn.addEventListener('input', () => { r.key = keyIn.value; label(); syncUrl(); });
+      valIn.addEventListener('input', () => { r.value = valIn.value; syncUrl(); });
+      valIn.addEventListener('keydown', (e) => {
+        // Enter in the last value field adds the next parameter.
+        if (e.key === 'Enter' && state.rows[state.rows.length - 1] === r) { e.preventDefault(); addRow(); }
       });
-      div.querySelector('.btn-icon').addEventListener('click', () => {
-        rows = rows.filter(x => x !== r); div.remove(); buildUrl();
+      check.addEventListener('change', () => { r.on = check.checked; div.classList.toggle('off', !r.on); syncUrl(); });
+      div.querySelector('.ut-remove').addEventListener('click', () => {
+        const i = state.rows.indexOf(r);
+        state.rows.splice(i, 1);
+        div.remove();
+        syncUrl();
+        const next = els.rows.children[Math.min(i, els.rows.children.length - 1)];
+        (next?.querySelector('.ut-key') || $('qs-add')).focus();
       });
-      initDrag(div.querySelector('.qs-handle'), div);
+      const handle = div.querySelector('.ut-handle');
+      initDrag(handle, div);
+      handle.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        const i = state.rows.indexOf(r);
+        const j = i + (e.key === 'ArrowUp' ? -1 : 1);
+        if (j < 0 || j >= state.rows.length) return;
+        state.rows.splice(i, 1);
+        state.rows.splice(j, 0, r);
+        if (e.key === 'ArrowUp') els.rows.insertBefore(div, div.previousElementSibling);
+        else els.rows.insertBefore(div.nextElementSibling, div);
+        handle.focus();
+        syncUrl();
+      });
       return div;
     }
+    function renderRows() { els.rows.replaceChildren(...state.rows.map(rowEl)); }
 
+    // ── 6. Events ───────────────────────────────────────────────
+    // Tabs
+    function setTab(t, { focus = false } = {}) {
+      state.tab = t;
+      savePrefs();
+      renderTabs();
+      if (focus) $(`tab-${t}`).focus();
+      // Hand a URL from the codec over to the builder while the builder is still empty.
+      if (t === 'qs' && !els.qsUrl.value.trim()) {
+        const isUrl = (v) => /^[a-z][\w+.-]*:\/\/\S+$|^\?\S+$/i.test(v);
+        const src = [els.input.value.trim(), state.out.trim()].find(isUrl);
+        if (src) { els.qsUrl.value = src; parseUrl(); }
+      }
+    }
+    for (const t of els.tabs) {
+      t.addEventListener('click', () => setTab(t.dataset.tab));
+      t.addEventListener('keydown', (e) => {
+        const i = els.tabs.indexOf(t);
+        let j = -1;
+        if (e.key === 'ArrowRight') j = (i + 1) % els.tabs.length;
+        else if (e.key === 'ArrowLeft') j = (i - 1 + els.tabs.length) % els.tabs.length;
+        else if (e.key === 'Home') j = 0;
+        else if (e.key === 'End') j = els.tabs.length - 1;
+        if (j < 0) return;
+        e.preventDefault();
+        setTab(els.tabs[j].dataset.tab, { focus: true });
+      });
+    }
+
+    // Codec options
+    function setDir(d) {
+      if (state.dir === d) return;
+      state.dir = d;
+      savePrefs();
+      renderOptions();
+      runCodec();
+    }
+    for (const b of document.querySelectorAll('[data-dir]')) b.addEventListener('click', () => setDir(b.dataset.dir));
+    for (const b of document.querySelectorAll('[data-scope]')) {
+      b.addEventListener('click', () => { state.scope = b.dataset.scope; savePrefs(); renderOptions(); runCodec(); });
+    }
+    els.plus.addEventListener('change', () => { state.plus = els.plus.checked; savePrefs(); runCodec(); });
+    els.swap.addEventListener('click', () => {
+      if (!state.out) return;
+      els.input.value = state.out;
+      state.dir = state.dir === 'encode' ? 'decode' : 'encode';
+      savePrefs();
+      renderOptions();
+      runCodec();
+    });
+
+    // Codec input
+    let timer;
+    els.input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(runCodec, els.input.value.length > 200000 ? 250 : 60);
+    });
+    els.input.addEventListener('paste', (e) => {
+      // Pasting into an empty box picks the direction.
+      if (els.input.value) return;
+      const text = e.clipboardData?.getData('text') || '';
+      if (text) setDir(looksEncoded(text) ? 'decode' : 'encode');
+    });
+    ['keyup', 'click', 'select'].forEach((ev) => els.input.addEventListener(ev, updateInputMeta));
+    const tabInserts = (e) => {
+      if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        document.execCommand('insertText', false, '  ');
+      }
+    };
+    els.input.addEventListener('keydown', tabInserts);
+
+    els.goto.addEventListener('click', () => {
+      const pos = Number(els.goto.dataset.pos);
+      const ta = els.input;
+      ta.focus();
+      ta.setSelectionRange(pos, Math.min(pos + 3, ta.value.length));
+      const lh = Number.parseFloat(getComputedStyle(ta).lineHeight) || 20;
+      ta.scrollTop = Math.max(0, (lineCol(ta.value, pos).line - 4) * lh);
+      updateInputMeta();
+    });
+
+    function loadSample() {
+      els.input.value = SAMPLES[state.dir];
+      state.fileStem = '';
+      runCodec();
+    }
+    $('btn-sample').addEventListener('click', loadSample);
+    $('btn-sample-2').addEventListener('click', loadSample);
+    els.clear.addEventListener('click', () => { els.input.value = ''; state.fileStem = ''; runCodec(); els.input.focus(); });
+
+    // Files: Open, the homepage handoff (file input change) and drop anywhere.
+    async function loadFile(f) {
+      if (!f) return;
+      const text = await f.text();
+      if (state.tab === 'qs') { els.qsUrl.value = text.trim(); parseUrl(); return; }
+      els.input.value = text;
+      state.fileStem = f.name.replace(/\.[^.]+$/, '') || f.name;
+      if (looksEncoded(text)) setDir('decode');
+      runCodec();
+    }
+    $('btn-open').addEventListener('click', () => els.file.click());
+    els.file.addEventListener('change', () => { loadFile(els.file.files[0]); els.file.value = ''; });
+    let dragDepth = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    const dragOn = (on) => (state.tab === 'qs' ? els.qsEditor : els.inEditor).classList.toggle('ut-drop', on);
+    document.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; dragDepth++; dragOn(true); });
+    document.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; dragOn(false); } });
+    document.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    document.addEventListener('drop', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      dragOn(false);
+      loadFile(e.dataTransfer.files[0]);
+    });
+
+    // Codec output
+    function flash(btn, text = '✓ Copied!') {
+      const orig = btn.innerHTML;
+      btn.textContent = text;
+      setTimeout(() => { btn.innerHTML = orig; }, 1500);
+    }
+    async function copyText(btn, text) {
+      if (!text) return;
+      try { await navigator.clipboard.writeText(text); flash(btn); } catch { flash(btn, 'Copy failed'); }
+    }
+    els.copy.addEventListener('click', () => copyText(els.copy, state.out));
+    els.download.addEventListener('click', () => {
+      if (!state.out) return;
+      const suffix = state.dir === 'encode' ? 'encoded' : 'decoded';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([state.out], { type: 'text/plain;charset=utf-8' }));
+      a.download = `${state.fileStem || 'url-tools'}-${suffix}.txt`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
+    // Query builder
+    function parseUrl() {
+      const p = parseQs(els.qsUrl.value);
+      state.base = p.base;
+      state.hash = p.hash;
+      state.badParts = p.bad;
+      if (p.plus !== null && p.plus !== state.qsPlus) { state.qsPlus = p.plus; savePrefs(); renderOptions(); }
+      state.rows = p.pairs.map((x) => ({ id: state.nextId++, on: true, ...x }));
+      renderRows();
+      renderQs();
+    }
+    function syncUrl() {
+      state.badParts = [];
+      els.qsUrl.value = currentUrl();
+      renderQs();
+    }
     function addRow() {
-      const r = { id: nextId++, key: '', value: '', on: true, bare: false };
-      rows.push(r);
+      const r = { id: state.nextId++, key: '', value: '', on: true, bare: false };
+      state.rows.push(r);
       const el = rowEl(r);
-      rowsEl.appendChild(el);
-      renderResult();
-      el.querySelector('.qs-key').focus();
+      els.rows.appendChild(el);
+      renderQs();
+      el.querySelector('.ut-key').focus();
     }
+    function sampleQs() { els.qsUrl.value = SAMPLES.qs; parseUrl(); }
+    els.qsUrl.addEventListener('input', parseUrl);
+    els.qsUrl.addEventListener('keydown', tabInserts);
+    els.qsPlus.addEventListener('change', () => { state.qsPlus = els.qsPlus.checked; savePrefs(); syncUrl(); });
+    els.qsSort.addEventListener('click', () => {
+      state.rows.sort((a, b) => a.key.localeCompare(b.key));
+      renderRows();
+      syncUrl();
+    });
+    $('qs-add').addEventListener('click', addRow);
+    $('qs-sample').addEventListener('click', sampleQs);
+    $('qs-sample-2').addEventListener('click', sampleQs);
+    els.qsClear.addEventListener('click', () => { els.qsUrl.value = ''; parseUrl(); els.qsUrl.focus(); });
+    els.qsCopyUrl.addEventListener('click', () => copyText(els.qsCopyUrl, currentUrl()));
+    els.qsCopyQs.addEventListener('click', () => copyText(els.qsCopyQs, currentQuery()));
 
-    function sortRows() {
-      rows.sort((a, b) => a.key.localeCompare(b.key));
-      renderRows(); buildUrl();
-    }
-
-    // Pointer-based drag-to-reorder: works for mouse and touch alike. Listeners live on the document
-    // because moving the row in the DOM would drop pointer capture on the handle.
+    // Pointer-based drag-to-reorder: works for mouse and touch alike. Listeners live on the
+    // document because moving the row in the DOM would drop pointer capture on the handle.
     function initDrag(handle, row) {
-      handle.addEventListener('pointerdown', e => {
+      handle.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         e.preventDefault();
         row.classList.add('dragging');
-        const move = ev => {
-          const siblings = [...rowsEl.children].filter(c => c !== row);
-          const after = siblings.find(c => { const b = c.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
-          if (after) { if (row.nextSibling !== after) rowsEl.insertBefore(row, after); }
-          else if (rowsEl.lastChild !== row) rowsEl.appendChild(row);
+        const move = (ev) => {
+          const siblings = [...els.rows.children].filter((c) => c !== row);
+          const after = siblings.find((c) => { const b = c.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+          if (after) { if (row.nextSibling !== after) els.rows.insertBefore(row, after); }
+          else if (els.rows.lastChild !== row) els.rows.appendChild(row);
         };
         const up = () => {
           row.classList.remove('dragging');
           document.removeEventListener('pointermove', move);
           document.removeEventListener('pointerup', up);
           document.removeEventListener('pointercancel', up);
-          const order = [...rowsEl.children].map(c => +c.dataset.id);
-          rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-          buildUrl();
+          const order = [...els.rows.children].map((c) => +c.dataset.id);
+          state.rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+          syncUrl();
         };
         document.addEventListener('pointermove', move);
         document.addEventListener('pointerup', up);
@@ -564,15 +990,12 @@
       });
     }
 
-    qsUrl.addEventListener('input', parseUrl);
-    function clearQs() { qsUrl.value = ''; parseUrl(); qsUrl.focus(); }
-    function sampleQs() {
-      qsUrl.value = 'https://example.com/search?q=caf%C3%A9+cr%C3%A8me&page=2&sort=price_asc&tags=new&tags=sale&debug#results';
-      parseUrl();
-    }
-
+    // ── 7. Init ─────────────────────────────────────────────────
+    renderTabs();
+    renderOptions();
     runCodec();
     parseUrl();
+  })();
   </script>
 
 </body>
