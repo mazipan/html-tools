@@ -6,6 +6,8 @@ allowed-tools: Bash, Read, Edit, Write
 
 Add a new shared component to the HTML Tools design system.
 
+Write it with the semantic tokens (`var(--surface)`, `var(--border)`, `var(--text-muted)`, `var(--accent)` … see "Tokens first" in `.ai/DESIGN_SYSTEM.md`), so it needs no light-theme override. If it's a layout or anatomy primitive, also document where it's used in `.ai/TOOL_ANATOMY.md`.
+
 Component brief: **$ARGUMENTS**
 
 Follow this checklist in order. Do not skip steps.
