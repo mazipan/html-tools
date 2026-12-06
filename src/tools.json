@@ -296,6 +296,38 @@
       "maxWidth": "1200px"
     },
     {
+      "slug": "yaml-formatter",
+      "name": "YAML Formatter & Validator",
+      "icon": "📐",
+      "svgIcon": "file-check",
+      "category": "JSON",
+      "card": "Validate YAML with line/column errors and re-emit it cleanly, multi-doc included.",
+      "description": "Validate and pretty-print YAML in your browser — precise line/column errors, 2/4-space indent, key sorting, quote style, line width and multi-document files. No installs, no uploads, no tracking.",
+      "faqs": [
+        {
+          "q": "Are comments kept?",
+          "a": "No. Comments aren't part of YAML's data model, so they're lost when the document is re-emitted. The tool counts them and shows a warning so nothing disappears silently."
+        },
+        {
+          "q": "How are errors reported?",
+          "a": "Parse errors show the exact line and column, the reason (for example 'duplicated mapping key' or 'missed comma between flow collection entries') and a code snippet with a caret. 'Show line' selects the offending line in the input."
+        },
+        {
+          "q": "Does it handle multiple documents?",
+          "a": "Yes. Files with several documents separated by --- are validated and formatted document by document, and the output keeps the --- separators."
+        },
+        {
+          "q": "What happens to anchors and aliases?",
+          "a": "They're resolved when the YAML is parsed, so by default the output repeats the values. Turn on 'Anchors for repeats' to emit &ref / *ref for repeated values instead. The original anchor names aren't kept."
+        },
+        {
+          "q": "Why are some keys like y or on quoted?",
+          "a": "YAML 1.1 parsers read y, n, on, off, yes and no as booleans. The formatter quotes them so older tools keep reading them as strings."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
       "slug": "regex-tester",
       "name": "Regex Tester",
       "icon": "🧪",
@@ -508,7 +540,7 @@
         },
         {
           "q": "Where did the presets go?",
-          "a": "Presets (OG 1200×630, Twitter 1600×900, Half, Quarter, Thumb 256) only appear when Lock aspect ratio is off in Max or Exact mode — they set explicit dimensions, which would otherwise silently violate the locked ratio. Percentage mode is implicitly always locked, so presets don't appear there."
+          "a": "Presets (OG 1200×630, Twitter 1600×900, Facebook, LinkedIn, Pinterest, Instagram post / portrait / story, YouTube thumbnail / banner, Half, Quarter, Thumb 256) only appear when Lock aspect ratio is off in Max or Exact mode — they set explicit dimensions, which would otherwise silently violate the locked ratio. Percentage mode is implicitly always locked, so presets don't appear there."
         },
         {
           "q": "Can I download all my resized images at once?",
@@ -1087,6 +1119,38 @@
       "maxWidth": "1200px"
     },
     {
+      "slug": "type-scale",
+      "name": "Type Scale Calculator",
+      "icon": "🔠",
+      "svgIcon": "a-large-small",
+      "category": "Design",
+      "card": "Build a modular type scale with live preview and fluid clamp() sizes.",
+      "description": "Generate a modular typographic scale from a base size and ratio (Minor Second to Golden Ratio or custom), preview it live, add fluid clamp() sizes and export CSS variables, Tailwind v4 @theme tokens or JSON.",
+      "faqs": [
+        {
+          "q": "What is a modular type scale?",
+          "a": "A set of font sizes where each step is the previous one multiplied by a fixed ratio. A 16px base with a 1.25 ratio gives 20, 25, 31.25px going up and 12.8, 10.24px going down, so headings and body text stay in proportion."
+        },
+        {
+          "q": "Which ratio should I pick?",
+          "a": "Small ratios (1.067–1.2) suit dense interfaces and long-form text, where headings don't need much contrast. Larger ones (1.333–1.618) suit marketing pages and editorial layouts with big, dramatic headings."
+        },
+        {
+          "q": "How do the fluid clamp() sizes work?",
+          "a": "You set a base size and ratio for a small viewport and a second pair for a large one. Each step becomes clamp(min, a rem + b vw, max), so it grows smoothly from the minimum to the maximum between the two viewport widths. Use the Viewport slider to preview any width."
+        },
+        {
+          "q": "How do I use the Tailwind v4 export?",
+          "a": "Paste the @theme block into your main CSS file. Each step becomes a --text-NAME token, so classes like text-lg or text-2xl use your scale. Uncomment --text-*: initial to drop Tailwind's default sizes."
+        },
+        {
+          "q": "px or rem?",
+          "a": "rem is the safer default because it respects the reader's browser font-size setting. The root size field sets how many pixels 1rem equals, which is 16 unless your CSS changes it."
+        }
+      ],
+      "maxWidth": "1400px"
+    },
+    {
       "slug": "snippet-to-image",
       "name": "Code Snippet to Image",
       "icon": "📸",
@@ -1559,6 +1623,38 @@
         {
           "q": "Do my SVG files get uploaded?",
           "a": "No. Optimization runs entirely in your browser — files you open or drop are read locally and never sent to a server."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "html-entities",
+      "name": "HTML Entities Encoder / Decoder",
+      "icon": "🔣",
+      "svgIcon": "ampersand",
+      "category": "Code",
+      "card": "Escape text as HTML entities or decode named, decimal and hex entities back to text.",
+      "description": "Encode text to HTML entities — minimal escaping, named entities, or decimal / hex numeric references — and decode any HTML5 named, decimal or hex entity back to plain text. Runs in your browser — no installs, no tracking.",
+      "faqs": [
+        {
+          "q": "Which encoding mode should I use?",
+          "a": "Minimal escapes only & < > \" ' — all you need to put text safely inside HTML or an attribute. Named also encodes every non-ASCII character, using a readable name like &eacute; where one exists and a numeric reference otherwise. Numeric uses &#…; references only, in decimal or hex, and can encode every character."
+        },
+        {
+          "q": "Does the decoder know every HTML entity?",
+          "a": "Yes. Named entities are resolved by the browser's own HTML parser, so all 2,231 HTML5 names work, including multi-character ones like &NotEqualTilde;. Unknown names are left untouched and listed in a warning so typos are easy to spot."
+        },
+        {
+          "q": "How are odd numeric references handled?",
+          "a": "The same way browsers handle them: &#0;, surrogates and values above U+10FFFF become the replacement character �, and &#128;–&#159; are remapped to their Windows-1252 characters (for example &#128; becomes €), as the HTML spec requires."
+        },
+        {
+          "q": "Is it safe to decode untrusted HTML here?",
+          "a": "Yes. Your input is never inserted into the page. Only the bare entity name is passed to a detached, inert textarea for lookup, so no tags are created and no scripts or images run or load. Everything stays in your browser."
+        },
+        {
+          "q": "Why is ' encoded as &#39; in Minimal mode?",
+          "a": "&apos; only became standard in HTML5 and XHTML, so very old parsers and some email clients don't understand it. &#39; works everywhere. Named mode uses &apos;."
         }
       ],
       "maxWidth": "1200px"
@@ -2173,6 +2269,38 @@
         {
           "q": "Are generated passwords stored?",
           "a": "No. Only your option settings are saved in localStorage so they persist between visits; the passwords themselves are never stored or transmitted."
+        }
+      ],
+      "maxWidth": "900px"
+    },
+    {
+      "slug": "secret-generator",
+      "name": "Secret & API Key Generator",
+      "icon": "🗝️",
+      "svgIcon": "key-square",
+      "category": "Security",
+      "card": "Random secrets and API keys — hex, Base64, UUID or sk_live_-style — with .env output.",
+      "description": "Generate cryptographically random secrets and API keys as hex, Base64, Base64url, alphanumeric, UUID v4 or prefixed keys like sk_live_…, with entropy bits, bulk output and ready-to-paste .env lines. Nothing leaves your browser.",
+      "faqs": [
+        {
+          "q": "How random are the secrets?",
+          "a": "Every byte comes from crypto.getRandomValues, the browser's cryptographically secure generator. Alphanumeric and prefixed keys use rejection sampling, so each of the 62 characters is exactly equally likely (no modulo bias)."
+        },
+        {
+          "q": "How long should a secret be?",
+          "a": "Use at least 128 bits of entropy for API tokens and session secrets, and 256 bits (32 bytes) for HMAC or JWT signing keys. The entropy figure updates as you change format and length, and the tool warns you when you're below 128 bits."
+        },
+        {
+          "q": "Hex, Base64 or Base64url — which should I pick?",
+          "a": "They carry the same randomness per byte; only the text form differs. Hex is the most portable, Base64 is about a third shorter, and Base64url swaps + and / for - and _ and drops = padding, so it's safe in URLs, headers and file names."
+        },
+        {
+          "q": "What is a prefixed API key?",
+          "a": "A key with a fixed, readable prefix such as sk_live_ followed by a random base62 body. The prefix tells people and secret scanners what the key is for. It adds no entropy, so only the body counts toward the bits shown."
+        },
+        {
+          "q": "Should I use this for passwords?",
+          "a": "These are machine secrets meant to be pasted into config files. For passwords or passphrases a person has to type or remember, use the Password Generator, which has character-set options and a strength meter."
         }
       ],
       "maxWidth": "900px"

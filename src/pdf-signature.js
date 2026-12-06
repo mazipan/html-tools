@@ -357,6 +357,8 @@ function updateOverlayPreview() {
   } else {
     img.src = '';
   }
+  // An <img> with an empty src renders the browser's broken-image icon.
+  img.style.visibility = img.getAttribute('src') ? '' : 'hidden';
 }
 
 function createOverlay() {
