@@ -4,7 +4,7 @@ All pages live under `src/`. Entries below include implementation notes relevant
 
 ## Tool pages
 
-- `json-formatter.html` — prettify, minify, validate JSON with syntax highlighting
+- `json-formatter.html` — **reference Converter** (the convention pilot, see TOOL_ANATOMY §7). Two `.editor` panes. Options: Pretty (indent 2 / 4 / tab) or Minified, Sort keys, Auto-fix (comments, trailing commas, single quotes and unquoted keys via `sanitizeJson` in `json-utils.js`, which reports what it fixed). Output has Tree and Code views (`.segmented`). The tree renders lazily from a model built once per parse: children are built on first expand, in chunks of 500 with Show more / Show all; it opens fully only for ≤ 2,500 nodes. Rows are selectable, with the JSONPath shown in the foot plus Copy path / Copy value, and keyboard-driven (↑↓←→, Enter, Home/End). Search runs over the model and reveals the active hit; it is a floating find widget (Ctrl/⌘+F unless the input has focus). Errors show line:column, a caret snippet and Show in input; the offset comes from its own strict scanner (`errorOffset`) because engines word errors differently. Warnings: auto-fixes, duplicate keys, and integers beyond 2^53. Those integers are kept exactly via a `JSON.parse` reviver + `JSON.rawJSON` where supported, otherwise a warning. Prefs are stored in `json-formatter:prefs`. Inline script.
 - `json-to-ts.html` — convert JSON to TypeScript interfaces
 - `json-diff.html` — compare two JSON objects and highlight differences
 - `regex-tester.html` — test JavaScript regular expressions live: match / replace / split modes, flag toggles, sample patterns, capture-group breakdown, cheat sheet

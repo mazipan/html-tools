@@ -13,7 +13,7 @@ h1 { font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; l
 .json-number { color: #f78c6c; }
 .json-bool   { color: #ff5370; }
 .json-null   { color: #ff5370; }
-.json-punct  { color: #8b949e; white-space: pre; }
+.json-punct  { color: var(--text-subtle); white-space: pre; }
 
 /* Line numbers */
 .line-num {
@@ -22,8 +22,8 @@ h1 { font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; l
   text-align: right;
   padding-right: 0.75rem;
   margin-right: 0.25rem;
-  color: #374151;
-  border-right: 1px solid #1f2937;
+  color: color-mix(in srgb, var(--text-subtle) 70%, transparent);
+  border-right: 1px solid var(--border);
   user-select: none;
   font-size: 0.7rem;
   flex-shrink: 0;
@@ -38,9 +38,10 @@ h1 { font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; l
   padding: 0 2px;
   border-radius: 3px;
 }
+.tree-row:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
 
-.tree-row:hover { background: rgba(255,255,255,0.04); }
-
+/* Disclosure toggle for a tree row — use a <button> (aria-expanded) so it's
+   keyboard-reachable; a <span class="toggle-btn leaf"> keeps leaf rows aligned. */
 .toggle-btn {
   display: inline-flex;
   align-items: center;
@@ -48,26 +49,30 @@ h1 { font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; l
   width: 14px;
   height: 14px;
   margin-right: 4px;
+  padding: 0;
   flex-shrink: 0;
   cursor: pointer;
-  color: #8b949e;
+  border: 0;
+  background: transparent;
+  color: var(--text-subtle);
+  font: inherit;
   font-size: 0.6rem;
   border-radius: 2px;
   user-select: none;
   position: relative;
   top: -1px;
 }
-.toggle-btn:hover { color: #e1e4e8; background: #30363d; }
+.toggle-btn:hover { color: var(--text); background: var(--surface-3); }
 .toggle-btn.leaf { cursor: default; visibility: hidden; }
 
 .tree-children {
   padding-left: 20px;
-  border-left: 1px solid #21262d;
+  border-left: 1px solid var(--border);
   margin-left: 6px;
 }
 
-.collapsed-preview { color: #8b949e; font-style: italic; }
-.tree-comma { color: #8b949e; }
+.collapsed-preview { color: var(--text-subtle); font-style: italic; }
+.tree-comma { color: var(--text-subtle); }
 
 /* ── Theme system ────────────────────────────────────────────── */
 
@@ -104,6 +109,7 @@ h1 { font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; l
   --radius-sm:     6px;      /* controls */
   --radius:        0.5rem;   /* bars, toolbars, disclosures */
   --radius-lg:     0.75rem;  /* cards, panels, stages */
+  --shadow-lg:     0 8px 24px rgb(0 0 0 / 0.4);  /* popovers, floating widgets */
 }
 html[data-theme="light"] {
   --bg:            #f9fafb;
@@ -119,6 +125,7 @@ html[data-theme="light"] {
   --danger:        #dc2626;
   --warn:          #b45309;
   --success:       #15803d;
+  --shadow-lg:     0 8px 24px rgb(15 23 42 / 0.12);
 }
 
 /* Hero title gradient — follows accent color */
@@ -1554,6 +1561,115 @@ html[data-theme="light"] .tooltip > .tooltip-text {
 }
 .stage > img, .stage > canvas, .stage > svg { max-width: 100%; height: auto; }
 
+/* ── Editor: framed pane (bar · body · status foot) ─────────── */
+/* The Converter pane, IDE-style: the title, view switch and actions live in
+   a bar inside the frame; the body scrolls; the foot carries status.
+   <section class="editor" style="--editor-h: 32rem">
+     <div class="editor-bar"><h2 class="pane-title">Input</h2><div class="pane-actions">…</div></div>
+     <div class="editor-body"><textarea class="textarea textarea-code">…</textarea></div>
+     <div class="editor-foot"><span>Ln 1, Col 1</span><span class="badge badge-done">Valid</span></div>
+   </section>
+   The body has a fixed height so both panes line up and long output scrolls
+   inside it. Anything in .editor-body that isn't the editor surface (an
+   .empty-state, an .error-bar) is padded by .editor-inset. */
+.editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: border-color 0.12s;
+}
+.editor:focus-within { border-color: var(--border-strong); }
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.5rem 0.375rem 0.875rem;
+  border-bottom: 1px solid var(--border);
+}
+.editor-bar-start { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.editor-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: var(--editor-h, 24rem);
+  min-height: 0;
+}
+.editor-body > .textarea,
+.editor-body > .code-block,
+.editor-body > .editor-scroll {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  resize: none;
+}
+.editor-body > .textarea:focus-visible { outline: none; }
+.editor-scroll { overflow: auto; padding: 0.75rem 0.5rem 0.75rem 0.75rem; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; }
+.editor-inset { margin: 0.75rem; }
+.editor-body > .empty-state { flex: 1; margin: 0.75rem; }
+.editor-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.125rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.875rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-subtle);
+}
+.editor-foot-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; min-width: 0; }
+@media (max-width: 767px) {
+  .editor-body { height: min(var(--editor-h, 24rem), 24rem); }
+}
+
+/* ── Segmented control: 2–4 mutually exclusive views ─────────── */
+/* <div class="segmented" role="group" aria-label="View">
+     <button type="button" class="seg" aria-pressed="true">Tree</button><button type="button" class="seg" aria-pressed="false">Code</button></div>
+   Use it for a view/mode switch that sits inside a bar (Tree | Code,
+   Pretty | Minified). Page-level modes stay .tab-btn; option values stay .pill. */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.segmented > .seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.segmented > .seg:hover { color: var(--text); }
+.segmented > .seg[aria-pressed="true"] {
+  background: var(--surface-3);
+  color: var(--text-strong);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.segmented > .seg:focus-visible { outline-offset: 0; }
+
 /* ── Light theme — shared component overrides ─────────────── */
 /* The component definitions above use hardcoded dark hexes for surface,    */
 /* border, and muted text. These rules flip them for data-theme="light" so  */
@@ -1717,21 +1833,10 @@ html[data-theme="light"] .diff-handle::after { border-color: #9ca3af; }
 /* Button :active state for secondary in light */
 html[data-theme="light"] .btn-secondary:active { background-color: #f3f4f6; }
 
-/* JSON tree decorations (used by json-formatter; keep readable on white) */
-html[data-theme="light"] .line-num {
-  color: #9ca3af;
-  border-right-color: #e5e7eb;
-}
-html[data-theme="light"] .tree-children { border-left-color: #e5e7eb; }
-html[data-theme="light"] .tree-row:hover { background: rgba(0,0,0,0.04); }
-html[data-theme="light"] .toggle-btn { color: #6b7280; }
-html[data-theme="light"] .toggle-btn:hover { color: #111827; background: #e5e7eb; }
-/* JSON syntax — swap the neon-on-dark palette for one that reads on white */
+/* JSON syntax — swap the neon-on-dark palette for one that reads on white
+   (content colours; the tree chrome above uses tokens and needs no override) */
 html[data-theme="light"] .json-key    { color: #7c3aed; }
 html[data-theme="light"] .json-string { color: #047857; }
 html[data-theme="light"] .json-number { color: #c2410c; }
 html[data-theme="light"] .json-bool   { color: #be123c; }
 html[data-theme="light"] .json-null   { color: #be123c; }
-html[data-theme="light"] .json-punct  { color: #6b7280; }
-html[data-theme="light"] .collapsed-preview { color: #6b7280; }
-html[data-theme="light"] .tree-comma { color: #6b7280; }

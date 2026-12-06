@@ -69,7 +69,7 @@
          Tool body — pick ONE archetype from .ai/TOOL_ANATOMY.md and keep
          its skeleton; delete the others. Order: input → options → output
          → actions → secondary disclosures.
-           A. Converter (1200px)  .toolbar + .layout-split of two .pane
+           A. Converter (1200px)  .toolbar + .layout-split of two .editor (ref: json-formatter)
            B. Utility   (900px)   input pane → .toolbar → results pane
            C. Workbench (1200px)  .drop-zone → .layout-sidebar(.panel + queue/stage) → .action-bar
            D. Studio    (1400px)  .layout-sidebar(.panel.is-sticky + .stage) → .action-bar
@@ -86,31 +86,37 @@
     <div class="toolbar mb-4">
       <!-- options: .pill-sm groups, .select, .num-input, .switch -->
     </div>
-    <div class="layout-split" style="--editor-h: 28rem">
-      <section class="pane">
-        <div class="pane-head">
-          <h2 class="pane-title">Input</h2>
+    <div class="layout-split" style="--editor-h: 34rem">
+      <section class="editor">
+        <div class="editor-bar">
+          <label for="input" class="pane-title">Input</label>
           <div class="pane-actions">
             <button type="button" id="sample-btn" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Sample</button>
             <button type="button" id="clear-btn" class="btn-icon btn-icon-sm ghost hidden" aria-label="Clear input" title="Clear"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
           </div>
         </div>
-        <textarea id="input" class="textarea textarea-code" spellcheck="false" aria-label="Input" placeholder="Paste or drop a file…"></textarea>
+        <div class="editor-body">
+          <textarea id="input" class="textarea textarea-code" spellcheck="false" placeholder="Paste or drop a file…"></textarea>
+        </div>
+        <div class="editor-foot"><span id="in-meta"></span><span id="in-badge" class="badge hidden"></span></div>
       </section>
-      <section class="pane">
-        <div class="pane-head">
+      <section class="editor">
+        <div class="editor-bar">
           <h2 class="pane-title">Output</h2>
-          <div class="pane-actions">
-            <button type="button" id="copy-btn" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
+          <div id="out-actions" class="pane-actions hidden">
+            <button type="button" id="copy-btn" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
           </div>
         </div>
-        <div id="error" class="error-bar hidden mb-2" role="alert"></div>
-        <div id="empty" class="empty-state">
-          <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-file-input"/></svg>
-          <p class="empty-state-title">@@WHAT TO DO FIRST@@</p>
-          <p class="empty-state-hint">Nothing leaves your browser.</p>
+        <div class="editor-body">
+          <div id="empty" class="empty-state">
+            <svg class="icon empty-state-icon" aria-hidden="true"><use href="#lu-file-input"/></svg>
+            <p class="empty-state-title">@@WHAT TO DO FIRST@@</p>
+            <p class="empty-state-hint">Nothing leaves your browser.</p>
+          </div>
+          <div id="error" class="error-bar editor-inset hidden" role="alert"></div>
+          <pre id="output" class="code-block hidden"></pre>
         </div>
-        <pre id="output" class="code-block hidden"></pre>
+        <div class="editor-foot"><span id="out-meta" class="stats"></span></div>
       </section>
     </div>
 
