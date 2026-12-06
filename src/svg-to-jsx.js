@@ -160,13 +160,21 @@ function splitDeclarations(css) {
 }
 
 // style="stroke-width: 2; --x: 1" → [['strokeWidth', '2'], ["'--x'", '1']]
-function styleEntries(css) {
+// Only real CSS property names become object keys; anything else could break out
+// of the generated code, so it is dropped (and reported) instead.
+const CSS_PROP = /^-{0,2}[A-Za-z][A-Za-z0-9-]*$/;
+
+function styleEntries(css, dropped) {
   const entries = [];
   for (const decl of splitDeclarations(css.replace(/\/\*[\s\S]*?\*\//g, ''))) {
     const i = decl.indexOf(':');
     if (i < 1) continue;
     const prop = decl.slice(0, i).trim();
     const value = decl.slice(i + 1).trim();
+    if (!CSS_PROP.test(prop)) {
+      dropped?.add(prop.length > 24 ? `${prop.slice(0, 23)}…` : prop);
+      continue;
+    }
     let key;
     if (prop.startsWith('--')) key = `'${prop}'`;
     else if (/^-ms-/i.test(prop)) key = camel(prop.slice(1).toLowerCase());
@@ -174,9 +182,21 @@ function styleEntries(css) {
       key = camel(prop.slice(1).toLowerCase()).replace(/^./, (c) => c.toUpperCase());
     else key = camel(prop.toLowerCase());
     const num = /^-?\d*\.?\d+$/.test(value) && !/^0\d/.test(value) ? value : null;
-    entries.push([key, num ?? `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`]);
+    entries.push([key, num ?? `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r/g, '\\r').replace(/\n/g, '\\n').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')}'`]);
   }
   return entries;
+}
+
+// URL-valued attributes keep only web-safe targets: http(s), mailto, relative
+// paths and #fragments. Control characters and whitespace are removed before the
+// scheme check, as browsers do, so "java\tscript:" can't slip through.
+const URL_ATTR = /(^|:)(href|src|action|formaction|xlink:href)$/i;
+function safeUrl(value) {
+  const v = value.replace(/[\u0000-\u0020\u007f]/g, '');
+  if (!v || v.startsWith('#')) return true;
+  const scheme = v.match(/^([A-Za-z][A-Za-z0-9+.-]*):/);
+  if (!scheme) return true; // relative reference
+  return /^(https?|mailto)$/i.test(scheme[1]);
 }
 
 // A JSX attribute value: plain "…" when safe, otherwise a JS string expression.
@@ -268,13 +288,13 @@ function svgToJsx(svgEl, opts, notes) {
         notes.handlers.add(name);
         continue;
       }
-      if (/^\s*javascript:/i.test(value) && /href$/i.test(name)) {
-        notes.handlers.add(`${name}="javascript:…"`);
+      if (URL_ATTR.test(name) && !safeUrl(value)) {
+        notes.urls.add(name);
         continue;
       }
       const jsxName = jsxAttrName(name);
       if (jsxName === 'style') {
-        const entries = styleEntries(value);
+        const entries = styleEntries(value, notes.styles);
         if (!entries.length) continue;
         const toks = [T.attr('style'), T.p('={{ ')];
         entries.forEach(([k, v], i) => {
@@ -630,7 +650,14 @@ function run() {
   const doc = state.svgo ? new DOMParser().parseFromString(svgSrc, 'image/svg+xml') : doc0;
   const svgEl =
     doc.documentElement.localName === 'svg' ? doc.documentElement : doc.querySelector('svg');
-  const notes = { editor: new Set(), handlers: new Set(), scripts: 0, metadata: 0 };
+  const notes = {
+    editor: new Set(),
+    handlers: new Set(),
+    urls: new Set(),
+    styles: new Set(),
+    scripts: 0,
+    metadata: 0,
+  };
   const opts = {
     wrap: state.wrap,
     spread: state.spread,
@@ -659,6 +686,12 @@ function renderWarnings() {
     out.push(
       `Removed event handlers (${list(notes.handlers)}) — React needs functions there, not strings; wire them up in the component.`,
     );
+  if (notes.urls.size)
+    out.push(
+      `Removed ${list(notes.urls)} with an unsafe target (javascript:, data: or another non-web scheme) — only http(s), mailto, relative paths and #fragments are kept.`,
+    );
+  if (notes.styles.size)
+    out.push(`Dropped style declarations with invalid property names (${list(notes.styles)}).`);
   if (notes.scripts)
     out.push(`Removed ${plural(notes.scripts, '<script> element')} — scripts don't run from JSX.`);
   if (notes.editor.size)
