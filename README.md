@@ -34,14 +34,34 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | 📝 [Markdown Preview](src/markdown-preview.html) | Live Markdown editor with GFM support — tables, task lists, strikethrough. |
 | 🏷️ [SemVer Checker](src/semver-checker.html) | Check if a version satisfies a range — ^, ~, hyphen, wildcard, and more. |
 | 🔑 [JWT Decoder](src/jwt-decoder.html) | Decode JWT header, payload, and signature — timestamps shown as human-readable dates. |
+| 🔐 [Base64 Encoder / Decoder](src/base64.html) | Encode text or files to Base64 and decode back — UTF-8 safe, with Base64url support. |
+| 🔗 [URL Encoder / Query String Builder](src/url-tools.html) | Percent-encode or decode URLs and build query strings in an editable table. |
+| 🗄️ [SQL Formatter](src/sql-formatter.html) | Beautify or minify SQL — dialects, indent width, and keyword case options. |
+| 🎯 [CSS Specificity Calculator](src/css-specificity.html) | Visualize and rank CSS selector specificity — :is(), :where(), :has() aware. |
+| ⚡ [SVG Optimizer](src/svg-optimizer.html) | Shrink SVG files with SVGO — strip editor junk, round paths, see savings and a diff. |
 
-### Ornaments
+### Text
+
+| Tool | Description |
+|------|-------------|
+| 🔢 [Word Counter & Text Analyzer](src/word-counter.html) | Words, characters, reading time, keyword density and readability scores. |
+| 🔡 [Case Converter](src/case-converter.html) | camelCase, snake_case, kebab-case, Title Case and more — all at once. |
+| 📃 [Text Line Tools](src/text-lines.html) | Sort, dedupe, shuffle, trim and number lines — or extract emails and URLs. |
+| ⬇️ [HTML to Markdown](src/html-to-md.html) | Convert HTML or copied web content into clean GitHub-flavored Markdown. |
+
+### Design
 
 | Tool | Description |
 |------|-------------|
 | 🎨 [Gradients](src/gradients.html) | Curated gradient collection — copy CSS, Tailwind, or export PNG. |
 | 🫧 [Blob Generator](src/blob.html) | Generate organic blob shapes — CSS border-radius or SVG path. |
 | 〰️ [Wave Generator](src/waves.html) | Generate SVG wave dividers — single wave or stacked layers. |
+| 🌑 [CSS Box Shadow Generator](src/box-shadow.html) | Build layered CSS box-shadows visually — copy CSS or a Tailwind shadow-[…] class. |
+| 📏 [CSS Unit Converter](src/unit-converter.html) | Convert px ↔ rem, em, pt, %, vw/vh, and cm/mm/in — every field updates live. |
+| 📐 [Aspect Ratio Calculator](src/aspect-ratio.html) | Simplify W×H to a ratio, fill in a missing dimension, or compare two sizes. |
+| 🎨 [Color Picker](src/color-picker.html) | Pick or paste any color and convert it between HEX, RGB, HSL and OKLCH instantly. |
+| 🔲 [Color Contrast Checker](src/contrast-checker.html) | Check text and background colors against WCAG AA/AAA and get the nearest passing fix. |
+| 🌈 [Color Palette Generator](src/palette-generator.html) | Generate OKLCH color harmonies and a 50–950 shade scale, lock favorites, export anywhere. |
 
 ### Image
 
@@ -52,12 +72,22 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | ✂️ [Image Cropper](src/image-cropper.html) | Crop a region — rectangle or circle, drag the box, lock an aspect ratio. |
 | 🖼️ [Image Format Converter](src/image-converter.html) | Convert images between PNG, JPEG, WebP, and AVIF with a quality slider and before/after diff. |
 | 🔏 [Image Watermark](src/image-watermark.html) | Stamp a text or image watermark onto photos — position, opacity, rotation, tiling. |
+| 👁️ [Color Blindness Simulator](src/color-blindness.html) | See how an image looks with protanopia, deuteranopia, tritanopia and more. |
+| 🕵️ [EXIF Viewer & Remover](src/exif-viewer.html) | See camera, date & GPS metadata in photos — then strip it without re-encoding. |
+| 🔄 [Image Rotate & Flip](src/image-rotate.html) | Rotate 90°/180°/270°, flip, or straighten by any angle — batch up to 50 images. |
 
-### Audio
+### PDF
 
 | Tool | Description |
 |------|-------------|
-| 🎵 [MP3 Tag Editor](src/mp3-tag-editor.html) | Edit MP3 tags and album art — smart-fills Artist/Title from the filename. |
+| 📄 [PDF Merger](src/pdf-merger.html) | Combine multiple PDFs into one — reorder pages, pick page ranges, add bookmarks. |
+| 📑 [Image to PDF](src/image-to-pdf.html) | Combine PNG, JPEG, or WebP images into a single PDF — page size, fit, margin, drag-to-reorder. |
+| 🤏 [PDF Compressor](src/pdf-compressor.html) | Shrink PDFs in-browser by re-encoding embedded JPEG images — text stays selectable. |
+| ✂️ [PDF Splitter](src/pdf-splitter.html) | Extract selected pages into one PDF or split to per-page files as a zip. |
+| 🗂️ [PDF Page Manager](src/pdf-page-manager.html) | Reorder, rotate, and delete PDF pages — text stays selectable, undo/redo included. |
+| 💧 [PDF Watermark](src/pdf-watermark.html) | Stamp a text or image watermark onto PDF pages — position, opacity, rotation, tiling. |
+| ✍️ [PDF Signature](src/pdf-signature.html) | Draw, type, or upload a signature and stamp it onto any page of a PDF. |
+| 🖼️ [PDF to Image](src/pdf-to-image.html) | Rasterise PDF pages to PNG, JPEG, or WebP at 72–300 DPI — select pages, download individually or as a zip. |
 
 ### Web / SEO
 
@@ -77,25 +107,28 @@ A collection of single-file browser-native utilities. All logic runs client-side
 | ⭐ [Favicon Generator](src/favicon-generator.html) | Drop an image or pick an emoji to generate a full favicon set — PNG, ICO, maskable, manifest. |
 | 🪪 [UUID Generator](src/uuid-generator.html) | Generate UUID v4 (random) or v7 (time-ordered) in bulk — copy individually or as a list. |
 | 🎡 [Wheel of Names](src/wheel-of-names.html) | Add names, spin the wheel, and let chance decide — remove winners for elimination-style draws. |
+| 📊 [Barcode Generator](src/barcode-generator.html) | Code 128, Code 39, EAN, UPC and ITF-14 barcodes with auto check digits. |
+| 🧾 [Invoice Generator](src/invoice-generator.html) | Fill in a form and download a clean A4 PDF invoice in any currency. |
 
-### PDF
+### Security
 
 | Tool | Description |
 |------|-------------|
-| 📄 [PDF Merger](src/pdf-merger.html) | Combine multiple PDFs into one — reorder pages, pick page ranges, add bookmarks. |
-| 📑 [Image to PDF](src/image-to-pdf.html) | Combine PNG, JPEG, or WebP images into a single PDF — page size, fit, margin, drag-to-reorder. |
-| 🤏 [PDF Compressor](src/pdf-compressor.html) | Shrink PDFs in-browser by re-encoding embedded JPEG images — text stays selectable. |
-| ✂️ [PDF Splitter](src/pdf-splitter.html) | Extract selected pages into one PDF or split to per-page files as a zip. |
-| 🗂️ [PDF Page Manager](src/pdf-page-manager.html) | Reorder, rotate, and delete PDF pages — text stays selectable, undo/redo included. |
-| 💧 [PDF Watermark](src/pdf-watermark.html) | Stamp a text or image watermark onto PDF pages — position, opacity, rotation, tiling. |
-| ✍️ [PDF Signature](src/pdf-signature.html) | Draw, type, or upload a signature and stamp it onto any page of a PDF. |
-| 🖼️ [PDF to Image](src/pdf-to-image.html) | Rasterise PDF pages to PNG, JPEG, or WebP at 72–300 DPI — select pages, download individually or as a zip. |
+| #️⃣ [Hash Generator](src/hash.html) | MD5, SHA-1, SHA-256 and SHA-512 for text or files — plus checksum compare. |
+| 🔑 [Password Generator](src/password-generator.html) | Strong random passwords or memorable passphrases, with entropy and strength meter. |
+
+### Audio
+
+| Tool | Description |
+|------|-------------|
+| 🎵 [MP3 Tag Editor](src/mp3-tag-editor.html) | Edit MP3 tags and album art — smart-fills Artist/Title from the filename. |
 
 ### Time
 
 | Tool | Description |
 |------|-------------|
 | 🍅 [Pomodoro Timer](src/pomodoro-timer.html) | Focus timer that cycles work and breaks — configurable durations, sound, and desktop alerts. |
+| 🕐 [Unix Timestamp Converter](src/timestamp.html) | Convert Unix epoch time to local, UTC, ISO 8601 and relative dates — and back. |
 <!-- END:tools-table -->
 
 ## Design system

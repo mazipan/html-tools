@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <include src="_partials/meta-base.html"></include>
+  <title>CSS Box Shadow Generator — HTML Tools</title>
+  <meta name="description" content="Build CSS box-shadow values visually — stack up to 8 layers, tweak offset, blur, spread, color and inset, then copy CSS or a Tailwind shadow-[…] class. Runs in your browser, no tracking.">
+  <link rel="canonical" href="https://tools.mazipan.space/box-shadow">
+  <meta property="og:title" content="CSS Box Shadow Generator — HTML Tools">
+  <meta property="og:description" content="Build CSS box-shadow values visually — stack up to 8 layers, tweak offset, blur, spread, color and inset, then copy CSS or a Tailwind shadow-[…] class. Runs in your browser, no tracking.">
+  <meta property="og:url" content="https://tools.mazipan.space/box-shadow">
+  <meta name="twitter:title" content="CSS Box Shadow Generator — HTML Tools">
+  <meta name="twitter:description" content="Build CSS box-shadow values visually — stack up to 8 layers, tweak offset, blur, spread, color and inset, then copy CSS or a Tailwind shadow-[…] class. Runs in your browser, no tracking.">
+  <include src="_partials/meta-social.html"></include>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-box-shadow.png">
+  <include src="_partials/head-fonts.html"></include>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Preview stage — the backgrounds are part of the preview, not the theme,
+       so they stay fixed in both themes. */
+    .bs-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+      border-radius: 0.75rem;
+      border: 1px solid #1f2937;
+      overflow: hidden;
+      transition: background-color 0.2s;
+    }
+    .bs-stage.bg-light { background: #f1f5f9; }
+    .bs-stage.bg-dark  { background: #0f172a; }
+    .bs-box {
+      width: 200px;
+      height: 200px;
+      background: #ffffff;
+      transition: box-shadow 0.08s, border-radius 0.08s;
+    }
+    html[data-theme="light"] .bs-stage { border-color: #e5e7eb; }
+
+    /* Layer list */
+    .bs-layer {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.4rem 0.4rem 0.25rem;
+      border: 1px solid #1f2937;
+      border-radius: 0.5rem;
+      background: #0b1220;
+      cursor: pointer;
+      transition: border-color 0.12s, background-color 0.12s;
+    }
+    .bs-layer:hover { border-color: #374151; }
+    .bs-layer.is-active {
+      border-color: var(--accent-h);
+      background: color-mix(in srgb, var(--accent) 12%, #0b1220);
+    }
+    .bs-layer.drag-over { border-style: dashed; border-color: var(--accent); }
+    .bs-layer.dragging { opacity: 0.4; }
+    .bs-grip { cursor: grab; color: #4b5563; display: inline-flex; padding: 0.25rem; touch-action: none; }
+    .bs-grip:active { cursor: grabbing; }
+    .bs-dot {
+      width: 1rem; height: 1rem; border-radius: 0.25rem; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.15);
+      background-image: linear-gradient(45deg, #9ca3af 25%, transparent 25%, transparent 75%, #9ca3af 75%),
+                        linear-gradient(45deg, #9ca3af 25%, transparent 25%, transparent 75%, #9ca3af 75%);
+      background-size: 6px 6px;
+      background-position: 0 0, 3px 3px;
+      position: relative;
+      overflow: hidden;
+    }
+    .bs-dot > span { position: absolute; inset: 0; }
+    .bs-layer-label {
+      flex: 1; min-width: 0;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 0.72rem;
+      color: #9ca3af;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bs-layer.is-active .bs-layer-label { color: #e5e7eb; }
+    html[data-theme="light"] .bs-layer { background: #ffffff; border-color: #e5e7eb; }
+    html[data-theme="light"] .bs-layer:hover { border-color: #d1d5db; }
+    html[data-theme="light"] .bs-layer.is-active { background: color-mix(in srgb, var(--accent) 8%, #ffffff); border-color: var(--accent); }
+    html[data-theme="light"] .bs-layer-label { color: #6b7280; }
+    html[data-theme="light"] .bs-layer.is-active .bs-layer-label { color: #111827; }
+    html[data-theme="light"] .bs-grip { color: #9ca3af; }
+    html[data-theme="light"] .bs-dot { border-color: rgba(0,0,0,0.15); }
+
+    /* Slider rows */
+    .bs-row { display: grid; grid-template-columns: 4.5rem 1fr 4.75rem; align-items: center; gap: 0.75rem; }
+    .bs-row > label { font-size: 0.8rem; color: #9ca3af; }
+    html[data-theme="light"] .bs-row > label { color: #4b5563; }
+
+    /* Output code */
+    .bs-code {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 0.78rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+      padding: 0.75rem 0.9rem;
+      border-radius: 0.5rem;
+      border: 1px solid #1f2937;
+      background: #0b1220;
+      color: #e5e7eb;
+      margin: 0;
+    }
+    html[data-theme="light"] .bs-code { background: #f9fafb; border-color: #e5e7eb; color: #111827; }
+
+    /* Preset gallery */
+    .bs-preset {
+      display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem;
+      padding: 0.5rem;
+      border: 1px solid #1f2937;
+      border-radius: 0.6rem;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      transition: border-color 0.12s;
+      font: inherit;
+    }
+    .bs-preset:hover, .bs-preset:focus-visible { border-color: var(--accent-h); }
+    .bs-preset-stage {
+      height: 96px; border-radius: 0.4rem;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .bs-preset-box { width: 48px; height: 48px; border-radius: 10px; background: #ffffff; }
+    .bs-preset-name { font-size: 0.78rem; color: #d1d5db; text-align: center; }
+    html[data-theme="light"] .bs-preset { border-color: #e5e7eb; }
+    html[data-theme="light"] .bs-preset:hover { border-color: var(--accent); }
+    html[data-theme="light"] .bs-preset-name { color: #374151; }
+
+    @media (max-width: 640px) {
+      .bs-stage { min-height: 280px; }
+    }
+  </style>
+  <include src="_partials/head-theme.html"></include>
+  <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CSS Box Shadow Generator","url":"https://tools.mazipan.space/box-shadow","description":"Build CSS box-shadow values visually — stack up to 8 layers, tweak offset, blur, spread, color and inset, start from presets, then copy CSS or a Tailwind shadow-[…] class. Runs in your browser, no tracking.","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"HTML Tools","url":"https://tools.mazipan.space/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"HTML Tools","item":"https://tools.mazipan.space/"},{"@type":"ListItem","position":2,"name":"CSS Box Shadow Generator","item":"https://tools.mazipan.space/box-shadow"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I stack multiple shadows?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add up to 8 layers; they're comma-joined into one box-shadow value. The first layer in the list is painted on top — drag the handle (or use the arrows) to reorder."}},{"@type":"Question","name":"What's the difference between blur and spread?","acceptedAnswer":{"@type":"Answer","text":"Blur softens the shadow's edge — larger values fade it out over a wider area. Spread grows (positive) or shrinks (negative) the shadow before blurring; a negative spread with a big Y offset gives the soft 'lifted card' look."}},{"@type":"Question","name":"How do I use the Tailwind output?","acceptedAnswer":{"@type":"Answer","text":"Paste the shadow-[…] class into your markup. Spaces are replaced with underscores, as Tailwind's arbitrary-value syntax requires; it works in Tailwind v3 (JIT) and v4."}},{"@type":"Question","name":"What does inset do?","acceptedAnswer":{"@type":"Answer","text":"It draws the shadow inside the element's border instead of outside, which makes the box look pressed in. Inset and outer layers can be mixed in the same value."}},{"@type":"Question","name":"Is anything uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. The preview and the generated CSS are built entirely in your browser."}}]}</script>
+  <!-- END:json-ld -->
+</head>
+<body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
+  <include src="_partials/icons-lucide.html"></include>
+
+  <header class="border-b border-gray-800 px-6 py-4">
+    <nav aria-label="Breadcrumb" class="max-w-[1200px] mx-auto flex items-center gap-3">
+      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">
+        HTML Tools
+      </a>
+      <span class="text-gray-700">/</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-square-stack"/></svg> CSS Box Shadow Generator</span>
+    </nav>
+  </header>
+
+  <main class="max-w-[1200px] mx-auto w-full flex-1 py-8 px-6">
+
+    <header class="mb-7">
+      <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-square-stack"/></svg></span>CSS Box Shadow Generator</h1>
+      <p class="mt-1.5 text-sm text-gray-500">Stack and tweak shadow layers visually, then copy the CSS or a Tailwind arbitrary-value class.</p>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+
+      <!-- Preview column -->
+      <section aria-labelledby="preview-h" class="min-w-0 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="preview-h" class="text-sm font-semibold uppercase tracking-wider text-gray-500">Preview</h2>
+          <div class="flex gap-1" role="group" aria-label="Preview background">
+            <button type="button" class="pill pill-sm on" data-bg="light" aria-pressed="true">Light bg</button>
+            <button type="button" class="pill pill-sm" data-bg="dark" aria-pressed="false">Dark bg</button>
+          </div>
+        </div>
+        <div id="stage" class="bs-stage bg-light">
+          <div id="box" class="bs-box" role="img" aria-label="Box with the generated shadow"></div>
+        </div>
+
+        <div class="toolbar">
+          <label class="flex items-center gap-2 text-sm text-gray-400">Width
+            <input id="box-w" type="number" class="num-input w-20" min="40" max="320" value="200">
+          </label>
+          <label class="flex items-center gap-2 text-sm text-gray-400">Height
+            <input id="box-h" type="number" class="num-input w-20" min="40" max="320" value="200">
+          </label>
+          <label class="flex items-center gap-2 text-sm text-gray-400">Radius
+            <input id="box-r" type="number" class="num-input w-20" min="0" max="160" value="16">
+          </label>
+          <label class="color-btn" title="Box color">
+            <input id="box-color" type="color" value="#ffffff" aria-label="Box color">
+            <span class="color-btn-swatch" style="--color-btn-c:#ffffff"></span>
+            <span class="color-btn-hex">#ffffff</span>
+          </label>
+        </div>
+
+      </section>
+
+      <!-- Controls column -->
+      <section aria-labelledby="layers-h" class="min-w-0 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="layers-h" class="text-sm font-semibold uppercase tracking-wider text-gray-500">Layers <span id="layer-count" class="normal-case tracking-normal font-normal text-gray-600"></span></h2>
+          <button type="button" id="add-layer" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-plus"/></svg> Add layer</button>
+        </div>
+        <ol id="layer-list" class="space-y-1.5" aria-label="Shadow layers (first layer is drawn on top)"></ol>
+        <p class="text-xs text-gray-600">Drag the handle to reorder. The first layer is painted on top.</p>
+
+        <div class="card space-y-3" aria-labelledby="edit-h">
+          <h3 id="edit-h" class="text-sm font-semibold text-white">Edit layer <span id="edit-idx"></span></h3>
+          <div class="bs-row">
+            <label for="r-x">X offset</label>
+            <input id="r-x" data-key="x" type="range" class="range" min="-100" max="100" step="1">
+            <input id="n-x" data-key="x" type="number" class="num-input" step="1" aria-label="X offset in px">
+          </div>
+          <div class="bs-row">
+            <label for="r-y">Y offset</label>
+            <input id="r-y" data-key="y" type="range" class="range" min="-100" max="100" step="1">
+            <input id="n-y" data-key="y" type="number" class="num-input" step="1" aria-label="Y offset in px">
+          </div>
+          <div class="bs-row">
+            <label for="r-blur">Blur</label>
+            <input id="r-blur" data-key="blur" type="range" class="range" min="0" max="200" step="1">
+            <input id="n-blur" data-key="blur" type="number" class="num-input" min="0" step="1" aria-label="Blur radius in px">
+          </div>
+          <div class="bs-row">
+            <label for="r-spread">Spread</label>
+            <input id="r-spread" data-key="spread" type="range" class="range" min="-100" max="100" step="1">
+            <input id="n-spread" data-key="spread" type="number" class="num-input" step="1" aria-label="Spread radius in px">
+          </div>
+          <div class="bs-row">
+            <label for="r-alpha">Opacity</label>
+            <input id="r-alpha" data-key="alpha" type="range" class="range" min="0" max="100" step="1">
+            <input id="n-alpha" data-key="alpha" type="number" class="num-input" min="0" max="100" step="1" aria-label="Opacity in percent">
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <label class="color-btn" title="Shadow color">
+              <input id="l-color" type="color" value="#000000" aria-label="Shadow color">
+              <span class="color-btn-swatch" style="--color-btn-c:#000000"></span>
+              <span class="color-btn-hex">#000000</span>
+            </label>
+            <label class="switch"><input id="l-inset" type="checkbox"><span>Inset</span></label>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Output -->
+    <section aria-label="Generated code" class="mt-8 grid gap-4 lg:grid-cols-2">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-500">CSS</h2>
+          <button type="button" class="btn btn-secondary btn-sm" data-copy="css"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> <span>Copy</span></button>
+        </div>
+        <pre id="out-css" class="bs-code"></pre>
+      </div>
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-500">Tailwind <span class="normal-case tracking-normal font-normal text-gray-600">(v3 JIT &amp; v4)</span></h2>
+          <button type="button" class="btn btn-secondary btn-sm" data-copy="tw"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> <span>Copy</span></button>
+        </div>
+        <pre id="out-tw" class="bs-code"></pre>
+      </div>
+    </section>
+
+    <!-- Presets -->
+    <section aria-labelledby="presets-h" class="mt-10">
+      <h2 id="presets-h" class="text-sm font-semibold uppercase tracking-wider text-gray-500 mb-3">Presets</h2>
+      <div id="presets" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+    </section>
+
+  </main>
+
+  <include src="_partials/footer-script.html"></include>
+
+  <!-- BEGIN:faq generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
+    <h2 class="text-xl font-bold text-white mb-6">FAQ</h2>
+    <div class="space-y-2">
+      <details class="disclosure">
+        <summary>Can I stack multiple shadows?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Yes. Add up to 8 layers; they're comma-joined into one box-shadow value. The first layer in the list is painted on top — drag the handle (or use the arrows) to reorder.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>What's the difference between blur and spread?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Blur softens the shadow's edge — larger values fade it out over a wider area. Spread grows (positive) or shrinks (negative) the shadow before blurring; a negative spread with a big Y offset gives the soft 'lifted card' look.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>How do I use the Tailwind output?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Paste the shadow-[…] class into your markup. Spaces are replaced with underscores, as Tailwind's arbitrary-value syntax requires; it works in Tailwind v3 (JIT) and v4.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>What does inset do?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">It draws the shadow inside the element's border instead of outside, which makes the box look pressed in. Inset and outer layers can be mixed in the same value.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Is anything uploaded?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">No. The preview and the generated CSS are built entirely in your browser.</div></div>
+      </details>
+    </div>
+  </section>
+  <!-- END:faq -->
+
+  <!-- BEGIN:more-tools generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
+    <h2 class="text-xl font-bold text-white mb-6">More tools</h2>
+    <div class="space-y-4">
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">JSON</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/json-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-braces"/></svg> JSON Formatter</a>
+          <a href="/json-to-ts" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-type"/></svg> JSON to TypeScript</a>
+          <a href="/json-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-git-compare"/></svg> JSON Diff</a>
+          <a href="/json-sort" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-arrow-down-a-z"/></svg> JSON Sort</a>
+          <a href="/csv-to-json" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-sheet"/></svg> JSON ↔ CSV</a>
+          <a href="/json-to-yaml" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-code"/></svg> JSON ↔ YAML</a>
+          <a href="/json-to-schema" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shield-check"/></svg> JSON to Validator Schema</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Code</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/regex-tester" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-regex"/></svg> Regex Tester</a>
+          <a href="/svg-to-jsx" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-atom"/></svg> SVG to JSX</a>
+          <a href="/svg-rasterizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-image-down"/></svg> SVG to Raster</a>
+          <a href="/cron-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-clock"/></svg> Cron Decoder</a>
+          <a href="/snippet-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-code-xml"/></svg> Code Snippet to Image</a>
+          <a href="/text-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-diff"/></svg> Text Diff</a>
+          <a href="/markdown-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-pen-line"/></svg> Markdown Preview</a>
+          <a href="/semver-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-tag"/></svg> SemVer Checker</a>
+          <a href="/jwt-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-key-round"/></svg> JWT Decoder</a>
+          <a href="/base64" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-binary"/></svg> Base64 Encoder / Decoder</a>
+          <a href="/url-tools" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-link"/></svg> URL Encoder / Query String Builder</a>
+          <a href="/sql-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-database"/></svg> SQL Formatter</a>
+          <a href="/css-specificity" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crosshair"/></svg> CSS Specificity Calculator</a>
+          <a href="/svg-optimizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-feather"/></svg> SVG Optimizer</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Text</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/word-counter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-whole-word"/></svg> Word Counter &amp; Text Analyzer</a>
+          <a href="/case-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-case-sensitive"/></svg> Case Converter</a>
+          <a href="/text-lines" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-list-filter"/></svg> Text Line Tools</a>
+          <a href="/html-to-md" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-down"/></svg> HTML to Markdown</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Design</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/gradients" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-palette"/></svg> Gradients</a>
+          <a href="/blob" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shapes"/></svg> Blob Generator</a>
+          <a href="/waves" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-waves"/></svg> Wave Generator</a>
+          <a href="/unit-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ruler"/></svg> CSS Unit Converter</a>
+          <a href="/aspect-ratio" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ratio"/></svg> Aspect Ratio Calculator</a>
+          <a href="/color-picker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pipette"/></svg> Color Picker</a>
+          <a href="/contrast-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-contrast"/></svg> Color Contrast Checker</a>
+          <a href="/palette-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-swatch-book"/></svg> Color Palette Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Image</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/image-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shrink"/></svg> Image Compressor</a>
+          <a href="/image-resizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-scaling"/></svg> Image Resizer</a>
+          <a href="/image-cropper" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crop"/></svg> Image Cropper</a>
+          <a href="/image-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-repeat"/></svg> Image Format Converter</a>
+          <a href="/image-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-stamp"/></svg> Image Watermark</a>
+          <a href="/color-blindness" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-eye"/></svg> Color Blindness Simulator</a>
+          <a href="/exif-viewer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-scan-eye"/></svg> EXIF Viewer &amp; Remover</a>
+          <a href="/image-rotate" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-rotate-cw-square"/></svg> Image Rotate &amp; Flip</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">PDF</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/pdf-merger" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-combine"/></svg> PDF Merger</a>
+          <a href="/image-to-pdf" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-image"/></svg> Image to PDF</a>
+          <a href="/pdf-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-archive"/></svg> PDF Compressor</a>
+          <a href="/pdf-splitter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-split"/></svg> PDF Splitter</a>
+          <a href="/pdf-page-manager" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layers"/></svg> PDF Page Manager</a>
+          <a href="/pdf-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-droplet"/></svg> PDF Watermark</a>
+          <a href="/pdf-signature" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-signature"/></svg> PDF Signature</a>
+          <a href="/pdf-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-images"/></svg> PDF to Image</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Web / SEO</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/meta-tag-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-app-window"/></svg> Meta Tag Preview</a>
+          <a href="/user-agent-parser" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-monitor-smartphone"/></svg> User Agent Parser</a>
+          <a href="/og-image-builder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layout-template"/></svg> OG Image Builder</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Generators</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/qr-code-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-qr-code"/></svg> QR Code Generator</a>
+          <a href="/lorem-ipsum" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pilcrow"/></svg> Lorem Ipsum Generator</a>
+          <a href="/avatar-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-circle-user-round"/></svg> Avatar Generator</a>
+          <a href="/favicon-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-star"/></svg> Favicon Generator</a>
+          <a href="/uuid-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-fingerprint"/></svg> UUID Generator</a>
+          <a href="/wheel-of-names" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ferris-wheel"/></svg> Wheel of Names</a>
+          <a href="/barcode-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-barcode"/></svg> Barcode Generator</a>
+          <a href="/invoice-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-receipt-text"/></svg> Invoice Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Security</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/hash" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-hash"/></svg> Hash Generator</a>
+          <a href="/password-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-rectangle-ellipsis"/></svg> Password Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Audio</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/mp3-tag-editor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-music"/></svg> MP3 Tag Editor</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Time</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/pomodoro-timer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-timer"/></svg> Pomodoro Timer</a>
+          <a href="/timestamp" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-calendar-clock"/></svg> Unix Timestamp Converter</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- END:more-tools -->
+
+  <footer class="max-w-[1200px] mx-auto w-full py-8 px-6 border-t border-gray-800 text-center text-sm text-gray-600">
+    <div>&copy; <span id="year"></span> <a href="https://mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Irfan Maulana</a> &amp; Claude</div>
+    <div><span id="deploy-time"></span></div>
+    <div><span id="commit-sha"></span><a href="https://github.com/mazipan/html-tools" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Source</a></div>
+    <div><a href="design-system.html" rel="nofollow" class="text-blue-400 transition-colors">Design system</a></div>
+      <div><a href="https://baca-quran.id" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Baca Quran</a> · <a href="https://games.mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Games</a></div>
+  </footer>
+
+  <script>
+    const MAX_LAYERS = 8;
+    const $ = (id) => document.getElementById(id);
+
+    const L = (x, y, blur, spread, color, alpha, inset = false) => ({ x, y, blur, spread, color, alpha, inset });
+    const PRESETS = [
+      { name: 'Soft',      layers: [L(0, 10, 30, -5, '#0f172a', 0.15)] },
+      { name: 'Elevated',  layers: [L(0, 1, 3, 0, '#000000', 0.1), L(0, 10, 15, -3, '#000000', 0.1), L(0, 4, 6, -4, '#000000', 0.1)] },
+      { name: 'Crisp',     layers: [L(0, 1, 2, 0, '#000000', 0.12), L(0, 0, 0, 1, '#000000', 0.08)] },
+      { name: 'Layered',   layers: [L(0, 1, 1, 0, '#000000', 0.08), L(0, 2, 2, 0, '#000000', 0.08), L(0, 4, 4, 0, '#000000', 0.08), L(0, 8, 8, 0, '#000000', 0.08), L(0, 16, 16, 0, '#000000', 0.08)] },
+      { name: 'Floating',  layers: [L(0, 30, 60, -12, '#323250', 0.25), L(0, 18, 36, -18, '#000000', 0.3)] },
+      { name: 'Hard offset', layers: [L(6, 6, 0, 0, '#111827', 1)] },
+      { name: 'Inset',     layers: [L(0, 2, 6, 0, '#000000', 0.25, true)] },
+      { name: 'Neon glow', bg: 'dark', color: '#0f172a', layers: [L(0, 0, 8, 2, '#22d3ee', 0.9), L(0, 0, 24, 6, '#22d3ee', 0.6), L(0, 0, 48, 12, '#22d3ee', 0.35)] },
+    ];
+
+    let layers = PRESETS[1].layers.map((l) => ({ ...l }));
+    let active = 0;
+    let bg = 'light';
+
+    // ── Formatting ──────────────────────────────────────────────
+    const px = (v) => (v === 0 ? '0' : `${v}px`);
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    function colorStr(l, compact) {
+      if (l.alpha >= 1) return l.color;
+      const [r, g, b] = hexToRgb(l.color);
+      const a = +l.alpha.toFixed(2);
+      return compact ? `rgba(${r},${g},${b},${a})` : `rgba(${r}, ${g}, ${b}, ${a})`;
+    }
+    function layerCss(l, compact = false) {
+      return `${l.inset ? 'inset ' : ''}${px(l.x)} ${px(l.y)} ${px(l.blur)} ${px(l.spread)} ${colorStr(l, compact)}`;
+    }
+    const shadowValue = (ls) => ls.map((l) => layerCss(l)).join(', ');
+    function cssOutput() {
+      if (layers.length === 1) return `box-shadow: ${layerCss(layers[0])};`;
+      return `box-shadow:\n  ${layers.map((l) => layerCss(l)).join(',\n  ')};`;
+    }
+    function twOutput() {
+      return `shadow-[${layers.map((l) => layerCss(l, true).replace(/ /g, '_')).join(',')}]`;
+    }
+
+    // ── Rendering ───────────────────────────────────────────────
+    function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+
+    function renderList() {
+      const list = $('layer-list');
+      const multi = layers.length > 1;
+      list.innerHTML = layers.map((l, i) => `
+        <li class="bs-layer${i === active ? ' is-active' : ''}" data-i="${i}" draggable="true" aria-current="${i === active}">
+          <span class="bs-grip" title="Drag to reorder" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-grip-vertical"/></svg></span>
+          <span class="bs-dot"><span style="background:${esc(colorStr(l))}"></span></span>
+          <button type="button" class="bs-layer-label text-left bg-transparent border-0 p-0 cursor-pointer" data-act="select" aria-label="Edit layer ${i + 1}">${esc(layerCss(l))}</button>
+          <button type="button" class="btn-icon btn-icon-sm ghost${multi && i > 0 ? '' : ' hidden'}" data-act="up" title="Move up" aria-label="Move layer ${i + 1} up"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up"/></svg></button>
+          <button type="button" class="btn-icon btn-icon-sm ghost${multi && i < layers.length - 1 ? '' : ' hidden'}" data-act="down" title="Move down" aria-label="Move layer ${i + 1} down"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-down"/></svg></button>
+          <button type="button" class="btn-icon btn-icon-sm ghost${layers.length < MAX_LAYERS ? '' : ' hidden'}" data-act="dup" title="Duplicate" aria-label="Duplicate layer ${i + 1}"><svg class="icon" aria-hidden="true"><use href="#lu-copy-plus"/></svg></button>
+          <button type="button" class="btn-icon btn-icon-sm danger${multi ? '' : ' hidden'}" data-act="del" title="Delete" aria-label="Delete layer ${i + 1}"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg></button>
+        </li>`).join('');
+      $('add-layer').classList.toggle('hidden', layers.length >= MAX_LAYERS);
+      $('layer-count').textContent = `(${layers.length}/${MAX_LAYERS})`;
+    }
+
+    function syncControls() {
+      const l = layers[active];
+      for (const k of ['x', 'y', 'blur', 'spread']) {
+        $(`r-${k}`).value = l[k];
+        $(`n-${k}`).value = l[k];
+      }
+      const a = Math.round(l.alpha * 100);
+      $('r-alpha').value = a;
+      $('n-alpha').value = a;
+      setColorBtn($('l-color'), l.color);
+      $('l-inset').checked = l.inset;
+      $('edit-idx').textContent = layers.length > 1 ? `#${active + 1}` : '';
+    }
+
+    function setColorBtn(input, hex) {
+      input.value = hex;
+      const wrap = input.closest('.color-btn');
+      wrap.querySelector('.color-btn-swatch').style.setProperty('--color-btn-c', hex);
+      wrap.querySelector('.color-btn-hex').textContent = hex;
+    }
+
+    function renderOutput() {
+      const box = $('box');
+      box.style.boxShadow = shadowValue(layers);
+      $('out-css').textContent = cssOutput();
+      $('out-tw').textContent = twOutput();
+    }
+
+    function renderBox() {
+      const clamp = (v, lo, hi, d) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+      const box = $('box');
+      box.style.width = `${clamp($('box-w').value, 20, 600, 200)}px`;
+      box.style.height = `${clamp($('box-h').value, 20, 600, 200)}px`;
+      box.style.borderRadius = `${clamp($('box-r').value, 0, 300, 16)}px`;
+      box.style.background = $('box-color').value;
+    }
+
+    // Updates only the active row's label (keeps focus while dragging sliders).
+    function refreshActiveRow() {
+      const li = $('layer-list').querySelector(`[data-i="${active}"]`);
+      if (!li) return renderList();
+      const l = layers[active];
+      li.querySelector('.bs-layer-label').textContent = layerCss(l);
+      li.querySelector('.bs-dot > span').style.background = colorStr(l);
+    }
+
+    function renderAll() { renderList(); syncControls(); renderOutput(); }
+
+    // ── Layer controls ──────────────────────────────────────────
+    document.querySelectorAll('[data-key]').forEach((input) => {
+      input.addEventListener('input', () => {
+        const k = input.dataset.key;
+        let v = parseFloat(input.value);
+        if (!Number.isFinite(v)) return;
+        if (k === 'blur') v = Math.max(0, v);
+        if (k === 'alpha') {
+          v = Math.min(100, Math.max(0, v));
+          layers[active].alpha = v / 100;
+          (input.type === 'range' ? $('n-alpha') : $('r-alpha')).value = v;
+        } else {
+          layers[active][k] = v;
+          (input.type === 'range' ? $(`n-${k}`) : $(`r-${k}`)).value = v;
+        }
+        refreshActiveRow();
+        renderOutput();
+      });
+    });
+    $('l-color').addEventListener('input', (e) => {
+      layers[active].color = e.target.value;
+      setColorBtn(e.target, e.target.value);
+      refreshActiveRow();
+      renderOutput();
+    });
+    $('l-inset').addEventListener('change', (e) => {
+      layers[active].inset = e.target.checked;
+      refreshActiveRow();
+      renderOutput();
+    });
+
+    $('add-layer').addEventListener('click', () => {
+      if (layers.length >= MAX_LAYERS) return;
+      layers.push(L(0, 4, 12, 0, '#000000', 0.2));
+      active = layers.length - 1;
+      renderAll();
+    });
+
+    function move(from, to) {
+      if (to < 0 || to >= layers.length || from === to) return;
+      const [item] = layers.splice(from, 1);
+      layers.splice(to, 0, item);
+      if (active === from) active = to;
+      else if (from < active && to >= active) active--;
+      else if (from > active && to <= active) active++;
+      renderAll();
+    }
+
+    $('layer-list').addEventListener('click', (e) => {
+      const li = e.target.closest('.bs-layer');
+      if (!li) return;
+      const i = +li.dataset.i;
+      const act = e.target.closest('[data-act]')?.dataset.act || 'select';
+      if (act === 'select') { active = i; renderAll(); }
+      else if (act === 'up') move(i, i - 1);
+      else if (act === 'down') move(i, i + 1);
+      else if (act === 'dup' && layers.length < MAX_LAYERS) {
+        layers.splice(i + 1, 0, { ...layers[i] });
+        active = i + 1;
+        renderAll();
+      } else if (act === 'del' && layers.length > 1) {
+        layers.splice(i, 1);
+        if (active > i) active--;
+        active = Math.min(active, layers.length - 1);
+        renderAll();
+      }
+    });
+
+    // Drag-and-drop reorder
+    let dragFrom = null;
+    const list = $('layer-list');
+    list.addEventListener('dragstart', (e) => {
+      const li = e.target.closest('.bs-layer');
+      if (!li) return;
+      dragFrom = +li.dataset.i;
+      li.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(dragFrom));
+    });
+    list.addEventListener('dragover', (e) => {
+      if (dragFrom === null) return;
+      e.preventDefault();
+      const li = e.target.closest('.bs-layer');
+      list.querySelectorAll('.drag-over').forEach((n) => n !== li && n.classList.remove('drag-over'));
+      if (li && +li.dataset.i !== dragFrom) li.classList.add('drag-over');
+    });
+    list.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const li = e.target.closest('.bs-layer');
+      if (li && dragFrom !== null) move(dragFrom, +li.dataset.i);
+      dragFrom = null;
+    });
+    list.addEventListener('dragend', () => {
+      dragFrom = null;
+      list.querySelectorAll('.dragging, .drag-over').forEach((n) => n.classList.remove('dragging', 'drag-over'));
+    });
+
+    // ── Preview box controls ────────────────────────────────────
+    ['box-w', 'box-h', 'box-r'].forEach((id) => $(id).addEventListener('input', renderBox));
+    $('box-color').addEventListener('input', (e) => { setColorBtn(e.target, e.target.value); renderBox(); });
+
+    function setBg(mode) {
+      bg = mode;
+      $('stage').classList.toggle('bg-light', mode === 'light');
+      $('stage').classList.toggle('bg-dark', mode === 'dark');
+      document.querySelectorAll('[data-bg]').forEach((b) => {
+        b.classList.toggle('on', b.dataset.bg === mode);
+        b.setAttribute('aria-pressed', String(b.dataset.bg === mode));
+      });
+      renderPresets();
+    }
+    document.querySelectorAll('[data-bg]').forEach((b) => b.addEventListener('click', () => setBg(b.dataset.bg)));
+
+    // ── Presets ─────────────────────────────────────────────────
+    function renderPresets() {
+      const stageBg = bg === 'dark' ? '#0f172a' : '#f1f5f9';
+      $('presets').innerHTML = PRESETS.map((p, i) => `
+        <button type="button" class="bs-preset" data-preset="${i}" title="Load the ${esc(p.name)} preset">
+          <span class="bs-preset-stage" style="background:${p.bg === 'dark' ? '#0f172a' : stageBg}">
+            <span class="bs-preset-box" style="box-shadow:${esc(shadowValue(p.layers))};background:${p.color || '#ffffff'}"></span>
+          </span>
+          <span class="bs-preset-name">${esc(p.name)}</span>
+        </button>`).join('');
+    }
+    $('presets').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-preset]');
+      if (!btn) return;
+      const p = PRESETS[+btn.dataset.preset];
+      layers = p.layers.map((l) => ({ ...l }));
+      active = 0;
+      if (p.bg) setBg(p.bg);
+      setColorBtn($('box-color'), p.color || '#ffffff');
+      renderBox();
+      renderAll();
+    });
+
+    // ── Copy ────────────────────────────────────────────────────
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const text = btn.dataset.copy === 'css' ? cssOutput() : twOutput();
+        const label = btn.querySelector('span');
+        try {
+          await navigator.clipboard.writeText(text);
+          label.textContent = 'Copied!';
+        } catch {
+          label.textContent = 'Copy failed';
+        }
+        setTimeout(() => { label.textContent = 'Copy'; }, 1400);
+      });
+    });
+
+    renderBox();
+    renderPresets();
+    renderAll();
+  </script>
+
+</body>
+</html>

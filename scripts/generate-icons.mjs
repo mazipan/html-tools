@@ -6,9 +6,10 @@
 //   bun run generate:icons
 //
 // Reference an icon with: <svg class="icon" aria-hidden="true"><use href="#lu-NAME"/></svg>
-// Re-run whenever a tool's or category's `svgIcon` changes, or EXTRA_ICONS does.
+// Re-run whenever a tool's or category's `svgIcon` changes, or a page starts
+// referencing a new `#lu-NAME`.
 
-import { existsSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -16,17 +17,25 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 const iconsDir = resolve(root, 'node_modules/lucide-static/icons');
 
-// UI icons used by hand-written markup (e.g. index.html hero + "Why" section).
-const EXTRA_ICONS = [
-  'lock',
-  'zap',
-  'badge-check',
-  'layout-grid',
-  'package',
-  'target',
-  'flame',
-  'history',
-];
+// Any `#lu-NAME` referenced from hand-written markup or scripts in src/ is
+// picked up automatically — just write `<use href="#lu-NAME"/>` and re-run.
+// (The generated sprite and tool-index.js are skipped.) Names that can only
+// be built dynamically, e.g. `lu(t.svgIcon)`, come from tools.json below.
+const SCAN_SKIP = new Set(['icons-lucide.html', 'tool-index.js']);
+function scanDir(dir, out) {
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    const p = resolve(dir, ent.name);
+    if (ent.isDirectory()) scanDir(p, out);
+    else if (/\.(html|js)$/.test(ent.name) && !SCAN_SKIP.has(ent.name)) {
+      for (const m of readFileSync(p, 'utf8').matchAll(/#lu-([a-z0-9-]+)/g)) out.add(m[1]);
+    }
+  }
+  return out;
+}
+// Names only ever built at runtime from a string (not tools.json), e.g.
+// command-palette.js → lu('search'). Add here if the scanner can't see them.
+const DYNAMIC_ICONS = ['search'];
+const referenced = scanDir(resolve(root, 'src'), new Set(DYNAMIC_ICONS));
 
 const tools = JSON.parse(readFileSync(resolve(root, 'src/tools.json'), 'utf8'));
 const names = new Set([
@@ -34,7 +43,7 @@ const names = new Set([
   ...Object.values(tools.categories || {})
     .map((c) => c.svgIcon)
     .filter(Boolean),
-  ...EXTRA_ICONS,
+  ...referenced,
 ]);
 
 const symbols = [...names].sort().map((name) => {

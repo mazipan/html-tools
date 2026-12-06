@@ -604,6 +604,52 @@ html[data-theme="light"] .icon-tile { color: var(--accent); }
 nav[aria-label="Breadcrumb"] [aria-current="page"] .icon { color: var(--accent-h); }
 html[data-theme="light"] nav[aria-label="Breadcrumb"] [aria-current="page"] .icon { color: var(--accent); }
 
+/* ── Command palette (⌘K) ────────────────────────────────────── */
+/* Site chrome from src/command-palette.js — markup is built in JS. */
+.cmdk-open { overflow: hidden; }
+.cmdk[hidden] { display: none; }
+.cmdk { position: fixed; inset: 0; z-index: 100; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 1rem 1rem; }
+.cmdk-backdrop { position: absolute; inset: 0; background: rgba(3, 7, 18, 0.7); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.cmdk-panel {
+  position: relative; width: 100%; max-width: 36rem; max-height: 70vh; display: flex; flex-direction: column;
+  background: #0b1220; border: 1px solid #1f2937; border-radius: 1rem; overflow: hidden;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8);
+}
+.cmdk-input-row { display: flex; align-items: center; gap: 0.6rem; padding: 0 1rem; border-bottom: 1px solid #1f2937; color: #6b7280; }
+.cmdk-input { flex: 1; height: 3.25rem; background: transparent; border: 0; outline: none; color: #f3f4f6; font: inherit; font-size: 0.95rem; }
+.cmdk-input::placeholder { color: #6b7280; }
+.cmdk-list { overflow-y: auto; padding: 0.4rem; margin: 0; list-style: none; }
+.cmdk-group { padding: 0.6rem 0.6rem 0.3rem; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; }
+.cmdk-item a { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.6rem; border-radius: 0.6rem; text-decoration: none; color: inherit; }
+.cmdk-item[aria-selected="true"] a { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.cmdk-item-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cmdk-item-name { font-size: 0.85rem; font-weight: 600; color: #e5e7eb; }
+.cmdk-item-desc { font-size: 0.7rem; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmdk-item-cat { font-size: 0.65rem; color: #6b7280; white-space: nowrap; }
+.cmdk-empty { padding: 2rem 1rem; text-align: center; font-size: 0.85rem; color: #9ca3af; }
+.cmdk-foot { display: flex; gap: 1rem; padding: 0.55rem 1rem; border-top: 1px solid #1f2937; font-size: 0.7rem; color: #6b7280; }
+.cmdk-foot .kbd { margin-right: 0.15rem; }
+.cmdk-trigger {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 0.5rem; height: 2rem; padding: 0 0.4rem 0 0.7rem;
+  border: 1px solid #1f2937; border-radius: 0.6rem; background: rgba(17, 24, 39, 0.6); color: #9ca3af;
+  font: inherit; font-size: 0.75rem; cursor: pointer; transition: border-color 0.15s, color 0.15s;
+}
+.cmdk-trigger:hover { border-color: var(--accent-h); color: #e5e7eb; }
+@media (max-width: 640px) {
+  .cmdk-trigger-label, .cmdk-trigger .kbd, .cmdk-item-cat, .cmdk-foot { display: none; }
+  .cmdk-trigger { padding: 0 0.55rem; }
+  .cmdk { padding-top: 1rem; }
+}
+html[data-theme="light"] .cmdk-backdrop { background: rgba(17, 24, 39, 0.35); }
+html[data-theme="light"] .cmdk-panel { background: #ffffff; border-color: #e5e7eb; box-shadow: 0 30px 80px -20px rgba(17, 24, 39, 0.35); }
+html[data-theme="light"] .cmdk-input-row,
+html[data-theme="light"] .cmdk-foot { border-color: #e5e7eb; }
+html[data-theme="light"] .cmdk-input { color: #111827; }
+html[data-theme="light"] .cmdk-item-name { color: #111827; }
+html[data-theme="light"] .cmdk-item[aria-selected="true"] a { background: color-mix(in srgb, var(--accent) 12%, #ffffff); }
+html[data-theme="light"] .cmdk-trigger { background: #ffffff; border-color: #e5e7eb; color: #4b5563; }
+html[data-theme="light"] .cmdk-trigger:hover { border-color: var(--accent); color: #111827; }
+
 /* ── Keyboard key ────────────────────────────────────────────── */
 /* Inline keycap for shortcut hints: <kbd class="kbd">/</kbd>, <kbd class="kbd">⌘K</kbd>. */
 .kbd {

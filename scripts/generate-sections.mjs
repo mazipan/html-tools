@@ -25,6 +25,15 @@ const srcDir = resolve(root, 'src');
 const log = (...args) => console.log('[generate-sections]', ...args);
 
 const tools = JSON.parse(readFileSync(resolve(srcDir, 'tools.json'), 'utf8'));
+const TOOLS_DATA = tools;
+// Category order follows the top-level `categories` map in tools.json;
+// categories missing from it keep first-appearance order after the known ones.
+const CATEGORY_ORDER = Object.keys(TOOLS_DATA.categories || {});
+const categoryRank = (c) => {
+  const i = CATEGORY_ORDER.indexOf(c);
+  return i === -1 ? Number.POSITIVE_INFINITY : i;
+};
+const byCategoryOrder = (a, b) => categoryRank(a[0]) - categoryRank(b[0]);
 const SITE = tools.site;
 const SITE_URL = SITE.url;
 const SITE_HOME = `${SITE_URL}/`;
@@ -59,7 +68,7 @@ function faqInnerLines(tool) {
     `    </details>`,
   ]);
   return [
-    `<section class="max-w-[${tool.maxWidth || '1100px'}] mx-auto w-full px-6 py-8 border-t border-gray-800">`,
+    `<section class="max-w-[${tool.maxWidth || '1200px'}] mx-auto w-full px-6 py-8 border-t border-gray-800">`,
     `  <h2 class="text-xl font-bold text-white mb-6">FAQ</h2>`,
     `  <div class="space-y-2">`,
     ...items,
@@ -78,7 +87,7 @@ function moreToolsInnerLines(current) {
     if (!byCategory.has(cat)) byCategory.set(cat, []);
     byCategory.get(cat).push(t);
   }
-  const groups = [...byCategory.entries()].flatMap(([cat, list]) => {
+  const groups = [...byCategory.entries()].sort(byCategoryOrder).flatMap(([cat, list]) => {
     if (!list.length) return [];
     const links = list.map(
       (t) =>
@@ -94,7 +103,7 @@ function moreToolsInnerLines(current) {
     ];
   });
   return [
-    `<section class="max-w-[${current.maxWidth || '1100px'}] mx-auto w-full px-6 py-8 border-t border-gray-800">`,
+    `<section class="max-w-[${current.maxWidth || '1200px'}] mx-auto w-full px-6 py-8 border-t border-gray-800">`,
     `  <h2 class="text-xl font-bold text-white mb-6">More tools</h2>`,
     `  <div class="space-y-4">`,
     ...groups,

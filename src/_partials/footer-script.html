@@ -1,2 +1,5 @@
 <script>document.addEventListener('DOMContentLoaded',function(){document.getElementById("year").textContent=new Date().getFullYear();var _bt="__BUILD_TIME__";if(_bt&&_bt.indexOf("__")!==0){var _d=new Date(_bt),_p=function(n){return String(n).padStart(2,"0");};document.getElementById("deploy-time").textContent="Updated at "+_d.getFullYear()+"-"+_p(_d.getMonth()+1)+"-"+_p(_d.getDate())+" "+_p(_d.getHours())+":"+_p(_d.getMinutes());}var _sha="__COMMIT_SHA__";if(_sha&&_sha.indexOf("__")!==0){var _s=document.getElementById("commit-sha");if(_s){_s.innerHTML="<a href=\"https://github.com/mazipan/html-tools/commit/"+_sha+"\" rel=\"noreferrer noopener\" target=\"_blank\" class=\"text-blue-400 transition-colors\">"+_sha.substring(0,7)+"</a> \xb7 ";}}});</script>
 <script src="./theme.js"></script>
+<script src="./tool-index.js"></script>
+<script src="./command-palette.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost'){addEventListener('load',function(){var u='/'+'sw.js';navigator.serviceWorker&&navigator.serviceWorker.register(u,{updateViaCache:'none'}).catch(function(){});});}</script>

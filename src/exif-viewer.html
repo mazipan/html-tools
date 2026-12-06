@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <include src="_partials/meta-base.html"></include>
+  <title>EXIF Viewer &amp; Remover — HTML Tools</title>
+  <meta name="description" content="View EXIF, GPS, and camera metadata in JPEG, PNG, and WebP photos, then strip it without re-encoding. Runs in your browser, no tracking.">
+  <link rel="canonical" href="https://tools.mazipan.space/exif-viewer">
+  <meta property="og:title" content="EXIF Viewer &amp; Remover — HTML Tools">
+  <meta property="og:description" content="View EXIF, GPS, and camera metadata in JPEG, PNG, and WebP photos, then strip it without re-encoding. Runs in your browser, no tracking.">
+  <meta property="og:url" content="https://tools.mazipan.space/exif-viewer">
+  <meta name="twitter:title" content="EXIF Viewer &amp; Remover — HTML Tools">
+  <meta name="twitter:description" content="View EXIF, GPS, and camera metadata in JPEG, PNG, and WebP photos, then strip it without re-encoding. Runs in your browser, no tracking.">
+  <include src="_partials/meta-social.html"></include>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-exif-viewer.png">
+  <include src="_partials/head-fonts.html"></include>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Workspace: file list (batch only) + detail panel */
+    .ex-workspace { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 900px) {
+      .ex-workspace.is-batch { grid-template-columns: 280px minmax(0, 1fr); }
+    }
+    .ex-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 75vh; overflow-y: auto; }
+    .ex-item {
+      display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: center;
+      width: 100%; text-align: left; cursor: pointer; padding: 0.5rem 0.6rem;
+      border: 1px solid #1f2937; border-radius: 0.6rem; background: #0b1220; color: inherit; font: inherit;
+      transition: border-color 0.12s, background-color 0.12s;
+    }
+    .ex-item:hover { border-color: #374151; }
+    .ex-item.is-selected { border-color: var(--accent-h); background: color-mix(in srgb, var(--accent) 10%, #0b1220); }
+    .ex-item img { width: 2.5rem; height: 2.5rem; object-fit: cover; border-radius: 0.35rem; background: #111827; }
+    .ex-item-name { font-size: 0.8rem; font-weight: 500; color: #e5e7eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ex-item-meta { font-size: 0.68rem; color: #6b7280; margin-top: 0.1rem; }
+
+    .ex-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    @media (min-width: 640px) { .ex-summary { grid-template-columns: 180px minmax(0, 1fr); } }
+    .ex-thumb {
+      width: 100%; aspect-ratio: 1 / 1; border: 1px solid #1f2937; border-radius: 0.6rem; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      background: repeating-conic-gradient(#111827 0% 25%, #0b1220 0% 50%) 50% / 16px 16px;
+    }
+    @media (max-width: 639px) { .ex-thumb { aspect-ratio: auto; max-height: 220px; } }
+    .ex-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+
+    .ex-group { margin-top: 1.25rem; }
+    .ex-group h2 { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #9ca3af; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.5rem; }
+    .ex-group h2 .ex-count { font-weight: 400; color: #6b7280; letter-spacing: 0; text-transform: none; }
+    .ex-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; border: 1px solid #1f2937; border-radius: 0.6rem; overflow: hidden; }
+    .ex-table th, .ex-table td { text-align: left; padding: 0.4rem 0.7rem; border-top: 1px solid #1f2937; vertical-align: top; }
+    .ex-table tr:first-child th, .ex-table tr:first-child td { border-top: 0; }
+    .ex-table th { width: 38%; font-weight: 500; color: #9ca3af; }
+    .ex-table td { color: #e5e7eb; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.76rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .ex-table tr.is-sensitive th::after { content: ''; display: inline-block; width: 0.4rem; height: 0.4rem; border-radius: 999px; background: #f59e0b; margin-left: 0.4rem; vertical-align: middle; }
+    .ex-table td img { max-width: 160px; max-height: 120px; display: block; margin-top: 0.35rem; border-radius: 0.3rem; border: 1px solid #1f2937; }
+    @media (max-width: 520px) {
+      .ex-table th { width: 42%; padding-right: 0.4rem; }
+      .ex-table th, .ex-table td { padding-left: 0.5rem; }
+    }
+
+    .ex-blocks { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .ex-blocks td { padding: 0.35rem 0.4rem; border-top: 1px solid #1f2937; vertical-align: middle; }
+    .ex-blocks tr:first-child td { border-top: 0; }
+    .ex-blocks td.num { text-align: right; font-family: 'IBM Plex Mono', ui-monospace, monospace; color: #9ca3af; white-space: nowrap; }
+    .ex-xmp { max-height: 320px; overflow: auto; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 0.72rem; white-space: pre-wrap; overflow-wrap: anywhere; color: #d1d5db; }
+
+    html[data-theme="light"] .ex-item { background: #ffffff; border-color: #e5e7eb; }
+    html[data-theme="light"] .ex-item:hover { border-color: #d1d5db; }
+    html[data-theme="light"] .ex-item.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, #ffffff); }
+    html[data-theme="light"] .ex-item img { background: #f3f4f6; }
+    html[data-theme="light"] .ex-item-name { color: #111827; }
+    html[data-theme="light"] .ex-thumb { border-color: #e5e7eb; background: repeating-conic-gradient(#f3f4f6 0% 25%, #ffffff 0% 50%) 50% / 16px 16px; }
+    html[data-theme="light"] .ex-group h2 { color: #4b5563; }
+    html[data-theme="light"] .ex-table { border-color: #e5e7eb; }
+    html[data-theme="light"] .ex-table th, html[data-theme="light"] .ex-table td,
+    html[data-theme="light"] .ex-blocks td { border-color: #e5e7eb; }
+    html[data-theme="light"] .ex-table th { color: #4b5563; }
+    html[data-theme="light"] .ex-table td { color: #111827; }
+    html[data-theme="light"] .ex-table td img { border-color: #e5e7eb; }
+    html[data-theme="light"] .ex-xmp { color: #374151; }
+  </style>
+  <include src="_partials/head-theme.html"></include>
+  <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"EXIF Viewer & Remover","url":"https://tools.mazipan.space/exif-viewer","description":"View the EXIF, GPS, XMP, and text metadata hidden in JPEG, PNG, and WebP photos, then remove it byte-for-byte without re-encoding. Batch up to 50 files. Runs in your browser — no installs, no servers, no tracking.","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"HTML Tools","url":"https://tools.mazipan.space/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"HTML Tools","item":"https://tools.mazipan.space/"},{"@type":"ListItem","position":2,"name":"EXIF Viewer & Remover","item":"https://tools.mazipan.space/exif-viewer"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are my photos uploaded anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. Files are read and parsed entirely in your browser — there is no server, no upload, and no network request. You can disconnect from the internet and the tool still works."}},{"@type":"Question","name":"Does removing metadata reduce image quality?","acceptedAnswer":{"@type":"Answer","text":"No. The image data is never decoded or re-encoded — we copy the original bytes and simply drop the metadata segments (JPEG APP1–APP15 and comments, PNG text/eXIf/tIME chunks, WebP EXIF/XMP chunks). The pixels are bit-for-bit identical."}},{"@type":"Question","name":"What does “Keep color profile” do?","acceptedAnswer":{"@type":"Answer","text":"It keeps the embedded ICC profile, which tells viewers how to render colors (for example Display P3 on iPhone photos). It contains no personal information; removing it can make colors look duller."}},{"@type":"Question","name":"Why does my photo show sideways after cleaning?","acceptedAnswer":{"@type":"Answer","text":"Phones often save photos unrotated and set an EXIF Orientation flag. Removing EXIF removes that flag too. Rotate the clean copy with the Image Rotate tool to bake the orientation into the pixels."}},{"@type":"Question","name":"Which metadata can reveal personal information?","acceptedAnswer":{"@type":"Answer","text":"GPS coordinates, camera and lens serial numbers, owner or author names, comments, and embedded thumbnails (which can show an uncropped original). Those fields are marked with an amber dot in the table."}}]}</script>
+  <!-- END:json-ld -->
+</head>
+<body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
+  <include src="_partials/icons-lucide.html"></include>
+
+  <header class="border-b border-gray-800 px-6 py-4">
+    <nav aria-label="Breadcrumb" class="max-w-[1200px] mx-auto flex items-center gap-3">
+      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">
+        HTML Tools
+      </a>
+      <span class="text-gray-700">/</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-scan-eye"/></svg> EXIF Viewer &amp; Remover</span>
+    </nav>
+  </header>
+
+  <main class="max-w-[1200px] mx-auto w-full flex-1 py-8 px-6">
+
+    <header class="mb-7">
+      <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-scan-eye"/></svg></span>EXIF Viewer &amp; Remover</h1>
+      <p class="mt-1.5 text-sm text-gray-500">See the camera, exposure, date, and GPS metadata hidden in your photos — then strip it byte-for-byte, without re-encoding a single pixel.</p>
+    </header>
+
+    <div id="drop" class="drop-zone p-8 mb-5 text-center" tabindex="0" role="button" aria-label="Drop images here, or click to choose files">
+      <div id="drop-empty">
+        <div class="text-3xl mb-2 text-gray-500" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-scan-eye"/></svg></div>
+        <p class="text-sm text-gray-300 font-medium">Drop photos here, click to choose, or paste with Ctrl/Cmd+V</p>
+        <p class="text-xs text-gray-500 mt-1.5">JPEG, PNG, WebP — up to 50 files. Nothing is uploaded.</p>
+      </div>
+      <div id="drop-compact" class="hidden text-xs text-gray-500">+ Drop more · click · paste</div>
+    </div>
+    <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple class="hidden">
+
+    <div id="error-bar" class="hidden error-bar mb-4" role="alert"></div>
+
+    <div id="app-panel" class="hidden">
+      <div class="toolbar mb-5">
+        <label class="switch">
+          <input id="keep-icc" type="checkbox" checked>
+          <span class="text-sm">Keep color profile</span>
+        </label>
+        <span class="tooltip" tabindex="0">
+          <span class="tooltip-trigger" aria-hidden="true">i</span>
+          <span class="tooltip-text" role="tooltip">The ICC profile tells viewers how to render colors (e.g. Display P3 on iPhone photos). It holds no personal data — removing it can make colors look duller.</span>
+        </span>
+        <div class="flex flex-wrap gap-2 items-center ml-auto">
+          <button id="zip-btn" class="btn btn-secondary hidden" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> <span id="zip-btn-label">Remove all (zip)</span>
+          </button>
+          <button id="clear-btn" class="btn btn-danger" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear
+          </button>
+        </div>
+      </div>
+
+      <div id="workspace" class="ex-workspace">
+        <aside id="list-wrap" class="hidden" aria-label="Loaded files">
+          <div id="file-list" class="ex-list"></div>
+        </aside>
+        <section id="detail" class="min-w-0" aria-live="polite"></section>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="image-utils.js"></script>
+
+  <include src="_partials/footer-script.html"></include>
+
+  <!-- BEGIN:faq generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
+    <h2 class="text-xl font-bold text-white mb-6">FAQ</h2>
+    <div class="space-y-2">
+      <details class="disclosure">
+        <summary>Are my photos uploaded anywhere?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">No. Files are read and parsed entirely in your browser — there is no server, no upload, and no network request. You can disconnect from the internet and the tool still works.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Does removing metadata reduce image quality?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">No. The image data is never decoded or re-encoded — we copy the original bytes and simply drop the metadata segments (JPEG APP1–APP15 and comments, PNG text/eXIf/tIME chunks, WebP EXIF/XMP chunks). The pixels are bit-for-bit identical.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>What does “Keep color profile” do?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">It keeps the embedded ICC profile, which tells viewers how to render colors (for example Display P3 on iPhone photos). It contains no personal information; removing it can make colors look duller.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Why does my photo show sideways after cleaning?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Phones often save photos unrotated and set an EXIF Orientation flag. Removing EXIF removes that flag too. Rotate the clean copy with the Image Rotate tool to bake the orientation into the pixels.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Which metadata can reveal personal information?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">GPS coordinates, camera and lens serial numbers, owner or author names, comments, and embedded thumbnails (which can show an uncropped original). Those fields are marked with an amber dot in the table.</div></div>
+      </details>
+    </div>
+  </section>
+  <!-- END:faq -->
+
+  <!-- BEGIN:more-tools generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
+    <h2 class="text-xl font-bold text-white mb-6">More tools</h2>
+    <div class="space-y-4">
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">JSON</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/json-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-braces"/></svg> JSON Formatter</a>
+          <a href="/json-to-ts" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-type"/></svg> JSON to TypeScript</a>
+          <a href="/json-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-git-compare"/></svg> JSON Diff</a>
+          <a href="/json-sort" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-arrow-down-a-z"/></svg> JSON Sort</a>
+          <a href="/csv-to-json" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-sheet"/></svg> JSON ↔ CSV</a>
+          <a href="/json-to-yaml" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-code"/></svg> JSON ↔ YAML</a>
+          <a href="/json-to-schema" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shield-check"/></svg> JSON to Validator Schema</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Code</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/regex-tester" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-regex"/></svg> Regex Tester</a>
+          <a href="/svg-to-jsx" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-atom"/></svg> SVG to JSX</a>
+          <a href="/svg-rasterizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-image-down"/></svg> SVG to Raster</a>
+          <a href="/cron-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-clock"/></svg> Cron Decoder</a>
+          <a href="/snippet-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-code-xml"/></svg> Code Snippet to Image</a>
+          <a href="/text-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-diff"/></svg> Text Diff</a>
+          <a href="/markdown-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-pen-line"/></svg> Markdown Preview</a>
+          <a href="/semver-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-tag"/></svg> SemVer Checker</a>
+          <a href="/jwt-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-key-round"/></svg> JWT Decoder</a>
+          <a href="/base64" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-binary"/></svg> Base64 Encoder / Decoder</a>
+          <a href="/url-tools" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-link"/></svg> URL Encoder / Query String Builder</a>
+          <a href="/sql-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-database"/></svg> SQL Formatter</a>
+          <a href="/css-specificity" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crosshair"/></svg> CSS Specificity Calculator</a>
+          <a href="/svg-optimizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-feather"/></svg> SVG Optimizer</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Text</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/word-counter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-whole-word"/></svg> Word Counter &amp; Text Analyzer</a>
+          <a href="/case-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-case-sensitive"/></svg> Case Converter</a>
+          <a href="/text-lines" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-list-filter"/></svg> Text Line Tools</a>
+          <a href="/html-to-md" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-down"/></svg> HTML to Markdown</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Design</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/gradients" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-palette"/></svg> Gradients</a>
+          <a href="/blob" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shapes"/></svg> Blob Generator</a>
+          <a href="/waves" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-waves"/></svg> Wave Generator</a>
+          <a href="/box-shadow" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-square-stack"/></svg> CSS Box Shadow Generator</a>
+          <a href="/unit-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ruler"/></svg> CSS Unit Converter</a>
+          <a href="/aspect-ratio" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ratio"/></svg> Aspect Ratio Calculator</a>
+          <a href="/color-picker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pipette"/></svg> Color Picker</a>
+          <a href="/contrast-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-contrast"/></svg> Color Contrast Checker</a>
+          <a href="/palette-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-swatch-book"/></svg> Color Palette Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Image</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/image-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shrink"/></svg> Image Compressor</a>
+          <a href="/image-resizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-scaling"/></svg> Image Resizer</a>
+          <a href="/image-cropper" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crop"/></svg> Image Cropper</a>
+          <a href="/image-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-repeat"/></svg> Image Format Converter</a>
+          <a href="/image-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-stamp"/></svg> Image Watermark</a>
+          <a href="/color-blindness" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-eye"/></svg> Color Blindness Simulator</a>
+          <a href="/image-rotate" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-rotate-cw-square"/></svg> Image Rotate &amp; Flip</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">PDF</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/pdf-merger" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-combine"/></svg> PDF Merger</a>
+          <a href="/image-to-pdf" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-image"/></svg> Image to PDF</a>
+          <a href="/pdf-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-archive"/></svg> PDF Compressor</a>
+          <a href="/pdf-splitter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-split"/></svg> PDF Splitter</a>
+          <a href="/pdf-page-manager" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layers"/></svg> PDF Page Manager</a>
+          <a href="/pdf-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-droplet"/></svg> PDF Watermark</a>
+          <a href="/pdf-signature" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-signature"/></svg> PDF Signature</a>
+          <a href="/pdf-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-images"/></svg> PDF to Image</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Web / SEO</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/meta-tag-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-app-window"/></svg> Meta Tag Preview</a>
+          <a href="/user-agent-parser" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-monitor-smartphone"/></svg> User Agent Parser</a>
+          <a href="/og-image-builder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layout-template"/></svg> OG Image Builder</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Generators</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/qr-code-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-qr-code"/></svg> QR Code Generator</a>
+          <a href="/lorem-ipsum" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pilcrow"/></svg> Lorem Ipsum Generator</a>
+          <a href="/avatar-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-circle-user-round"/></svg> Avatar Generator</a>
+          <a href="/favicon-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-star"/></svg> Favicon Generator</a>
+          <a href="/uuid-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-fingerprint"/></svg> UUID Generator</a>
+          <a href="/wheel-of-names" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ferris-wheel"/></svg> Wheel of Names</a>
+          <a href="/barcode-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-barcode"/></svg> Barcode Generator</a>
+          <a href="/invoice-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-receipt-text"/></svg> Invoice Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Security</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/hash" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-hash"/></svg> Hash Generator</a>
+          <a href="/password-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-rectangle-ellipsis"/></svg> Password Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Audio</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/mp3-tag-editor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-music"/></svg> MP3 Tag Editor</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Time</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/pomodoro-timer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-timer"/></svg> Pomodoro Timer</a>
+          <a href="/timestamp" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-calendar-clock"/></svg> Unix Timestamp Converter</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- END:more-tools -->
+
+  <footer class="max-w-[1200px] mx-auto w-full py-8 px-6 border-t border-gray-800 text-center text-sm text-gray-600">
+    <div>&copy; <span id="year"></span> <a href="https://mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Irfan Maulana</a> &amp; Claude</div>
+    <div><span id="deploy-time"></span></div>
+    <div><span id="commit-sha"></span><a href="https://github.com/mazipan/html-tools" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Source</a></div>
+    <div><a href="design-system.html" rel="nofollow" class="text-blue-400 transition-colors">Design system</a></div>
+      <div><a href="https://baca-quran.id" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Baca Quran</a> · <a href="https://games.mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Games</a></div>
+  </footer>
+
+  <script>
+    // formatBytes, buildStoreZip, supportsMime, FORMAT_INFO are classic-script globals from image-utils.js
+
+    const MAX_FILES = 50;
+
+    // ════════════════════════════════════════════════════════════════
+    //  Small helpers
+    // ════════════════════════════════════════════════════════════════
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const latin1 = new TextDecoder('latin1');
+    const utf8 = new TextDecoder('utf-8');
+    const ascii = (b, s, e) => latin1.decode(b.subarray(s, e));
+    const startsWith = (b, off, str) => {
+      if (off + str.length > b.length) return false;
+      for (let i = 0; i < str.length; i++) if (b[off + i] !== str.charCodeAt(i)) return false;
+      return true;
+    };
+    function fmtNum(x, digits = 4) {
+      if (!isFinite(x)) return '—';
+      return String(Number(x.toFixed(digits)));
+    }
+    const ratVal = r => (r && r.d ? r.n / r.d : NaN);
+    const first = v => (Array.isArray(v) || ArrayBuffer.isView(v) ? v[0] : v);
+    const firstNum = v => { const f = first(v); return f && typeof f === 'object' ? ratVal(f) : f; };
+    const dateFmt = s => String(s).replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3');
+
+    // ════════════════════════════════════════════════════════════════
+    //  Tag table (IFD0 / ExifIFD / IFD1 share one namespace; GPS and
+    //  Interop each have their own).  [id, name, group, label?, fmt?, sensitive?]
+    //  Groups: C camera · E exposure · I image · D date · G gps · O other
+    // ════════════════════════════════════════════════════════════════
+    const ORIENT = { 1: 'Normal', 2: 'Mirrored horizontally', 3: 'Rotated 180°', 4: 'Mirrored vertically', 5: 'Mirrored horizontally, rotated 270° CW', 6: 'Rotated 90° CW', 7: 'Mirrored horizontally, rotated 90° CW', 8: 'Rotated 270° CW' };
+    const enumFmt = map => v => { const n = firstNum(v); return map[n] != null ? map[n] : `Unknown (${n})`; };
+    const EXPOSURE_PROGRAM = { 0: 'Not defined', 1: 'Manual', 2: 'Program AE', 3: 'Aperture priority', 4: 'Shutter priority', 5: 'Creative (slow speed)', 6: 'Action (high speed)', 7: 'Portrait', 8: 'Landscape', 9: 'Bulb' };
+    const METERING = { 0: 'Unknown', 1: 'Average', 2: 'Center-weighted average', 3: 'Spot', 4: 'Multi-spot', 5: 'Multi-segment (pattern)', 6: 'Partial', 255: 'Other' };
+    const LIGHT_SOURCE = { 0: 'Unknown', 1: 'Daylight', 2: 'Fluorescent', 3: 'Tungsten (incandescent)', 4: 'Flash', 9: 'Fine weather', 10: 'Cloudy', 11: 'Shade', 12: 'Daylight fluorescent', 13: 'Day white fluorescent', 14: 'Cool white fluorescent', 15: 'White fluorescent', 16: 'Warm white fluorescent', 17: 'Standard light A', 18: 'Standard light B', 19: 'Standard light C', 20: 'D55', 21: 'D65', 22: 'D75', 23: 'D50', 24: 'ISO studio tungsten', 255: 'Other' };
+    const COLOR_SPACE = { 1: 'sRGB', 2: 'Adobe RGB', 65535: 'Uncalibrated' };
+    const RES_UNIT = { 1: 'None', 2: 'Inches', 3: 'Centimeters' };
+    const COMPRESSION = { 1: 'Uncompressed', 2: 'CCITT 1D', 5: 'LZW', 6: 'JPEG (old-style)', 7: 'JPEG', 8: 'Deflate', 32773: 'PackBits', 34892: 'Lossy JPEG' };
+    const SENSING = { 1: 'Not defined', 2: 'One-chip color area', 3: 'Two-chip color area', 4: 'Three-chip color area', 5: 'Color sequential area', 7: 'Trilinear', 8: 'Color sequential linear' };
+    const NORMAL_LOW_HIGH = { 0: 'Normal', 1: 'Low', 2: 'High' };
+    const SHARPNESS = { 0: 'Normal', 1: 'Soft', 2: 'Hard' };
+
+    function fmtExposureTime(t) {
+      if (!isFinite(t) || t <= 0) return '—';
+      if (t >= 1) return `${fmtNum(t, 1)} s`;
+      return `1/${Math.round(1 / t)} s`;
+    }
+    function fmtFlash(v) {
+      const n = firstNum(v);
+      if (n == null || isNaN(n)) return '—';
+      if (n & 0x20) return 'No flash function';
+      const parts = [n & 1 ? 'Fired' : 'Did not fire'];
+      const mode = (n >> 3) & 3;
+      if (mode === 1) parts.push('compulsory');
+      else if (mode === 2) parts.push('suppressed');
+      else if (mode === 3) parts.push('auto');
+      const ret = (n >> 1) & 3;
+      if (n & 1 && ret === 2) parts.push('return not detected');
+      if (n & 1 && ret === 3) parts.push('return detected');
+      if (n & 0x40) parts.push('red-eye reduction');
+      return parts.join(', ');
+    }
+    const fmtVersion = v => {
+      const s = v instanceof Uint8Array ? ascii(v, 0, v.length) : String(v);
+      if (/^\d{4}$/.test(s)) return `${parseInt(s.slice(0, 2), 10)}.${s.slice(2).replace(/0$/, '') || '0'}`;
+      return s;
+    };
+    function decodeCharsetText(v, little) {
+      if (!(v instanceof Uint8Array)) return String(v);
+      if (v.length < 8) return ascii(v, 0, v.length).replace(/\0+$/, '').trim();
+      const code = ascii(v, 0, 8);
+      const body = v.subarray(8);
+      let s;
+      if (code.startsWith('UNICODE')) s = new TextDecoder(little ? 'utf-16le' : 'utf-16be').decode(body);
+      else if (code.startsWith('ASCII') || code === '\0\0\0\0\0\0\0\0') s = utf8.decode(body);
+      else s = utf8.decode(v);
+      s = s.replace(/\0+/g, '').trim();
+      return s || '(empty)';
+    }
+    const fmtUcs2 = v => (v instanceof Uint8Array ? new TextDecoder('utf-16le').decode(v).replace(/\0+$/, '') : String(v));
+    function fmtLensSpec(v) {
+      if (!Array.isArray(v) || v.length < 4) return genericFmt(v);
+      const [a, b, c, d] = v.map(ratVal);
+      const out = [];
+      if (isFinite(a)) out.push(isFinite(b) && b !== a ? `${fmtNum(a, 1)}–${fmtNum(b, 1)} mm` : `${fmtNum(a, 1)} mm`);
+      if (isFinite(c)) out.push(isFinite(d) && d !== c ? `f/${fmtNum(c, 1)}–${fmtNum(d, 1)}` : `f/${fmtNum(c, 1)}`);
+      return out.join(' ') || '—';
+    }
+    function fmtResolution(v, ctx) {
+      const n = firstNum(v);
+      const unit = firstNum(ctx.get(0x0128));
+      return `${fmtNum(n, 2)}${unit === 3 ? ' dpcm' : unit === 1 ? '' : ' dpi'}`;
+    }
+    const fmtDms = (v, ref) => {
+      if (!Array.isArray(v) || v.length < 3) return genericFmt(v);
+      const [d, m, s] = v.map(ratVal);
+      return `${fmtNum(d, 0)}° ${fmtNum(m, 0)}′ ${fmtNum(s, 2)}″ ${ref || ''}`.trim();
+    };
+    const dmsToDecimal = (v, ref) => {
+      if (!Array.isArray(v) || v.length < 3) return NaN;
+      const [d, m, s] = v.map(ratVal);
+      let dec = d + (m || 0) / 60 + (s || 0) / 3600;
+      if (ref === 'S' || ref === 'W') dec = -dec;
+      return dec;
+    };
+    const bearing = refTag => (v, ctx) => `${fmtNum(firstNum(v), 2)}° (${ctx.get(refTag) === 'M' ? 'magnetic' : 'true'} north)`;
+
+    // T(id, name, group, label, fmt, sensitive)
+    const MAIN_TAGS = new Map();
+    const GPS_TAGS = new Map();
+    const INTEROP_TAGS = new Map();
+    const T = (m, id, name, group, label, fmt, sensitive) => m.set(id, { name, group, label, fmt, sensitive });
+    [
+      [0x00fe, 'NewSubfileType', 'I'], [0x0100, 'ImageWidth', 'I', 'Image width', v => `${firstNum(v)} px`],
+      [0x0101, 'ImageLength', 'I', 'Image height', v => `${firstNum(v)} px`], [0x0102, 'BitsPerSample', 'I'],
+      [0x0103, 'Compression', 'I', null, enumFmt(COMPRESSION)], [0x0106, 'PhotometricInterpretation', 'I'],
+      [0x010e, 'ImageDescription', 'O', 'Description'], [0x010f, 'Make', 'C'], [0x0110, 'Model', 'C'],
+      [0x0111, 'StripOffsets', 'O'], [0x0112, 'Orientation', 'I', null, enumFmt(ORIENT)],
+      [0x0115, 'SamplesPerPixel', 'I'], [0x0116, 'RowsPerStrip', 'O'], [0x0117, 'StripByteCounts', 'O'],
+      [0x011a, 'XResolution', 'I', 'Horizontal resolution', fmtResolution], [0x011b, 'YResolution', 'I', 'Vertical resolution', fmtResolution],
+      [0x011c, 'PlanarConfiguration', 'I'], [0x0128, 'ResolutionUnit', 'I', null, enumFmt(RES_UNIT)],
+      [0x012d, 'TransferFunction', 'I'], [0x0131, 'Software', 'C'], [0x0132, 'DateTime', 'D', 'Modified', dateFmt],
+      [0x013b, 'Artist', 'O', null, null, true], [0x013c, 'HostComputer', 'O', null, null, true],
+      [0x013e, 'WhitePoint', 'I'], [0x013f, 'PrimaryChromaticities', 'I'],
+      [0x0201, 'JPEGInterchangeFormat', 'O', 'Thumbnail offset'], [0x0202, 'JPEGInterchangeFormatLength', 'O', 'Thumbnail length'],
+      [0x0211, 'YCbCrCoefficients', 'I', 'YCbCr coefficients'], [0x0212, 'YCbCrSubSampling', 'I', 'YCbCr subsampling'],
+      [0x0213, 'YCbCrPositioning', 'I', 'YCbCr positioning', enumFmt({ 1: 'Centered', 2: 'Co-sited' })],
+      [0x0214, 'ReferenceBlackWhite', 'I'], [0x02bc, 'ApplicationNotes', 'O', 'XMP (in TIFF)'],
+      [0x4746, 'Rating', 'O'], [0x4749, 'RatingPercent', 'O', 'Rating percent'],
+      [0x8298, 'Copyright', 'O', null, null, true], [0x829a, 'ExposureTime', 'E', 'Exposure time', v => fmtExposureTime(firstNum(v))],
+      [0x829d, 'FNumber', 'E', 'Aperture', v => `f/${fmtNum(firstNum(v), 1)}`], [0x83bb, 'IPTC-NAA', 'O', 'IPTC data'],
+      [0x8649, 'PhotoshopSettings', 'O', 'Photoshop settings'], [0x8773, 'InterColorProfile', 'I', 'ICC profile (in TIFF)'],
+      [0x8822, 'ExposureProgram', 'E', null, enumFmt(EXPOSURE_PROGRAM)], [0x8824, 'SpectralSensitivity', 'E'],
+      [0x8827, 'ISOSpeedRatings', 'E', 'ISO', v => `ISO ${firstNum(v)}`], [0x8828, 'OECF', 'O', 'OECF'],
+      [0x8830, 'SensitivityType', 'E'], [0x8831, 'StandardOutputSensitivity', 'E'], [0x8832, 'RecommendedExposureIndex', 'E'],
+      [0x8833, 'ISOSpeed', 'E', 'ISO speed'], [0x9000, 'ExifVersion', 'O', 'EXIF version', fmtVersion],
+      [0x9003, 'DateTimeOriginal', 'D', 'Taken', dateFmt], [0x9004, 'DateTimeDigitized', 'D', 'Digitized', dateFmt],
+      [0x9010, 'OffsetTime', 'D', 'Time zone (modified)'], [0x9011, 'OffsetTimeOriginal', 'D', 'Time zone (taken)'],
+      [0x9012, 'OffsetTimeDigitized', 'D', 'Time zone (digitized)'],
+      [0x9101, 'ComponentsConfiguration', 'I', null, v => (v instanceof Uint8Array ? [...v].map(c => ['-', 'Y', 'Cb', 'Cr', 'R', 'G', 'B'][c] || '?').join(' ') : genericFmt(v))],
+      [0x9102, 'CompressedBitsPerPixel', 'I'],
+      [0x9201, 'ShutterSpeedValue', 'E', 'Shutter speed', v => fmtExposureTime(Math.pow(2, -firstNum(v)))],
+      [0x9202, 'ApertureValue', 'E', 'Aperture value', v => `f/${fmtNum(Math.pow(Math.SQRT2, firstNum(v)), 1)}`],
+      [0x9203, 'BrightnessValue', 'E', null, v => `${fmtNum(firstNum(v), 2)} EV`],
+      [0x9204, 'ExposureBiasValue', 'E', 'Exposure compensation', v => { const n = firstNum(v); return `${n > 0 ? '+' : ''}${fmtNum(n, 2)} EV`; }],
+      [0x9205, 'MaxApertureValue', 'E', 'Max aperture', v => `f/${fmtNum(Math.pow(Math.SQRT2, firstNum(v)), 1)}`],
+      [0x9206, 'SubjectDistance', 'E', null, v => { const n = firstNum(v); return n === 0 ? 'Unknown' : n > 4e9 ? 'Infinity' : `${fmtNum(n, 2)} m`; }],
+      [0x9207, 'MeteringMode', 'E', null, enumFmt(METERING)], [0x9208, 'LightSource', 'E', null, enumFmt(LIGHT_SOURCE)],
+      [0x9209, 'Flash', 'E', null, fmtFlash], [0x920a, 'FocalLength', 'E', 'Focal length', v => `${fmtNum(firstNum(v), 1)} mm`],
+      [0x9214, 'SubjectArea', 'E'], [0x927c, 'MakerNote', 'O', 'Maker note', v => {
+        const n = v.length || 0;
+        const head = v instanceof Uint8Array ? ascii(v, 0, Math.min(10, n)).match(/^[A-Za-z][A-Za-z ]{2,}/) : null;
+        return `${formatBytes(n)} of manufacturer-specific data${head ? ` (${head[0].trim()})` : ''} — not decoded`;
+      }],
+      [0x9286, 'UserComment', 'O', 'User comment', (v, ctx) => decodeCharsetText(v, ctx.little), true],
+      [0x9290, 'SubSecTime', 'D', 'Sub-second (modified)'], [0x9291, 'SubSecTimeOriginal', 'D', 'Sub-second (taken)'],
+      [0x9292, 'SubSecTimeDigitized', 'D', 'Sub-second (digitized)'],
+      [0x9400, 'AmbientTemperature', 'O', null, v => `${fmtNum(firstNum(v), 1)} °C`], [0x9401, 'Humidity', 'O'], [0x9402, 'Pressure', 'O'],
+      [0x9403, 'WaterDepth', 'O'], [0x9404, 'Acceleration', 'O'], [0x9405, 'CameraElevationAngle', 'O'],
+      [0x9c9b, 'XPTitle', 'O', 'Title (Windows)', fmtUcs2], [0x9c9c, 'XPComment', 'O', 'Comment (Windows)', fmtUcs2, true],
+      [0x9c9d, 'XPAuthor', 'O', 'Author (Windows)', fmtUcs2, true], [0x9c9e, 'XPKeywords', 'O', 'Keywords (Windows)', fmtUcs2],
+      [0x9c9f, 'XPSubject', 'O', 'Subject (Windows)', fmtUcs2],
+      [0xa000, 'FlashpixVersion', 'O', 'FlashPix version', fmtVersion], [0xa001, 'ColorSpace', 'I', null, enumFmt(COLOR_SPACE)],
+      [0xa002, 'PixelXDimension', 'I', 'Pixel width', v => `${firstNum(v)} px`], [0xa003, 'PixelYDimension', 'I', 'Pixel height', v => `${firstNum(v)} px`],
+      [0xa004, 'RelatedSoundFile', 'O'], [0xa20b, 'FlashEnergy', 'E'],
+      [0xa20e, 'FocalPlaneXResolution', 'C'], [0xa20f, 'FocalPlaneYResolution', 'C'],
+      [0xa210, 'FocalPlaneResolutionUnit', 'C', null, enumFmt(RES_UNIT)], [0xa214, 'SubjectLocation', 'E'],
+      [0xa215, 'ExposureIndex', 'E'], [0xa217, 'SensingMethod', 'C', null, enumFmt(SENSING)],
+      [0xa300, 'FileSource', 'O', null, v => (firstNum(v) === 3 ? 'Digital camera' : genericFmt(v))],
+      [0xa301, 'SceneType', 'O', null, v => (firstNum(v) === 1 ? 'Directly photographed' : genericFmt(v))],
+      [0xa302, 'CFAPattern', 'C', 'CFA pattern'], [0xa401, 'CustomRendered', 'I', null, enumFmt({ 0: 'Normal', 1: 'Custom' })],
+      [0xa402, 'ExposureMode', 'E', null, enumFmt({ 0: 'Auto', 1: 'Manual', 2: 'Auto bracket' })],
+      [0xa403, 'WhiteBalance', 'E', null, enumFmt({ 0: 'Auto', 1: 'Manual' })],
+      [0xa404, 'DigitalZoomRatio', 'E', 'Digital zoom', v => { const n = firstNum(v); return n === 0 || n === 1 ? 'None' : `${fmtNum(n, 2)}×`; }],
+      [0xa405, 'FocalLengthIn35mmFilm', 'E', 'Focal length (35 mm equiv.)', v => `${firstNum(v)} mm`],
+      [0xa406, 'SceneCaptureType', 'E', null, enumFmt({ 0: 'Standard', 1: 'Landscape', 2: 'Portrait', 3: 'Night' })],
+      [0xa407, 'GainControl', 'E', null, enumFmt({ 0: 'None', 1: 'Low gain up', 2: 'High gain up', 3: 'Low gain down', 4: 'High gain down' })],
+      [0xa408, 'Contrast', 'E', null, enumFmt(NORMAL_LOW_HIGH)], [0xa409, 'Saturation', 'E', null, enumFmt(NORMAL_LOW_HIGH)],
+      [0xa40a, 'Sharpness', 'E', null, enumFmt(SHARPNESS)], [0xa40b, 'DeviceSettingDescription', 'O'],
+      [0xa40c, 'SubjectDistanceRange', 'E', null, enumFmt({ 0: 'Unknown', 1: 'Macro', 2: 'Close', 3: 'Distant' })],
+      [0xa420, 'ImageUniqueID', 'O', 'Image unique ID', null, true], [0xa430, 'CameraOwnerName', 'C', 'Owner name', null, true],
+      [0xa431, 'BodySerialNumber', 'C', 'Body serial number', null, true], [0xa432, 'LensSpecification', 'C', 'Lens specification', fmtLensSpec],
+      [0xa433, 'LensMake', 'C', 'Lens make'], [0xa434, 'LensModel', 'C', 'Lens model'],
+      [0xa435, 'LensSerialNumber', 'C', 'Lens serial number', null, true], [0xa460, 'CompositeImage', 'O'],
+      [0xa500, 'Gamma', 'I'], [0xc4a5, 'PrintIM', 'O', 'PrintIM'], [0xea1c, 'Padding', 'O', 'Padding', v => `${formatBytes(v.length || 0)}`],
+      [0xea1d, 'OffsetSchema', 'O'],
+    ].forEach(a => T(MAIN_TAGS, ...a));
+
+    [
+      [0x00, 'GPSVersionID', 'G', 'GPS version', v => (v instanceof Uint8Array ? [...v].join('.') : genericFmt(v))],
+      [0x01, 'GPSLatitudeRef', 'G', 'hide'], [0x02, 'GPSLatitude', 'G', 'Latitude', (v, ctx) => fmtDms(v, ctx.get(0x01)), true],
+      [0x03, 'GPSLongitudeRef', 'G', 'hide'], [0x04, 'GPSLongitude', 'G', 'Longitude', (v, ctx) => fmtDms(v, ctx.get(0x03)), true],
+      [0x05, 'GPSAltitudeRef', 'G', 'hide'],
+      [0x06, 'GPSAltitude', 'G', 'Altitude', (v, ctx) => `${fmtNum(firstNum(v), 1)} m ${firstNum(ctx.get(0x05)) === 1 ? 'below' : 'above'} sea level`, true],
+      [0x07, 'GPSTimeStamp', 'G', 'Time (UTC)', v => (Array.isArray(v) ? v.map(ratVal).map((x, i) => (i < 2 ? String(Math.round(x)).padStart(2, '0') : fmtNum(x, 2).padStart(2, '0'))).join(':') + ' UTC' : genericFmt(v))],
+      [0x08, 'GPSSatellites', 'G', 'Satellites'], [0x09, 'GPSStatus', 'G', 'Status', v => ({ A: 'Measurement active', V: 'Measurement void' }[v] || v)],
+      [0x0a, 'GPSMeasureMode', 'G', 'Measure mode', v => ({ 2: '2D', 3: '3D' }[v] || v)], [0x0b, 'GPSDOP', 'G', 'Dilution of precision'],
+      [0x0c, 'GPSSpeedRef', 'G', 'hide'],
+      [0x0d, 'GPSSpeed', 'G', 'Speed', (v, ctx) => `${fmtNum(firstNum(v), 2)} ${{ K: 'km/h', M: 'mph', N: 'knots' }[ctx.get(0x0c)] || 'km/h'}`],
+      [0x0e, 'GPSTrackRef', 'G', 'hide'], [0x0f, 'GPSTrack', 'G', 'Direction of movement', bearing(0x0e)],
+      [0x10, 'GPSImgDirectionRef', 'G', 'hide'], [0x11, 'GPSImgDirection', 'G', 'Camera direction', bearing(0x10), true],
+      [0x12, 'GPSMapDatum', 'G', 'Map datum'], [0x13, 'GPSDestLatitudeRef', 'G', 'hide'],
+      [0x14, 'GPSDestLatitude', 'G', 'Destination latitude', (v, ctx) => fmtDms(v, ctx.get(0x13)), true],
+      [0x15, 'GPSDestLongitudeRef', 'G', 'hide'], [0x16, 'GPSDestLongitude', 'G', 'Destination longitude', (v, ctx) => fmtDms(v, ctx.get(0x15)), true],
+      [0x17, 'GPSDestBearingRef', 'G', 'hide'], [0x18, 'GPSDestBearing', 'G', 'Destination bearing', bearing(0x17)],
+      [0x19, 'GPSDestDistanceRef', 'G', 'hide'],
+      [0x1a, 'GPSDestDistance', 'G', 'Destination distance', (v, ctx) => `${fmtNum(firstNum(v), 2)} ${{ K: 'km', M: 'mi', N: 'nmi' }[ctx.get(0x19)] || 'km'}`],
+      [0x1b, 'GPSProcessingMethod', 'G', 'Processing method', (v, ctx) => decodeCharsetText(v, ctx.little)],
+      [0x1c, 'GPSAreaInformation', 'G', 'Area information', (v, ctx) => decodeCharsetText(v, ctx.little), true],
+      [0x1d, 'GPSDateStamp', 'G', 'Date (UTC)', dateFmt], [0x1e, 'GPSDifferential', 'G', 'Differential correction', enumFmt({ 0: 'No', 1: 'Yes' })],
+      [0x1f, 'GPSHPositioningError', 'G', 'Horizontal accuracy', v => `± ${fmtNum(firstNum(v), 1)} m`],
+    ].forEach(a => T(GPS_TAGS, ...a));
+
+    [
+      [0x0001, 'InteroperabilityIndex', 'O', 'Interop index'], [0x0002, 'InteroperabilityVersion', 'O', 'Interop version', fmtVersion],
+      [0x1000, 'RelatedImageFileFormat', 'O'], [0x1001, 'RelatedImageWidth', 'O'], [0x1002, 'RelatedImageLength', 'O', 'Related image height'],
+    ].forEach(a => T(INTEROP_TAGS, ...a));
+
+    const humanize = name => {
+      const s = name.replace(/^GPS/, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2');
+      return s.split(' ').map((w, i) => (i === 0 ? w : /^[A-Z0-9]{2,}$/.test(w) ? w : w.toLowerCase())).join(' ');
+    };
+
+    function genericFmt(v) {
+      if (v == null) return '—';
+      if (typeof v === 'string') return v.trim() || '(empty)';
+      if (v instanceof Uint8Array) {
+        const n = v.length;
+        if (n && n <= 64 && [...v].every(c => (c >= 32 && c < 127) || c === 0)) return ascii(v, 0, n).replace(/\0+$/, '') || '(empty)';
+        if (n <= 16) return [...v].map(c => c.toString(16).padStart(2, '0')).join(' ');
+        return `${formatBytes(n)} of binary data`;
+      }
+      if (Array.isArray(v)) {
+        const fmtOne = x => (x && typeof x === 'object' ? (x.d ? fmtNum(x.n / x.d) : '—') : String(x));
+        const shown = v.slice(0, 8).map(fmtOne).join(', ');
+        return v.length > 8 ? `${shown}, … (${v.length} values)` : shown;
+      }
+      return String(v);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  TIFF / EXIF IFD parser — both byte orders, all baseline types
+    // ════════════════════════════════════════════════════════════════
+    const TYPE_SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4 };
+
+    function parseTiff(bytes) {
+      const len = bytes.length;
+      if (len < 8) throw new Error('EXIF block too short');
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, len);
+      const bo = dv.getUint16(0);
+      if (bo !== 0x4949 && bo !== 0x4d4d) throw new Error('Bad TIFF byte-order mark');
+      const little = bo === 0x4949;
+      if (dv.getUint16(2, little) !== 42) throw new Error('Bad TIFF magic');
+      const u16 = o => dv.getUint16(o, little);
+      const u32 = o => dv.getUint32(o, little);
+
+      function readValue(type, count, off) {
+        switch (type) {
+          case 1: case 7: return bytes.slice(off, off + count);
+          case 2: { let e = off + count; while (e > off && bytes[e - 1] === 0) e--; return utf8.decode(bytes.subarray(off, e)); }
+          case 3: return Array.from({ length: count }, (_, i) => u16(off + i * 2));
+          case 8: return Array.from({ length: count }, (_, i) => dv.getInt16(off + i * 2, little));
+          case 4: case 13: return Array.from({ length: count }, (_, i) => u32(off + i * 4));
+          case 9: return Array.from({ length: count }, (_, i) => dv.getInt32(off + i * 4, little));
+          case 5: return Array.from({ length: count }, (_, i) => ({ n: u32(off + i * 8), d: u32(off + i * 8 + 4) }));
+          case 10: return Array.from({ length: count }, (_, i) => ({ n: dv.getInt32(off + i * 8, little), d: dv.getInt32(off + i * 8 + 4, little) }));
+          case 6: return Array.from({ length: count }, (_, i) => dv.getInt8(off + i));
+          case 11: return Array.from({ length: count }, (_, i) => dv.getFloat32(off + i * 4, little));
+          case 12: return Array.from({ length: count }, (_, i) => dv.getFloat64(off + i * 8, little));
+        }
+        return null;
+      }
+
+      const visited = new Set();
+      const ifds = { ifd0: [], exif: [], gps: [], interop: [], ifd1: [] };
+      let truncated = 0;
+      function readIfd(off, kind) {
+        if (!off || off + 2 > len || visited.has(off)) return 0;
+        visited.add(off);
+        const n = u16(off);
+        if (n > 1000) throw new Error('Implausible IFD entry count');
+        for (let i = 0; i < n; i++) {
+          const e = off + 2 + i * 12;
+          if (e + 12 > len) { truncated++; break; }
+          const tag = u16(e), type = u16(e + 2), count = u32(e + 4);
+          const size = TYPE_SIZE[type];
+          if (!size) continue;
+          const total = size * count;
+          const valOff = total <= 4 ? e + 8 : u32(e + 8);
+          if (valOff + total > len || total > 16 * 1024 * 1024) { truncated++; continue; }
+          const value = readValue(type, count, valOff);
+          ifds[kind].push({ tag, type, count, value, valOff });
+          if (kind === 'ifd0' || kind === 'ifd1') {
+            if (tag === 0x8769) readIfd(value[0], 'exif');
+            else if (tag === 0x8825) readIfd(value[0], 'gps');
+          }
+          if (kind === 'exif' && tag === 0xa005) readIfd(value[0], 'interop');
+        }
+        const next = off + 2 + n * 12;
+        return next + 4 <= len ? u32(next) : 0;
+      }
+      const ifd1Off = readIfd(u32(4), 'ifd0');
+      if (ifd1Off) readIfd(ifd1Off, 'ifd1');
+      return { little, ifds, truncated, bytes };
+    }
+
+    // Turn a parsed TIFF into display rows.
+    function tiffToRows(tiff, rows, urls) {
+      const { ifds, little, bytes } = tiff;
+      const POINTERS = new Set([0x8769, 0x8825, 0xa005]);
+      const emit = (list, table, isGps) => {
+        const ctxMap = new Map(list.map(e => [e.tag, e.value]));
+        const ctx = { get: t => ctxMap.get(t), little };
+        for (const e of list) {
+          if (!isGps && POINTERS.has(e.tag)) continue;
+          const def = table.get(e.tag);
+          if (def && def.label === 'hide') continue;
+          let value;
+          try { value = def && def.fmt ? def.fmt(e.value, ctx) : genericFmt(e.value); }
+          catch (_) { value = genericFmt(e.value); }
+          rows.push({
+            group: def ? def.group : 'O',
+            label: def ? def.label || humanize(def.name) : `Unknown tag 0x${e.tag.toString(16).padStart(4, '0')}`,
+            value,
+            title: `${def ? def.name : 'Unknown'} · 0x${e.tag.toString(16).padStart(4, '0')}`,
+            sensitive: !!(def && def.sensitive),
+          });
+        }
+      };
+      emit(ifds.ifd0, MAIN_TAGS);
+      emit(ifds.exif, MAIN_TAGS);
+      emit(ifds.gps, GPS_TAGS, true);
+      emit(ifds.interop, INTEROP_TAGS);
+
+      // IFD1 = embedded thumbnail. Summarise it in one row (and show it).
+      const t1 = new Map(ifds.ifd1.map(e => [e.tag, e.value]));
+      const tOff = firstNum(t1.get(0x0201)), tLen = firstNum(t1.get(0x0202));
+      if (tOff && tLen && tOff + tLen <= bytes.length) {
+        const url = URL.createObjectURL(new Blob([bytes.slice(tOff, tOff + tLen)], { type: 'image/jpeg' }));
+        urls.push(url);
+        rows.push({ group: 'O', label: 'Embedded thumbnail', value: `JPEG, ${formatBytes(tLen)} — may show the uncropped original`, img: url, title: 'IFD1 thumbnail', sensitive: true });
+      } else if (ifds.ifd1.length) {
+        rows.push({ group: 'O', label: 'Embedded thumbnail', value: `${ifds.ifd1.length} IFD1 tags`, title: 'IFD1' });
+      }
+
+      let gps = null;
+      const g = new Map(ifds.gps.map(e => [e.tag, e.value]));
+      const lat = dmsToDecimal(g.get(0x02), g.get(0x01)), lon = dmsToDecimal(g.get(0x04), g.get(0x03));
+      if (isFinite(lat) && isFinite(lon)) gps = { lat, lon };
+      const orientation = firstNum(new Map(ifds.ifd0.map(e => [e.tag, e.value])).get(0x0112));
+      const tagCount = ifds.ifd0.length + ifds.exif.length + ifds.gps.length + ifds.interop.length + ifds.ifd1.length;
+      return { gps, orientation, tagCount };
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Container walkers — each returns a list of "blocks" with byte ranges
+    //  and a classification, used by both the viewer and the stripper.
+    // ════════════════════════════════════════════════════════════════
+    function detectFormat(b) {
+      if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpeg';
+      if (startsWith(b, 0, '\x89PNG\r\n\x1a\n')) return 'png';
+      if (startsWith(b, 0, 'RIFF') && startsWith(b, 8, 'WEBP')) return 'webp';
+      if (startsWith(b, 4, 'ftyp')) {
+        const brand = ascii(b, 8, 12);
+        if (/hei|hev|mif1|msf1/.test(brand)) return 'heic';
+        if (/avi/.test(brand)) return 'avif';
+      }
+      return null;
+    }
+
+    // ── JPEG ──────────────────────────────────────────────────────
+    function walkJpeg(b) {
+      const segs = [{ kind: 'soi', start: 0, end: 2 }];
+      let i = 2, trailing = null, w = 0, h = 0;
+      while (i < b.length) {
+        if (b[i] !== 0xff) throw new Error(`Unexpected byte at offset ${i} — file may be corrupt`);
+        while (b[i + 1] === 0xff) i++; // fill bytes
+        const m = b[i + 1];
+        if (m === undefined) break;
+        if (m === 0xd9) { segs.push({ kind: 'eoi', marker: m, start: i, end: i + 2 }); if (i + 2 < b.length) trailing = { start: i + 2, end: b.length }; break; }
+        if (m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { segs.push({ kind: 'marker', marker: m, start: i, end: i + 2 }); i += 2; continue; }
+        if (i + 4 > b.length) throw new Error('Truncated JPEG segment');
+        const len = (b[i + 2] << 8) | b[i + 3];
+        const end = i + 2 + len;
+        if (len < 2 || end > b.length) throw new Error('Truncated JPEG segment');
+        segs.push({ kind: 'seg', marker: m, start: i, end, data: i + 4 });
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc && !w) {
+          h = (b[i + 5] << 8) | b[i + 6];
+          w = (b[i + 7] << 8) | b[i + 8];
+        }
+        i = end;
+        if (m === 0xda) {
+          // Entropy-coded scan: runs until the next marker that isn't
+          // byte-stuffing (FF00), a restart marker (FFD0–D7) or fill (FFFF).
+          let k = i;
+          while (k + 1 < b.length) {
+            if (b[k] === 0xff) {
+              const n = b[k + 1];
+              if (n !== 0 && n !== 0xff && !(n >= 0xd0 && n <= 0xd7)) break;
+            }
+            k++;
+          }
+          if (k + 1 >= b.length) k = b.length;
+          segs.push({ kind: 'entropy', start: i, end: k });
+          i = k;
+        }
+      }
+      return { segs, trailing, w, h };
+    }
+
+    function classifyJpegSeg(b, s) {
+      const m = s.marker, d = s.data, size = s.end - s.start;
+      if (m === 0xe0) return { label: startsWith(b, d, 'JFIF') ? 'APP0 JFIF header' : startsWith(b, d, 'JFXX') ? 'APP0 JFIF extension' : 'APP0', meta: false };
+      if (m === 0xe1) {
+        if (startsWith(b, d, 'Exif\0')) return { label: 'APP1 EXIF', meta: 'exif', size };
+        if (startsWith(b, d, 'http://ns.adobe.com/xap/1.0/\0')) return { label: 'APP1 XMP', meta: 'xmp', size };
+        if (startsWith(b, d, 'http://ns.adobe.com/xmp/extension/\0')) return { label: 'APP1 Extended XMP', meta: 'xmp', size };
+        return { label: 'APP1 (other)', meta: 'app', size };
+      }
+      if (m === 0xe2) {
+        if (startsWith(b, d, 'ICC_PROFILE\0')) return { label: 'APP2 ICC color profile', meta: 'icc', size };
+        if (startsWith(b, d, 'MPF\0')) return { label: 'APP2 Multi-Picture Format index', meta: 'app', size };
+        return { label: 'APP2 (other)', meta: 'app', size };
+      }
+      if (m === 0xed) return { label: startsWith(b, d, 'Photoshop 3.0\0') ? 'APP13 Photoshop / IPTC' : 'APP13', meta: 'iptc', size };
+      // APP14 "Adobe" carries the color transform flag a decoder needs for
+      // CMYK/YCCK JPEGs — it is not metadata, so it is always kept.
+      if (m === 0xee && startsWith(b, d, 'Adobe')) return { label: 'APP14 Adobe color transform', meta: false };
+      if (m >= 0xe3 && m <= 0xef) {
+        const id = ascii(b, d, Math.min(d + 16, s.end)).split('\0')[0].replace(/[^\x20-\x7e]/g, '');
+        return { label: `APP${m - 0xe0}${id ? ` ${id}` : ''}`, meta: 'app', size };
+      }
+      if (m === 0xfe) return { label: 'COM comment', meta: 'comment', size };
+      return { label: null, meta: false };
+    }
+
+    // ── PNG ───────────────────────────────────────────────────────
+    function walkPng(b) {
+      const chunks = [];
+      let i = 8, trailing = null, w = 0, h = 0;
+      const dv = new DataView(b.buffer, b.byteOffset, b.length);
+      while (i + 12 <= b.length) {
+        const len = dv.getUint32(i);
+        const type = ascii(b, i + 4, i + 8);
+        const end = i + 12 + len;
+        if (end > b.length) throw new Error(`Truncated PNG chunk ${type}`);
+        chunks.push({ type, start: i, end, data: i + 8, len });
+        if (type === 'IHDR') { w = dv.getUint32(i + 8); h = dv.getUint32(i + 12); }
+        i = end;
+        if (type === 'IEND') { if (i < b.length) trailing = { start: i, end: b.length }; break; }
+      }
+      return { chunks, trailing, w, h };
+    }
+    const PNG_META = { eXIf: 'exif', tEXt: 'text', zTXt: 'text', iTXt: 'text', tIME: 'time' };
+
+    async function inflate(bytes) {
+      if (typeof DecompressionStream === 'undefined') throw new Error('no DecompressionStream');
+      const ds = new DecompressionStream('deflate');
+      const buf = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+      return new Uint8Array(buf);
+    }
+
+    // ── WebP ──────────────────────────────────────────────────────
+    function walkWebp(b) {
+      const dv = new DataView(b.buffer, b.byteOffset, b.length);
+      const riffEnd = Math.min(b.length, 8 + dv.getUint32(4, true));
+      const chunks = [];
+      let i = 12, w = 0, h = 0;
+      while (i + 8 <= riffEnd) {
+        const type = ascii(b, i, i + 4);
+        const len = dv.getUint32(i + 4, true);
+        const dataEnd = i + 8 + len;
+        if (dataEnd > b.length) throw new Error(`Truncated WebP chunk ${type}`);
+        const end = Math.min(dataEnd + (len & 1), b.length);
+        chunks.push({ type, start: i, end, data: i + 8, len });
+        if (type === 'VP8X') { w = 1 + (b[i + 12] | (b[i + 13] << 8) | (b[i + 14] << 16)); h = 1 + (b[i + 15] | (b[i + 16] << 8) | (b[i + 17] << 16)); }
+        else if (type === 'VP8 ' && !w) { w = dv.getUint16(i + 14, true) & 0x3fff; h = dv.getUint16(i + 16, true) & 0x3fff; }
+        else if (type === 'VP8L' && !w) { const v = dv.getUint32(i + 9, true); w = (v & 0x3fff) + 1; h = ((v >> 14) & 0x3fff) + 1; }
+        i = end;
+      }
+      return { chunks, w, h, trailing: riffEnd < b.length ? { start: riffEnd, end: b.length } : null };
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Analyze: rows for the viewer + block list (what Remove will do)
+    // ════════════════════════════════════════════════════════════════
+    async function analyze(b, format) {
+      const rows = [], blocks = [], urls = [], notes = [];
+      let gps = null, orientation = null, tagCount = 0, xmp = [], w = 0, h = 0;
+      const addTiff = (tiffBytes, where) => {
+        try {
+          const t = parseTiff(tiffBytes);
+          const r = tiffToRows(t, rows, urls);
+          gps = gps || r.gps;
+          orientation = orientation || r.orientation;
+          tagCount += r.tagCount;
+          if (t.truncated) notes.push(`${t.truncated} EXIF entr${t.truncated === 1 ? 'y' : 'ies'} pointed outside the ${where} block and were skipped.`);
+        } catch (err) {
+          notes.push(`Could not parse the ${where} block: ${err.message}.`);
+        }
+      };
+
+      if (format === 'jpeg') {
+        const j = walkJpeg(b);
+        w = j.w; h = j.h;
+        for (const s of j.segs) {
+          if (s.kind !== 'seg') continue;
+          const c = classifyJpegSeg(b, s);
+          if (!c.meta) { if (c.label) blocks.push({ label: c.label, size: s.end - s.start, meta: false }); continue; }
+          blocks.push({ label: c.label, size: s.end - s.start, meta: c.meta });
+          if (c.meta === 'exif') addTiff(b.subarray(s.data + 6, s.end), 'APP1 EXIF');
+          else if (c.meta === 'xmp' && c.label === 'APP1 XMP') xmp.push(utf8.decode(b.subarray(s.data + 29, s.end)));
+          else if (c.meta === 'comment') rows.push({ group: 'O', label: 'JPEG comment', value: utf8.decode(b.subarray(s.data, s.end)).trim() || '(empty)', title: 'COM segment', sensitive: true });
+          else if (c.meta === 'icc') rows.push({ group: 'I', label: 'Color profile', value: `ICC profile embedded (${formatBytes(s.end - s.start)})`, title: 'APP2 ICC_PROFILE' });
+        }
+        if (j.trailing) blocks.push({ label: 'Data after end-of-image (e.g. depth map, gain map, MPF images)', size: j.trailing.end - j.trailing.start, meta: 'trailing' });
+      } else if (format === 'png') {
+        const p = walkPng(b);
+        w = p.w; h = p.h;
+        for (const c of p.chunks) {
+          const kind = PNG_META[c.type] || (c.type === 'iCCP' ? 'icc' : false);
+          if (!kind) continue;
+          const data = b.subarray(c.data, c.data + c.len);
+          let label = `${c.type} chunk`;
+          if (kind === 'exif') {
+            label = 'eXIf chunk (EXIF)';
+            addTiff(startsWith(data, 0, 'Exif\0\0') ? data.subarray(6) : data, 'eXIf');
+          } else if (kind === 'icc') {
+            const name = ascii(data, 0, Math.max(0, data.indexOf(0)));
+            label = 'iCCP chunk (ICC color profile)';
+            rows.push({ group: 'I', label: 'Color profile', value: `${name || 'ICC profile'} (${formatBytes(c.len)})`, title: 'iCCP' });
+          } else if (kind === 'time') {
+            const dv = new DataView(data.buffer, data.byteOffset, data.length);
+            const pad = n => String(n).padStart(2, '0');
+            rows.push({ group: 'D', label: 'Last modified (PNG)', value: `${dv.getUint16(0)}-${pad(data[2])}-${pad(data[3])} ${pad(data[4])}:${pad(data[5])}:${pad(data[6])} UTC`, title: 'tIME' });
+          } else if (kind === 'text') {
+            const z = data.indexOf(0);
+            const keyword = ascii(data, 0, z < 0 ? data.length : z);
+            let text = '';
+            try {
+              if (c.type === 'tEXt') text = ascii(data, z + 1, data.length);
+              else if (c.type === 'zTXt') text = latin1.decode(await inflate(data.subarray(z + 2)));
+              else {
+                const compressed = data[z + 1] === 1;
+                let p2 = z + 3;
+                p2 = data.indexOf(0, p2) + 1; // language tag
+                p2 = data.indexOf(0, p2) + 1; // translated keyword
+                const body = data.subarray(p2);
+                text = utf8.decode(compressed ? await inflate(body) : body);
+              }
+            } catch (_) { text = `(${formatBytes(c.len)} — could not decompress)`; }
+            label = `${c.type} chunk “${keyword}”`;
+            if (/^XML:com\.adobe\.xmp$/i.test(keyword)) { xmp.push(text); label = `${c.type} chunk (XMP)`; }
+            else if (/^Raw profile type (exif|APP1)$/i.test(keyword)) {
+              // ImageMagick stores EXIF as a hex dump: "\nexif\n   <len>\n<hex…>"
+              const hex = text.split('\n').slice(3).join('').replace(/\s+/g, '');
+              const raw = new Uint8Array((hex.match(/../g) || []).map(x => parseInt(x, 16)));
+              addTiff(startsWith(raw, 0, 'Exif\0\0') ? raw.subarray(6) : raw, keyword);
+              label = `${c.type} chunk (EXIF, ImageMagick hex)`;
+            } else {
+              rows.push({ group: 'O', label: `Text: ${keyword}`, value: text.length > 2000 ? `${text.slice(0, 2000)}…` : text || '(empty)', title: `${c.type} chunk`, sensitive: /author|comment|copyright|description|source/i.test(keyword) });
+            }
+          }
+          blocks.push({ label, size: c.end - c.start, meta: kind });
+        }
+        if (p.trailing) blocks.push({ label: 'Data after IEND', size: p.trailing.end - p.trailing.start, meta: 'trailing' });
+      } else if (format === 'webp') {
+        const wp = walkWebp(b);
+        w = wp.w; h = wp.h;
+        for (const c of wp.chunks) {
+          const data = b.subarray(c.data, c.data + c.len);
+          if (c.type === 'EXIF') {
+            blocks.push({ label: 'EXIF chunk', size: c.end - c.start, meta: 'exif' });
+            addTiff(startsWith(data, 0, 'Exif\0\0') ? data.subarray(6) : data, 'EXIF chunk');
+          } else if (c.type === 'XMP ') {
+            blocks.push({ label: 'XMP chunk', size: c.end - c.start, meta: 'xmp' });
+            xmp.push(utf8.decode(data));
+          } else if (c.type === 'ICCP') {
+            blocks.push({ label: 'ICCP chunk (ICC color profile)', size: c.end - c.start, meta: 'icc' });
+            rows.push({ group: 'I', label: 'Color profile', value: `ICC profile embedded (${formatBytes(c.len)})`, title: 'ICCP' });
+          } else if (c.type === 'VP8X') {
+            const f = data[0];
+            const flags = [f & 0x20 && 'ICC', f & 0x10 && 'alpha', f & 0x08 && 'EXIF', f & 0x04 && 'XMP', f & 0x02 && 'animation'].filter(Boolean);
+            rows.push({ group: 'I', label: 'WebP features', value: flags.join(', ') || 'none', title: 'VP8X flags' });
+          }
+        }
+        if (wp.trailing) blocks.push({ label: 'Data after RIFF container', size: wp.trailing.end - wp.trailing.start, meta: 'trailing' });
+      }
+
+      if (xmp.length) {
+        const total = xmp.reduce((a, s) => a + s.length, 0);
+        rows.push({ group: 'O', label: 'XMP packet', value: `${formatBytes(total)} of XML — see “Raw XMP” below`, title: 'XMP', sensitive: true });
+        if (!gps && xmp.some(s => /GPSLatitude/.test(s))) {
+          const lat = xmp.join('').match(/GPSLatitude(?:="|>)([^"<]+)/), lon = xmp.join('').match(/GPSLongitude(?:="|>)([^"<]+)/);
+          const toDec = s => { const m = s && s.match(/^(\d+),([\d.]+)([NSEW])$/); return m ? (+m[1] + +m[2] / 60) * (/[SW]/.test(m[3]) ? -1 : 1) : NaN; };
+          const la = toDec(lat && lat[1]), lo = toDec(lon && lon[1]);
+          gps = isFinite(la) && isFinite(lo) ? { lat: la, lon: lo, xmp: true } : { xmp: true };
+        }
+      }
+      return { rows, blocks, urls, notes, gps, orientation, tagCount, xmp, w, h };
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  Strip — byte-level, no re-encode
+    // ════════════════════════════════════════════════════════════════
+    const shouldRemove = (meta, keepIcc) => !!meta && !(meta === 'icc' && keepIcc);
+
+    function concat(parts) {
+      const total = parts.reduce((a, p) => a + p.length, 0);
+      const out = new Uint8Array(total);
+      let o = 0;
+      for (const p of parts) { out.set(p, o); o += p.length; }
+      return out;
+    }
+
+    function stripJpeg(b, keepIcc) {
+      const { segs } = walkJpeg(b);
+      const parts = [];
+      for (const s of segs) {
+        if (s.kind === 'seg') {
+          const c = classifyJpegSeg(b, s);
+          if (shouldRemove(c.meta, keepIcc)) continue;
+        }
+        parts.push(b.subarray(s.start, s.end));
+      }
+      return concat(parts); // trailing data after EOI is dropped
+    }
+
+    function stripPng(b, keepIcc) {
+      const { chunks } = walkPng(b);
+      const parts = [b.subarray(0, 8)];
+      for (const c of chunks) {
+        const kind = PNG_META[c.type] || (c.type === 'iCCP' ? 'icc' : false);
+        if (shouldRemove(kind, keepIcc)) continue;
+        parts.push(b.subarray(c.start, c.end));
+      }
+      return concat(parts);
+    }
+
+    function stripWebp(b, keepIcc) {
+      const { chunks } = walkWebp(b);
+      const parts = [];
+      for (const c of chunks) {
+        if (c.type === 'EXIF' || c.type === 'XMP ') continue;
+        if (c.type === 'ICCP' && !keepIcc) continue;
+        let chunk = b.subarray(c.start, c.end);
+        if (c.type === 'VP8X') {
+          chunk = chunk.slice();
+          chunk[8] &= ~(0x08 | 0x04 | (keepIcc ? 0 : 0x20));
+        }
+        parts.push(chunk);
+      }
+      const body = concat(parts);
+      const out = new Uint8Array(12 + body.length);
+      out.set(b.subarray(0, 12));
+      new DataView(out.buffer).setUint32(4, 4 + body.length, true);
+      out.set(body, 12);
+      return out;
+    }
+
+    const STRIP = { jpeg: stripJpeg, png: stripPng, webp: stripWebp };
+    const MIME = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+    const LABEL = { jpeg: 'JPEG', png: 'PNG', webp: 'WebP' };
+
+    // ════════════════════════════════════════════════════════════════
+    //  State + UI
+    // ════════════════════════════════════════════════════════════════
+    const $ = id => document.getElementById(id);
+    const dropEl = $('drop'), fileInput = $('file-input'), errorBar = $('error-bar');
+    const appPanel = $('app-panel'), workspace = $('workspace'), listWrap = $('list-wrap'), fileList = $('file-list'), detail = $('detail');
+    const keepIccEl = $('keep-icc'), zipBtn = $('zip-btn'), zipLabel = $('zip-btn-label'), clearBtn = $('clear-btn');
+
+    let items = [];
+    let selectedId = null;
+    let nextId = 1;
+
+    function showError(msg) {
+      errorBar.textContent = msg;
+      errorBar.classList.toggle('hidden', !msg);
+    }
+
+    function cleanName(name, format) {
+      const i = name.lastIndexOf('.');
+      const stem = i > 0 ? name.slice(0, i) : name;
+      const ext = i > 0 ? name.slice(i + 1) : { jpeg: 'jpg', png: 'png', webp: 'webp' }[format];
+      return `${stem}-clean.${ext}`;
+    }
+
+    async function computeClean(item) {
+      const keepIcc = keepIccEl.checked;
+      try {
+        const out = STRIP[item.format](item.bytes, keepIcc);
+        const verify = await analyze(out, item.format);
+        item.clean = {
+          bytes: out,
+          removed: item.bytes.length - out.length,
+          leftover: verify.blocks.filter(bl => shouldRemove(bl.meta, keepIcc)).length,
+        };
+        verify.urls.forEach(u => URL.revokeObjectURL(u));
+      } catch (err) {
+        item.clean = { error: err.message };
+      }
+    }
+
+    async function handleFiles(files) {
+      showError('');
+      const errors = [];
+      let room = MAX_FILES - items.length;
+      if (files.length > room) errors.push(`Only ${MAX_FILES} files at a time — ${files.length - Math.max(room, 0)} skipped.`);
+      for (const file of files.slice(0, Math.max(room, 0))) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const format = detectFormat(bytes);
+        if (!format || !STRIP[format]) {
+          errors.push(`${file.name}: ${format === 'heic' ? 'HEIC/HEIF isn’t supported — export as JPEG first.' : format === 'avif' ? 'AVIF isn’t supported yet.' : 'not a JPEG, PNG, or WebP file.'}`);
+          continue;
+        }
+        const item = { id: nextId++, name: file.name || `pasted.${format === 'jpeg' ? 'jpg' : format}`, size: bytes.length, bytes, format, url: URL.createObjectURL(file) };
+        try {
+          item.info = await analyze(bytes, format);
+        } catch (err) {
+          errors.push(`${item.name}: ${err.message}`);
+          URL.revokeObjectURL(item.url);
+          continue;
+        }
+        await computeClean(item);
+        items.push(item);
+        if (!selectedId) selectedId = item.id;
+      }
+      if (errors.length) showError(errors.join(' '));
+      render();
+    }
+
+    function hasRemovable(item) { return item.clean && !item.clean.error && item.clean.removed > 0; }
+
+    function render() {
+      const n = items.length;
+      appPanel.classList.toggle('hidden', n === 0);
+      $('drop-empty').classList.toggle('hidden', n > 0);
+      $('drop-compact').classList.toggle('hidden', n === 0);
+      dropEl.classList.toggle('compact', n > 0);
+      dropEl.classList.toggle('p-8', n === 0);
+      const batch = n >= 2;
+      workspace.classList.toggle('is-batch', batch);
+      listWrap.classList.toggle('hidden', !batch);
+      const removable = items.filter(hasRemovable).length;
+      zipBtn.classList.toggle('hidden', !batch || removable === 0);
+      zipLabel.textContent = `Remove from ${removable} file${removable === 1 ? '' : 's'} (zip)`;
+      if (batch) renderList();
+      renderDetail();
+    }
+
+    function itemMeta(it) {
+      const parts = [LABEL[it.format], formatBytes(it.size)];
+      if (it.info.tagCount) parts.push(`${it.info.tagCount} EXIF tags`);
+      return parts.join(' · ');
+    }
+
+    function renderList() {
+      fileList.innerHTML = items.map(it => {
+        const badge = it.info.gps ? '<span class="badge badge-warn">GPS</span>'
+          : hasRemovable(it) ? '<span class="badge badge-queued">Metadata</span>'
+          : '<span class="badge badge-done">Clean</span>';
+        return `<button type="button" class="ex-item${it.id === selectedId ? ' is-selected' : ''}" data-id="${it.id}" aria-pressed="${it.id === selectedId}">
+          <img src="${it.url}" alt="">
+          <span class="min-w-0"><span class="ex-item-name block">${esc(it.name)}</span><span class="ex-item-meta block">${esc(itemMeta(it))}</span></span>
+          ${badge}
+        </button>`;
+      }).join('');
+    }
+
+    fileList.addEventListener('click', e => {
+      const btn = e.target.closest('.ex-item');
+      if (!btn) return;
+      selectedId = Number(btn.dataset.id);
+      renderList();
+      renderDetail();
+    });
+
+    const GROUPS = [['C', 'Camera'], ['E', 'Exposure'], ['I', 'Image'], ['D', 'Date'], ['G', 'GPS'], ['O', 'Other']];
+
+    function renderDetail() {
+      const it = items.find(x => x.id === selectedId) || items[0];
+      if (!it) { detail.innerHTML = ''; return; }
+      selectedId = it.id;
+      const info = it.info;
+      const keepIcc = keepIccEl.checked;
+      const rows = [
+        { group: 'I', label: 'Format', value: `${LABEL[it.format]} — ${formatBytes(it.size)}` },
+        ...(info.w && info.h ? [{ group: 'I', label: 'Dimensions', value: `${info.w} × ${info.h} px` }] : []),
+        ...info.rows,
+      ];
+      const sensitiveCount = info.rows.filter(r => r.sensitive).length;
+      const metaBlocks = info.blocks.filter(bl => bl.meta);
+
+      let html = `<div class="ex-summary">
+        <div class="ex-thumb"><img src="${it.url}" alt="Preview of ${esc(it.name)}"></div>
+        <div class="min-w-0">
+          <h2 class="text-lg font-semibold text-white break-all">${esc(it.name)}</h2>
+          <p class="text-xs text-gray-500 mt-0.5">${esc(itemMeta(it))}</p>
+          <div class="flex flex-wrap gap-1.5 mt-2.5">
+            ${info.tagCount ? `<span class="badge badge-working">${info.tagCount} EXIF tags</span>` : '<span class="badge badge-queued">No EXIF</span>'}
+            ${info.gps ? '<span class="badge badge-warn">GPS location</span>' : ''}
+            ${sensitiveCount ? `<span class="badge badge-warn">${sensitiveCount} personal field${sensitiveCount === 1 ? '' : 's'}</span>` : ''}
+            ${info.xmp.length ? '<span class="badge badge-working">XMP</span>' : ''}
+            ${metaBlocks.length ? '' : '<span class="badge badge-done">No metadata blocks</span>'}
+          </div>`;
+
+      if (it.clean.error) {
+        html += `<p class="error-bar mt-3">Can’t strip this file: ${esc(it.clean.error)}</p>`;
+      } else if (it.clean.removed > 0) {
+        html += `<div class="mt-4 flex flex-wrap items-center gap-3">
+            <button type="button" class="btn btn-primary" id="remove-btn"><svg class="icon" aria-hidden="true"><use href="#lu-eraser"/></svg> Remove metadata</button>
+            <span class="stats text-gray-400">${formatBytes(it.size)} → ${formatBytes(it.clean.bytes.length)} <span class="delta-good">(−${formatBytes(it.clean.removed)})</span></span>
+          </div>
+          <p class="text-xs text-gray-500 mt-2">Downloads <span class="font-mono">${esc(cleanName(it.name, it.format))}</span> — pixels untouched, ${it.clean.leftover ? `<span class="delta-bad">${it.clean.leftover} block(s) could not be removed</span>` : 'verified free of EXIF / XMP / text metadata'}${keepIcc && metaBlocks.some(bl => bl.meta === 'icc') ? ', color profile kept' : ''}.</p>`;
+      } else {
+        html += `<p class="text-sm text-gray-400 mt-4">Nothing to remove${keepIcc && metaBlocks.some(bl => bl.meta === 'icc') ? ' (only a color profile, which you chose to keep)' : ''} — this file is already clean.</p>`;
+      }
+      html += '</div></div>';
+
+      if (info.gps) {
+        const coords = isFinite(info.gps.lat) ? `${info.gps.lat.toFixed(6)}, ${info.gps.lon.toFixed(6)}` : null;
+        html += `<div class="warn-bar mt-5" role="note">
+          <strong>Location data found.</strong> This photo ${info.gps.xmp ? 'has GPS coordinates in its XMP packet' : 'records where it was taken'}${coords ? ` — <span class="font-mono">${coords}</span>` : ''}.
+          Anyone you send the original file to can read it. Use “Remove metadata” before sharing.
+          ${coords ? `<button type="button" class="btn btn-secondary btn-sm ml-1" id="copy-coords" data-coords="${coords}"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy coordinates</button>` : ''}
+        </div>`;
+      }
+      if (info.orientation && info.orientation !== 1 && it.clean.removed > 0 && it.format === 'jpeg') {
+        html += `<p class="text-xs text-gray-500 mt-3">Heads-up: the EXIF orientation is “${esc(ORIENT[info.orientation] || info.orientation)}”. Removing EXIF also removes that flag, so some viewers will show the clean copy sideways — use <a href="image-rotate.html" class="text-blue-400">Image Rotate</a> afterwards if needed.</p>`;
+      }
+      if (info.notes.length) html += `<p class="text-xs text-gray-500 mt-3">${info.notes.map(esc).join(' ')}</p>`;
+
+      for (const [g, title] of GROUPS) {
+        const gr = rows.filter(r => r.group === g);
+        if (!gr.length) continue;
+        if (g === 'G' && info.gps && isFinite(info.gps.lat)) {
+          gr.unshift({ label: 'Decimal coordinates', value: `${info.gps.lat.toFixed(6)}, ${info.gps.lon.toFixed(6)}`, sensitive: true, title: 'Computed from latitude/longitude' });
+        }
+        html += `<section class="ex-group"><h2>${title} <span class="ex-count">${gr.length}</span></h2><table class="ex-table"><tbody>`;
+        for (const r of gr) {
+          html += `<tr${r.sensitive ? ' class="is-sensitive"' : ''}><th scope="row"${r.title ? ` title="${esc(r.title)}"` : ''}>${esc(r.label)}</th><td>${esc(r.value)}${r.img ? `<img src="${r.img}" alt="Embedded EXIF thumbnail">` : ''}</td></tr>`;
+        }
+        html += '</tbody></table></section>';
+      }
+      if (sensitiveCount) html += '<p class="text-xs text-gray-500 mt-2"><span class="inline-block w-1.5 h-1.5 rounded-full align-middle" style="background:#f59e0b"></span> marks fields that can identify you, your device, or where you were.</p>';
+
+      if (info.blocks.length) {
+        html += `<details class="disclosure mt-5"><summary>Metadata blocks in this file (${metaBlocks.length})</summary><div class="disclosure-content"><div class="disclosure-body">
+          <table class="ex-blocks"><tbody>${info.blocks.map(bl => {
+            const removed = shouldRemove(bl.meta, keepIcc);
+            const badge = !bl.meta ? '<span class="badge badge-queued">Structural · kept</span>' : removed ? '<span class="badge badge-error">Removed</span>' : '<span class="badge badge-done">Kept</span>';
+            return `<tr><td>${esc(bl.label)}</td><td class="num">${formatBytes(bl.size)}</td><td class="text-right">${badge}</td></tr>`;
+          }).join('')}</tbody></table>
+        </div></div></details>`;
+      }
+      if (info.xmp.length) {
+        html += `<details class="disclosure mt-3"><summary>Raw XMP</summary><div class="disclosure-content"><div class="disclosure-body"><pre class="ex-xmp">${esc(info.xmp.join('\n\n').trim())}</pre></div></div></details>`;
+      }
+      detail.innerHTML = html;
+    }
+
+    function downloadBlob(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    detail.addEventListener('click', e => {
+      const it = items.find(x => x.id === selectedId);
+      if (!it) return;
+      if (e.target.closest('#remove-btn') && hasRemovable(it)) {
+        downloadBlob(new Blob([it.clean.bytes], { type: MIME[it.format] }), cleanName(it.name, it.format));
+      }
+      const copy = e.target.closest('#copy-coords');
+      if (copy) {
+        navigator.clipboard?.writeText(copy.dataset.coords).then(() => {
+          copy.lastChild.textContent = ' Copied';
+          setTimeout(() => { copy.lastChild.textContent = ' Copy coordinates'; }, 1500);
+        }).catch(() => {});
+      }
+    });
+
+    zipBtn.addEventListener('click', async () => {
+      const used = new Set();
+      const entries = items.filter(hasRemovable).map(it => {
+        let name = cleanName(it.name, it.format), k = 2;
+        while (used.has(name)) name = cleanName(it.name, it.format).replace(/(\.[^.]+)$/, `-${k++}$1`);
+        used.add(name);
+        return { name, blob: new Blob([it.clean.bytes], { type: MIME[it.format] }) };
+      });
+      if (!entries.length) return;
+      zipBtn.disabled = true;
+      const prev = zipLabel.textContent;
+      zipLabel.textContent = 'Zipping…';
+      try {
+        downloadBlob(await buildStoreZip(entries), 'metadata-removed.zip');
+      } finally {
+        zipBtn.disabled = false;
+        zipLabel.textContent = prev;
+      }
+    });
+
+    keepIccEl.addEventListener('change', async () => {
+      for (const it of items) await computeClean(it);
+      render();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      for (const it of items) { URL.revokeObjectURL(it.url); it.info.urls.forEach(u => URL.revokeObjectURL(u)); }
+      items = []; selectedId = null;
+      showError('');
+      render();
+    });
+
+    dropEl.addEventListener('click', () => fileInput.click());
+    dropEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+    fileInput.addEventListener('change', () => { if (fileInput.files?.length) handleFiles([...fileInput.files]); fileInput.value = ''; });
+    dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('dragover'); });
+    dropEl.addEventListener('dragleave', () => dropEl.classList.remove('dragover'));
+    dropEl.addEventListener('drop', e => {
+      e.preventDefault();
+      dropEl.classList.remove('dragover');
+      if (e.dataTransfer?.files?.length) handleFiles([...e.dataTransfer.files]);
+    });
+    document.addEventListener('paste', e => {
+      if (!e.clipboardData?.files?.length) return;
+      handleFiles([...e.clipboardData.files]);
+    });
+  </script>
+
+</body>
+</html>
