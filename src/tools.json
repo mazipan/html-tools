@@ -623,6 +623,38 @@
       "maxWidth": "1400px"
     },
     {
+      "slug": "color-blindness",
+      "name": "Color Blindness Simulator",
+      "icon": "👁️",
+      "svgIcon": "eye",
+      "category": "Image",
+      "card": "See how an image looks with protanopia, deuteranopia, tritanopia and more.",
+      "description": "See how any image appears with protanopia, deuteranopia, tritanopia, anomalous trichromacy and achromatopsia using the Machado 2009 model, compare with a before/after slider, and download PNGs. Runs in your browser — no uploads, no tracking.",
+      "faqs": [
+        {
+          "q": "Is my image uploaded anywhere?",
+          "a": "No. The image is decoded and processed pixel by pixel in your browser tab — nothing is uploaded, and closing the tab discards it."
+        },
+        {
+          "q": "How accurate are the simulations?",
+          "a": "They use the physiologically based model by Machado, Oliveira and Fernandes (2009), applied in linear RGB — the same approach used by many accessibility tools. Real color vision varies between people, so treat the views as a way to catch problems rather than an exact reproduction."
+        },
+        {
+          "q": "What is the difference between protanopia and protanomaly?",
+          "a": "Protanopia means the red-sensitive (L) cones are missing entirely; protanomaly means they are present but shifted, so reds look weaker and darker. The same pattern applies to deuteranopia/deuteranomaly (green) and tritanopia/tritanomaly (blue)."
+        },
+        {
+          "q": "Which type of color blindness is most common?",
+          "a": "Deuteranomaly (weak green cones), affecting around 5% of men. Red/green deficiencies together affect roughly 8% of men and 0.5% of women; blue/yellow types and complete color blindness are rare."
+        },
+        {
+          "q": "What should I fix if my design fails?",
+          "a": "Don't rely on color alone: add labels, icons, patterns or underlines to status colors, chart series and links, and keep a clear lightness difference between colors that must be told apart — if they still differ in the grayscale view, they work for nearly everyone."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
       "slug": "mp3-tag-editor",
       "name": "MP3 Tag Editor",
       "icon": "🎵",
@@ -809,6 +841,190 @@
         }
       ],
       "maxWidth": "1400px"
+    },
+    {
+      "slug": "box-shadow",
+      "name": "CSS Box Shadow Generator",
+      "icon": "🌑",
+      "svgIcon": "square-stack",
+      "category": "Design",
+      "card": "Build layered CSS box-shadows visually — copy CSS or a Tailwind shadow-[…] class.",
+      "description": "Build CSS box-shadow values visually — stack up to 8 layers, tweak offset, blur, spread, color and inset, start from presets, then copy CSS or a Tailwind shadow-[…] class. Runs in your browser, no tracking.",
+      "faqs": [
+        {
+          "q": "Can I stack multiple shadows?",
+          "a": "Yes. Add up to 8 layers; they're comma-joined into one box-shadow value. The first layer in the list is painted on top — drag the handle (or use the arrows) to reorder."
+        },
+        {
+          "q": "What's the difference between blur and spread?",
+          "a": "Blur softens the shadow's edge — larger values fade it out over a wider area. Spread grows (positive) or shrinks (negative) the shadow before blurring; a negative spread with a big Y offset gives the soft 'lifted card' look."
+        },
+        {
+          "q": "How do I use the Tailwind output?",
+          "a": "Paste the shadow-[…] class into your markup. Spaces are replaced with underscores, as Tailwind's arbitrary-value syntax requires; it works in Tailwind v3 (JIT) and v4."
+        },
+        {
+          "q": "What does inset do?",
+          "a": "It draws the shadow inside the element's border instead of outside, which makes the box look pressed in. Inset and outer layers can be mixed in the same value."
+        },
+        {
+          "q": "Is anything uploaded?",
+          "a": "No. The preview and the generated CSS are built entirely in your browser."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "unit-converter",
+      "name": "CSS Unit Converter",
+      "icon": "📏",
+      "svgIcon": "ruler",
+      "category": "Design",
+      "card": "Convert px ↔ rem, em, pt, %, vw/vh, and cm/mm/in — every field updates live.",
+      "description": "Convert px to rem, em, pt and % with a custom root font size, px to vw/vh/vmin/vmax at any viewport, and px to cm, mm or inches at 72, 96 or 300 DPI. Runs in your browser, no tracking.",
+      "faqs": [
+        {
+          "q": "How do I convert px to rem?",
+          "a": "Divide the pixel value by the root font size — 16px by default, so 24px = 1.5rem. Change the root font size if your site sets html { font-size } to something else, and every value updates."
+        },
+        {
+          "q": "What's the difference between rem and em?",
+          "a": "rem is relative to the root (html) font size, so it's the same everywhere on the page. em is relative to the parent element's font size, so it compounds when elements are nested. Set the parent size to match your context."
+        },
+        {
+          "q": "Why does 1in always equal 96px in CSS?",
+          "a": "CSS defines physical units against a 96 DPI reference pixel, so on screen 1in = 96px no matter the display. The DPI setting is for print work — e.g. how many pixels a 10 cm image needs at 300 DPI."
+        },
+        {
+          "q": "What does \"Use my screen\" do?",
+          "a": "It fills the viewport panel with your browser window's current inner width and height, so the vw/vh values match what you see right now."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "aspect-ratio",
+      "name": "Aspect Ratio Calculator",
+      "icon": "📐",
+      "svgIcon": "ratio",
+      "category": "Design",
+      "card": "Simplify W×H to a ratio, fill in a missing dimension, or compare two sizes.",
+      "description": "Simplify any width × height to its aspect ratio and nearest standard (16:9, 4:3, 21:9…), calculate the missing width or height for a ratio, and check whether two sizes match. Runs in your browser, no tracking.",
+      "faqs": [
+        {
+          "q": "How is the ratio simplified?",
+          "a": "Both sides are divided by their greatest common divisor (Euclid's algorithm), so 1920×1080 becomes 16:9. Sizes that don't reduce neatly, like 1366×768 (683:384), also show the nearest standard ratio and how far off they are."
+        },
+        {
+          "q": "How do I find the height for a 16:9 width?",
+          "a": "In \"Find the missing dimension\", pick 16:9 and type a width — the height is width × 9 ÷ 16. The lock keeps one side fixed when you switch to another ratio."
+        },
+        {
+          "q": "What's the CSS for a fixed aspect ratio?",
+          "a": "Use aspect-ratio: 16 / 9 on the element. For older browsers, the padding-top percentage (height ÷ width × 100%) on a wrapper gives the same shape; both are shown with copy buttons."
+        },
+        {
+          "q": "Why do two sizes show \"nearly the same\"?",
+          "a": "Some common sizes are rounded to whole pixels, so they're within 1% of a ratio without matching it exactly — 1366×768 vs 1920×1080 is the classic example."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "color-picker",
+      "name": "Color Picker",
+      "icon": "🎨",
+      "svgIcon": "pipette",
+      "category": "Design",
+      "card": "Pick or paste any color and convert it between HEX, RGB, HSL and OKLCH instantly.",
+      "description": "Pick a color or paste any HEX, RGB, HSL, HWB, OKLCH or named CSS color and convert it to every format, with alpha support, a harmony palette and ready-to-paste CSS variables. Runs in your browser — no installs, no tracking.",
+      "faqs": [
+        {
+          "q": "Which color formats can I paste?",
+          "a": "HEX (3, 4, 6 or 8 digits, with or without #), rgb()/rgba(), hsl()/hsla(), hwb(), oklch(), oklab(), plain 'r, g, b' triples and any CSS color name like rebeccapurple. The format is detected automatically — you can also paste anywhere on the page."
+        },
+        {
+          "q": "What is OKLCH and why is it shown?",
+          "a": "OKLCH is a perceptual color space (lightness, chroma, hue) supported natively in modern CSS. Equal lightness values look equally bright across hues, which makes it better than HSL for building palettes and adjusting shades."
+        },
+        {
+          "q": "How are the harmony colors calculated?",
+          "a": "The complementary, analogous and triadic swatches rotate the hue in OKLCH while keeping lightness and chroma, so they stay visually balanced. Colors that fall outside the sRGB gamut are brought back in by reducing chroma."
+        },
+        {
+          "q": "Can I pick a color from somewhere else on my screen?",
+          "a": "Yes, in browsers that support the EyeDropper API (Chrome and Edge on desktop). The Pick from screen button only appears where it works."
+        },
+        {
+          "q": "Is anything sent to a server?",
+          "a": "No. All conversions run as plain JavaScript in your browser tab — no uploads, no tracking."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "contrast-checker",
+      "name": "Color Contrast Checker",
+      "icon": "🔲",
+      "svgIcon": "contrast",
+      "category": "Design",
+      "card": "Check text and background colors against WCAG AA/AAA and get the nearest passing fix.",
+      "description": "Check any text and background color pair against WCAG 2.x AA and AAA contrast ratios for normal text, large text and UI components, preview the result, and get the closest passing color. Runs in your browser — no installs, no tracking.",
+      "faqs": [
+        {
+          "q": "What contrast ratio do I need for WCAG AA?",
+          "a": "4.5:1 for normal text and 3:1 for large text (at least 24px, or 18.66px bold) and for UI components such as input borders and icons. AAA raises text to 7:1 and large text to 4.5:1."
+        },
+        {
+          "q": "Why does 4.49:1 fail even though it rounds to 4.5?",
+          "a": "WCAG thresholds are absolute — the ratio is compared before rounding. The tool truncates the displayed value so a failing pair never shows a passing number."
+        },
+        {
+          "q": "How does the suggested fix work?",
+          "a": "It keeps your color's hue and chroma and moves only its OKLCH lightness, darker or lighter, by the smallest amount that reaches the selected target. You get one option that changes the text and one that changes the background."
+        },
+        {
+          "q": "What is the APCA score?",
+          "a": "APCA (Advanced Perceptual Contrast Algorithm) is the candidate contrast method for WCAG 3. It reports a lightness contrast value (Lc) that accounts for polarity and is shown for reference only — WCAG 2.x ratios are what audits test today."
+        },
+        {
+          "q": "Do transparent colors work?",
+          "a": "Yes. A semi-transparent background is composited over white and semi-transparent text over the background, then the contrast of the resulting colors is measured."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "palette-generator",
+      "name": "Color Palette Generator",
+      "icon": "🌈",
+      "svgIcon": "swatch-book",
+      "category": "Design",
+      "card": "Generate OKLCH color harmonies and a 50–950 shade scale, lock favorites, export anywhere.",
+      "description": "Generate color palettes from a base color — complementary, analogous, triadic, split-complementary, tetradic and monochromatic in OKLCH — plus a Tailwind-style 50–950 shade scale. Export CSS, Tailwind, JSON or PNG. Runs in your browser.",
+      "faqs": [
+        {
+          "q": "Why are the harmonies computed in OKLCH instead of HSL?",
+          "a": "OKLCH is perceptually uniform: rotating the hue keeps colors at the same apparent lightness and saturation. In HSL, yellow at 50% lightness looks far brighter than blue at 50%, so HSL harmonies often feel unbalanced."
+        },
+        {
+          "q": "How do locking and re-rolling work?",
+          "a": "Click the lock icon on any swatch to keep it, then press Space or Generate. Unlocked swatches get new colors; locked ones stay. If the base swatch is locked, the other colors are re-derived from it with small random variations."
+        },
+        {
+          "q": "How is the 50–950 shade scale built?",
+          "a": "Each step uses a fixed OKLCH lightness modeled on Tailwind's default palette, with chroma peaking in the middle of the scale and tapering toward the ends. Your exact base color replaces the closest step, which is outlined."
+        },
+        {
+          "q": "Which export formats are available?",
+          "a": "CSS custom properties, a Tailwind v4 @theme block, a Tailwind v3 tailwind.config.js snippet, JSON, and a PNG image of the palette and shade scale. Each can be copied or downloaded."
+        },
+        {
+          "q": "Is anything sent to a server?",
+          "a": "No. Palettes are generated with JavaScript in your browser, and random colors come from crypto.getRandomValues — nothing is uploaded or tracked."
+        }
+      ],
+      "maxWidth": "1200px"
     },
     {
       "slug": "snippet-to-image",
@@ -1132,6 +1348,162 @@
       "maxWidth": "900px"
     },
     {
+      "slug": "base64",
+      "name": "Base64 Encoder / Decoder",
+      "icon": "🔐",
+      "svgIcon": "binary",
+      "category": "Code",
+      "card": "Encode text or files to Base64 and decode back — UTF-8 safe, with Base64url support.",
+      "description": "Encode text or any file to Base64 (or a data: URI) and decode Base64 back to text or a downloadable file — UTF-8 safe, with a URL-safe Base64url toggle and clear errors for invalid input. Runs in your browser — no installs, no tracking.",
+      "faqs": [
+        {
+          "q": "Does it handle emoji and non-Latin text?",
+          "a": "Yes. Text is converted to UTF-8 bytes with TextEncoder before encoding, and decoded bytes go back through TextDecoder, so emoji, accents, and CJK characters survive the round trip — unlike a bare btoa() call, which throws on them."
+        },
+        {
+          "q": "What is the URL-safe (Base64url) option?",
+          "a": "Base64url swaps + for - and / for _ and drops the = padding, so the output can sit in URLs, filenames, and JWTs without escaping. The decoder accepts both alphabets, with or without padding, automatically."
+        },
+        {
+          "q": "Can I decode a data: URI or Base64 back into a file?",
+          "a": "Yes. In Decode → File mode, paste a data: URI or raw Base64. The tool detects the file type from the MIME prefix or the file's magic bytes, previews images, and lets you download the result with any file name."
+        },
+        {
+          "q": "Are my files uploaded anywhere?",
+          "a": "No. Files are read locally with FileReader and all encoding and decoding happens in your browser — nothing is sent to a server."
+        },
+        {
+          "q": "Why is the Base64 output bigger than my file?",
+          "a": "Base64 represents every 3 bytes as 4 ASCII characters, so output is about 33% larger than the input (plus a short prefix for data: URIs). It is an encoding, not compression or encryption."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "url-tools",
+      "name": "URL Encoder / Query String Builder",
+      "icon": "🔗",
+      "svgIcon": "link",
+      "category": "Code",
+      "card": "Percent-encode or decode URLs and build query strings in an editable table.",
+      "description": "Percent-encode or decode text and URLs (encodeURIComponent or encodeURI), then parse any URL into an editable, reorderable key/value table that rebuilds the query string live. Runs in your browser — no installs, no tracking.",
+      "faqs": [
+        {
+          "q": "What's the difference between Component and Full URL encoding?",
+          "a": "Component uses encodeURIComponent and escapes reserved characters such as / ? & = and #, which is right for a single query value or path segment. Full URL uses encodeURI and leaves URL syntax intact, which is right for encoding a whole address."
+        },
+        {
+          "q": "Should spaces be %20 or +?",
+          "a": "Both are common. %20 is the generic percent-encoding; + is the HTML form (application/x-www-form-urlencoded) convention used in many query strings. Toggle 'Space as +' to switch — the builder also picks the style your pasted URL already uses."
+        },
+        {
+          "q": "How does the query string builder work?",
+          "a": "Paste a URL or a bare query string and each parameter becomes a row. Edit keys or values, switch rows off without deleting them, drag the handle to reorder, or sort A→Z — the URL above and the result below update as you type. Repeated keys and value-less flags are preserved."
+        },
+        {
+          "q": "Why do I get a 'malformed percent-encoding' error?",
+          "a": "Decoding fails when a % isn't followed by two hex digits, or when the escaped bytes don't form valid UTF-8 (for example a truncated multi-byte character). Fix or remove the stray % and try again."
+        },
+        {
+          "q": "Is anything sent to a server?",
+          "a": "No. Everything uses the browser's built-in encodeURIComponent, decodeURIComponent and string parsing — your URLs never leave the page."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "sql-formatter",
+      "name": "SQL Formatter",
+      "icon": "🗄️",
+      "svgIcon": "database",
+      "category": "Code",
+      "card": "Beautify or minify SQL — dialects, indent width, and keyword case options.",
+      "description": "Format messy SQL into clean, consistently indented queries or minify it to one line — choose MySQL, PostgreSQL, SQLite, T-SQL, BigQuery and more, plus indent width and keyword case. Runs in your browser — no installs, no tracking.",
+      "faqs": [
+        {
+          "q": "Which SQL dialects are supported?",
+          "a": "Standard SQL, MySQL, MariaDB, PostgreSQL, SQLite, T-SQL (SQL Server), PL/SQL (Oracle), BigQuery, Snowflake, and Redshift. The dialect controls which keywords, operators, and identifier quotes (backticks, brackets, double quotes) the parser recognises."
+        },
+        {
+          "q": "Why do I get a parse error?",
+          "a": "The query probably uses syntax that the selected dialect doesn't know — for example backtick identifiers outside MySQL or square brackets outside T-SQL. Switch to the matching dialect. Incomplete statements (an unclosed parenthesis or string) also fail to parse."
+        },
+        {
+          "q": "Does minify change what my query does?",
+          "a": "No. Minify only collapses whitespace and strips -- and /* */ comments outside string literals and quoted identifiers; strings, quoted names, and PostgreSQL dollar-quoted bodies are copied verbatim."
+        },
+        {
+          "q": "Is my SQL sent to a server?",
+          "a": "No. Formatting uses the open-source sql-formatter library bundled into the page and runs entirely in your browser, so queries containing table names or data never leave your machine."
+        },
+        {
+          "q": "Are my settings remembered?",
+          "a": "Yes. Dialect, indentation, and keyword case are saved in your browser's localStorage and restored the next time you open the tool."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "css-specificity",
+      "name": "CSS Specificity Calculator",
+      "icon": "🎯",
+      "svgIcon": "crosshair",
+      "category": "Code",
+      "card": "Visualize and rank CSS selector specificity — :is(), :where(), :has() aware.",
+      "description": "Calculate CSS selector specificity per Selectors Level 4 — :is(), :not(), :has(), :where(), nth-child(of) and pseudo-elements handled — rank selectors as bars and see which one wins and why. Runs in your browser, no tracking.",
+      "faqs": [
+        {
+          "q": "How is specificity calculated?",
+          "a": "Each selector gets three counts: IDs, then classes/attributes/pseudo-classes, then types/pseudo-elements. They're compared left to right, so one ID beats any number of classes — (1,0,0) wins over (0,15,0)."
+        },
+        {
+          "q": "How do :is(), :not(), :has() and :where() count?",
+          "a": ":is(), :not() and :has() take the specificity of their most specific argument, so :is(.a, #b) counts as one ID. :where() always counts as zero, which makes it handy for low-priority defaults."
+        },
+        {
+          "q": "Do pseudo-elements like :before count?",
+          "a": "Yes — ::before, ::after and the legacy single-colon :before, :after, :first-line and :first-letter all count in the type column, like an element name."
+        },
+        {
+          "q": "Where do !important and inline styles fit?",
+          "a": "They aren't part of specificity. The cascade checks importance, origin and layers first, and inline styles beat any selector; specificity only decides between otherwise-equal declarations, with source order as the final tie-breaker."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "svg-optimizer",
+      "name": "SVG Optimizer",
+      "icon": "⚡",
+      "svgIcon": "feather",
+      "category": "Code",
+      "card": "Shrink SVG files with SVGO — strip editor junk, round paths, see savings and a diff.",
+      "description": "Optimize and minify SVG files with SVGO — remove editor metadata, comments, hidden elements and unused IDs, round path data, and compare size, gzip size and a line diff. Runs in your browser — no uploads, no tracking.",
+      "faqs": [
+        {
+          "q": "Is this the same as running SVGO on the command line?",
+          "a": "Yes — it uses SVGO's own browser build with the same plugins as its default preset. Each switch toggles a group of SVGO plugins, and the precision pills set SVGO's floatPrecision."
+        },
+        {
+          "q": "What precision should I choose?",
+          "a": "For icons and simple illustrations, 1–2 decimal places is usually visually identical and noticeably smaller. Use 3 or more for large, detailed artwork or anything that will be scaled up a lot."
+        },
+        {
+          "q": "Why is 'Remove <title>' off by default?",
+          "a": "The <title> element gives an SVG an accessible name for screen readers. Keep it for meaningful graphics; remove it only for purely decorative icons."
+        },
+        {
+          "q": "Is it safe to paste an SVG that contains scripts?",
+          "a": "Yes. The previews render through an <img> tag, where browsers never execute SVG scripts or event handlers, and the 'Remove scripts & event handlers' pass strips them from the output."
+        },
+        {
+          "q": "Do my SVG files get uploaded?",
+          "a": "No. Optimization runs entirely in your browser — files you open or drop are read locally and never sent to a server."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
       "slug": "pdf-merger",
       "name": "PDF Merger",
       "icon": "📄",
@@ -1453,6 +1825,38 @@
       "maxWidth": "900px"
     },
     {
+      "slug": "timestamp",
+      "name": "Unix Timestamp Converter",
+      "icon": "🕐",
+      "svgIcon": "calendar-clock",
+      "category": "Time",
+      "card": "Convert Unix epoch time to local, UTC, ISO 8601 and relative dates — and back.",
+      "description": "Convert Unix epoch timestamps in seconds, milliseconds, microseconds or nanoseconds (auto-detected) to local, UTC, ISO 8601 and relative time, or turn any date and UTC offset back into an epoch. Runs in your browser — no installs, no tracking.",
+      "faqs": [
+        {
+          "q": "How does it know whether my timestamp is in seconds or milliseconds?",
+          "a": "Auto mode looks at the number of digits: up to 11 is seconds, 12–14 milliseconds, 15–17 microseconds, and more is nanoseconds. A 'Detected' label shows the guess, and you can force any unit with the pills."
+        },
+        {
+          "q": "Which time zone are the results in?",
+          "a": "Timestamp → Date shows both your browser's local time (with its offset) and UTC. For Date → Timestamp, pick Local, UTC, or a fixed UTC offset such as +05:30 to say which zone the date you entered is in."
+        },
+        {
+          "q": "Can I convert negative timestamps or dates before 1970?",
+          "a": "Yes. Negative values count backwards from 1970-01-01T00:00:00Z, and the converter covers the full JavaScript date range of roughly ±275,000 years. Values outside it show an out-of-range error."
+        },
+        {
+          "q": "Does it handle leap seconds?",
+          "a": "No — and neither does Unix time. Every day is exactly 86,400 seconds in the Unix epoch, so leap seconds are ignored, matching how operating systems and databases store timestamps."
+        },
+        {
+          "q": "Can I link to a specific timestamp?",
+          "a": "Yes. Add ?t=<epoch> to the page URL (for example /timestamp?t=1700000000) and the converter opens with that value filled in."
+        }
+      ],
+      "maxWidth": "900px"
+    },
+    {
       "slug": "design-system",
       "name": "Design System",
       "icon": "🎛️",
@@ -1460,6 +1864,194 @@
       "category": "Internal",
       "description": "The components, tokens, and patterns shared across HTML Tools.",
       "internal": true
+    },
+    {
+      "slug": "word-counter",
+      "name": "Word Counter & Text Analyzer",
+      "icon": "🔢",
+      "svgIcon": "whole-word",
+      "category": "Text",
+      "card": "Words, characters, reading time, keyword density and readability scores.",
+      "description": "Count words, characters, sentences, paragraphs and lines as you type, estimate reading and speaking time, see top keywords with density, and check Flesch Reading Ease and Flesch-Kincaid grade. Runs in your browser.",
+      "faqs": [
+        {
+          "q": "Is my text sent anywhere?",
+          "a": "No. All counting and analysis runs locally in your browser — nothing is uploaded or stored."
+        },
+        {
+          "q": "How are words and sentences counted?",
+          "a": "The tool uses the browser's Intl.Segmenter, so contractions like \"don't\" count as one word and languages without spaces (Japanese, Chinese, Thai) are segmented properly. Characters are counted as visible graphemes, so an emoji with a skin-tone modifier counts once."
+        },
+        {
+          "q": "How is reading time calculated?",
+          "a": "Word count divided by a reading speed — 130 (slow), 200 (average, default) or 300 (fast) words per minute. Speaking time uses 130 wpm, a typical presentation pace."
+        },
+        {
+          "q": "What is the Flesch Reading Ease score?",
+          "a": "A 0–100 score based on sentence length and syllables per word; higher is easier. 60–70 is plain English, below 30 reads like academic text. The Flesch-Kincaid grade maps the same inputs to a US school grade. Syllables are estimated with an English heuristic, so treat scores as a guide."
+        },
+        {
+          "q": "What are stop words?",
+          "a": "Very common words such as \"the\", \"and\" or \"is\" that dominate frequency counts without saying much about the topic. They're hidden from the keyword table by default; switch the toggle off to include them."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "case-converter",
+      "name": "Case Converter",
+      "icon": "🔡",
+      "svgIcon": "case-sensitive",
+      "category": "Text",
+      "card": "camelCase, snake_case, kebab-case, Title Case and more — all at once.",
+      "description": "Convert text or identifiers between camelCase, PascalCase, snake_case, CONSTANT_CASE, kebab-case, COBOL-CASE, Train-Case, dot.case, path/case, Title Case, Sentence case, lowercase and UPPERCASE side by side, line by line.",
+      "faqs": [
+        {
+          "q": "How does it split words?",
+          "a": "It breaks on spaces and punctuation (- _ . /) and on case changes: myVariable → my, Variable; XMLHttpRequest → XML, Http, Request; v2Api → v2, Api. Digits stay attached to the word before them, so base64Encode becomes base64 + Encode."
+        },
+        {
+          "q": "Can I convert many names at once?",
+          "a": "Yes — each line is converted independently, so paste a whole list of column or variable names and copy each format in one click."
+        },
+        {
+          "q": "Does Title Case follow a style guide?",
+          "a": "It capitalises every word except short articles, conjunctions and prepositions (a, an, the, and, of, in, to…) unless they start or end the line. Lines containing spaces keep their punctuation for Title, Sentence, lower and UPPER case."
+        },
+        {
+          "q": "What does \"Copy all as JSON\" copy?",
+          "a": "A JSON object mapping each format name to its converted output, handy for documentation or test fixtures."
+        },
+        {
+          "q": "Is anything sent to a server?",
+          "a": "No. Conversion is plain JavaScript running in your browser."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "text-lines",
+      "name": "Text Line Tools",
+      "icon": "📃",
+      "svgIcon": "list-filter",
+      "category": "Text",
+      "card": "Sort, dedupe, shuffle, trim and number lines — or extract emails and URLs.",
+      "description": "Sort lines A→Z, naturally or by length, reverse or shuffle them, remove duplicates and blank lines, trim, add prefixes, suffixes and numbers — or extract emails, URLs, hashtags, @mentions and numbers into a clean list.",
+      "faqs": [
+        {
+          "q": "What is natural sort?",
+          "a": "Natural sort compares numbers by value instead of character by character, so \"item 2\" comes before \"item 10\". Plain A→Z puts \"item 10\" first because \"1\" sorts before \"2\"."
+        },
+        {
+          "q": "Is the shuffle truly random?",
+          "a": "Yes. It's a Fisher–Yates shuffle driven by crypto.getRandomValues with rejection sampling, so every ordering is equally likely. Click the shuffle-again button for a new order."
+        },
+        {
+          "q": "In what order are the options applied?",
+          "a": "Trim → remove empty lines → remove duplicates → sort/order → prefix and suffix → numbering. The line count above the output shows how many lines were removed."
+        },
+        {
+          "q": "What can Extract find?",
+          "a": "Email addresses, http(s) and www URLs (trailing punctuation trimmed, balanced parentheses kept), #hashtags, @mentions (email addresses excluded) and numbers including thousands separators, decimals and signs. Results can be de-duplicated and sorted."
+        },
+        {
+          "q": "Does my text leave the browser?",
+          "a": "No. All processing happens locally; nothing is uploaded or stored."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "html-to-md",
+      "name": "HTML to Markdown",
+      "icon": "⬇️",
+      "svgIcon": "file-down",
+      "category": "Text",
+      "card": "Convert HTML or copied web content into clean GitHub-flavored Markdown.",
+      "description": "Convert HTML to clean Markdown — headings, lists, links, images, fenced code, GFM tables, strikethrough and task lists, with ATX/Setext and bullet options. Runs in your browser — no uploads, no tracking.",
+      "faqs": [
+        {
+          "q": "Can I paste content straight from a web page?",
+          "a": "Yes. Copy any part of a page and paste it into the HTML box — the tool captures the rich HTML from your clipboard and converts it. Pasting HTML source from a code editor is kept as plain text."
+        },
+        {
+          "q": "Does it support tables and task lists?",
+          "a": "Yes. With 'GFM tables & tasks' on, tables become GitHub Flavored Markdown pipe tables with column alignment preserved, <del>/<s> become ~~strikethrough~~, and checkboxes in list items become - [x] / - [ ] task items."
+        },
+        {
+          "q": "What happens to tags Markdown can't express?",
+          "a": "By default they're unwrapped to their text. Turn on 'Preserve unknown HTML' to keep elements like <kbd>, <sup>, <mark> or <details> as inline HTML, which most Markdown renderers accept."
+        },
+        {
+          "q": "Is pasted HTML safe? Will scripts run?",
+          "a": "Nothing runs. The HTML is parsed into an inert document that is never inserted into the page; <script>, <style>, iframes, inline event handlers and javascript: links are stripped before conversion."
+        },
+        {
+          "q": "Does my HTML leave my browser?",
+          "a": "No. Conversion runs locally with the Turndown library bundled into the page — no upload, no server, no network request."
+        }
+      ],
+      "maxWidth": "1200px"
+    },
+    {
+      "slug": "hash",
+      "name": "Hash Generator",
+      "icon": "#️⃣",
+      "svgIcon": "hash",
+      "category": "Security",
+      "card": "MD5, SHA-1, SHA-256 and SHA-512 for text or files — plus checksum compare.",
+      "description": "Compute MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes of text or any file right in your browser, output as hex or Base64, and verify a download against an expected checksum. Nothing is uploaded.",
+      "faqs": [
+        {
+          "q": "Are my files uploaded to compute the hash?",
+          "a": "No. Files are read with the File API and hashed locally — SHA algorithms use the browser's built-in WebCrypto, and MD5 uses a small inline implementation. Nothing leaves your device."
+        },
+        {
+          "q": "How do I verify a downloaded file's checksum?",
+          "a": "Drop the file, then paste the published checksum into the Compare box. The matching algorithm row turns green. Lines copied from checksum files such as \"<hash>  filename\" or \"SHA256 (file) = <hash>\" are accepted, and the comparison ignores case."
+        },
+        {
+          "q": "Should I still use MD5 or SHA-1?",
+          "a": "Only for legacy compatibility or non-security checks such as spotting accidental corruption. Both have practical collision attacks, so prefer SHA-256 or SHA-512 for anything security-sensitive."
+        },
+        {
+          "q": "How is text hashed?",
+          "a": "Text is encoded as UTF-8 bytes exactly as typed, including spaces and line breaks, so the result matches what sha256sum or md5sum would print for a file with the same contents."
+        }
+      ],
+      "maxWidth": "900px"
+    },
+    {
+      "slug": "password-generator",
+      "name": "Password Generator",
+      "icon": "🔑",
+      "svgIcon": "rectangle-ellipsis",
+      "category": "Security",
+      "card": "Strong random passwords or memorable passphrases, with entropy and strength meter.",
+      "description": "Generate strong random passwords (4–128 characters) or memorable multi-word passphrases using your browser's cryptographic random generator. See entropy in bits, a strength meter and crack-time estimate. Nothing is sent anywhere.",
+      "faqs": [
+        {
+          "q": "How random are the passwords?",
+          "a": "Every character and word is drawn from crypto.getRandomValues, the browser's cryptographically secure generator, using rejection sampling so no character is more likely than another (no modulo bias)."
+        },
+        {
+          "q": "What does the entropy number mean?",
+          "a": "It's log2 of how many equally likely passwords the current settings can produce. Each extra bit doubles an attacker's work. Around 60 bits resists casual attacks; 80+ bits is strong even against offline cracking of a fast hash."
+        },
+        {
+          "q": "Password or passphrase — which should I use?",
+          "a": "Random passwords pack the most entropy per character, which suits password managers. Passphrases are easier to type and remember; six words from the built-in list give about 64 bits, and each extra word adds about 10.6 bits."
+        },
+        {
+          "q": "What does \"Include every selected set\" do?",
+          "a": "It guarantees at least one character from each enabled set (uppercase, lowercase, digits, symbols) for sites with composition rules. Passwords are regenerated until they qualify, so the result stays uniformly random, and the entropy figure accounts for the rule."
+        },
+        {
+          "q": "Are generated passwords stored?",
+          "a": "No. Only your option settings are saved in localStorage so they persist between visits; the passwords themselves are never stored or transmitted."
+        }
+      ],
+      "maxWidth": "900px"
     }
   ]
 }

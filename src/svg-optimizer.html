@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <include src="_partials/meta-base.html"></include>
+  <title>SVG Optimizer — HTML Tools</title>
+  <meta name="description" content="Optimize and minify SVG files with SVGO — strip editor metadata, round path data, see the byte savings and a live diff. Runs in your browser, no tracking.">
+  <link rel="canonical" href="https://tools.mazipan.space/svg-optimizer">
+  <meta property="og:title" content="SVG Optimizer — HTML Tools">
+  <meta property="og:description" content="Optimize and minify SVG files with SVGO — strip editor metadata, round path data, see the byte savings and a live diff. Runs in your browser, no tracking.">
+  <meta property="og:url" content="https://tools.mazipan.space/svg-optimizer">
+  <meta name="twitter:title" content="SVG Optimizer — HTML Tools">
+  <meta name="twitter:description" content="Optimize and minify SVG files with SVGO — strip editor metadata, round path data, see the byte savings and a live diff. Runs in your browser, no tracking.">
+  <include src="_partials/meta-social.html"></include>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-svg-optimizer.png">
+  <include src="_partials/head-fonts.html"></include>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .so-opts {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 0.6rem 1.25rem;
+      padding: 0.85rem 1rem;
+      border: 1px solid #1f2937;
+      border-radius: 0.5rem;
+      background: color-mix(in srgb, #111827 50%, transparent);
+    }
+    .so-opts .switch { font-size: 0.8rem; }
+    .so-opts-foot {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem 1.25rem;
+      padding-top: 0.6rem;
+      border-top: 1px solid #1f2937;
+    }
+    .so-precision { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: #9ca3af; }
+    .so-pills { display: inline-flex; gap: 0.25rem; }
+
+    .so-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+    @media (max-width: 768px) {
+      .so-layout { grid-template-columns: minmax(0, 1fr); }
+    }
+    .so-panel { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+    .so-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      min-height: 2rem;
+    }
+    .so-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .so-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .so-editor {
+      width: 100%;
+      min-height: 300px;
+      resize: vertical;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      word-break: break-all;
+    }
+    .so-editor.dragover { border-color: var(--accent); }
+
+    .so-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.4rem 1.5rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid #1f2937;
+      border-radius: 0.5rem;
+      color: #9ca3af;
+    }
+    .so-stats b { color: #f3f4f6; font-weight: 600; }
+    .so-stat-big { font-size: 1rem; }
+
+    .so-preview {
+      position: relative;
+      height: 240px;
+      border: 1px solid #1f2937;
+      border-radius: 0.5rem;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .so-preview img { width: 100%; height: 100%; object-fit: contain; padding: 1rem; }
+    .so-preview-msg { position: absolute; font-size: 0.75rem; color: #6b7280; }
+
+    .so-diff {
+      max-height: 480px;
+      overflow: auto;
+      border: 1px solid #1f2937;
+      border-radius: 0.5rem;
+      background: #0b1120;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 0.75rem;
+      line-height: 1.55;
+      padding: 0.5rem 0;
+    }
+    .so-diff-line { white-space: pre-wrap; word-break: break-all; padding: 0 0.75rem 0 2rem; text-indent: -1.25rem; color: #9ca3af; }
+    .so-diff-line.del { background: color-mix(in srgb, #ef4444 16%, transparent); color: #fca5a5; }
+    .so-diff-line.add { background: color-mix(in srgb, #22c55e 14%, transparent); color: #86efac; }
+    .so-diff-line.gap { color: #4b5563; font-style: italic; }
+
+    html[data-theme="light"] .so-opts { background: #ffffff; border-color: #e5e7eb; }
+    html[data-theme="light"] .so-opts-foot { border-top-color: #e5e7eb; }
+    html[data-theme="light"] .so-precision { color: #4b5563; }
+    html[data-theme="light"] .so-stats { border-color: #e5e7eb; color: #4b5563; background: #ffffff; }
+    html[data-theme="light"] .so-stats b { color: #111827; }
+    html[data-theme="light"] .so-preview { border-color: #e5e7eb; }
+    html[data-theme="light"] .so-diff { background: #ffffff; border-color: #e5e7eb; }
+    html[data-theme="light"] .so-diff-line { color: #4b5563; }
+    html[data-theme="light"] .so-diff-line.del { color: #b91c1c; }
+    html[data-theme="light"] .so-diff-line.add { color: #15803d; }
+    html[data-theme="light"] .so-diff-line.gap { color: #9ca3af; }
+  </style>
+  <include src="_partials/head-theme.html"></include>
+  <!-- BEGIN:json-ld generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"SVG Optimizer","url":"https://tools.mazipan.space/svg-optimizer","description":"Optimize and minify SVG files with SVGO — remove editor metadata, comments, hidden elements and unused IDs, round path data, and compare size, gzip size and a line diff. Runs in your browser — no uploads, no tracking.","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"HTML Tools","url":"https://tools.mazipan.space/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"HTML Tools","item":"https://tools.mazipan.space/"},{"@type":"ListItem","position":2,"name":"SVG Optimizer","item":"https://tools.mazipan.space/svg-optimizer"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is this the same as running SVGO on the command line?","acceptedAnswer":{"@type":"Answer","text":"Yes — it uses SVGO's own browser build with the same plugins as its default preset. Each switch toggles a group of SVGO plugins, and the precision pills set SVGO's floatPrecision."}},{"@type":"Question","name":"What precision should I choose?","acceptedAnswer":{"@type":"Answer","text":"For icons and simple illustrations, 1–2 decimal places is usually visually identical and noticeably smaller. Use 3 or more for large, detailed artwork or anything that will be scaled up a lot."}},{"@type":"Question","name":"Why is 'Remove <title>' off by default?","acceptedAnswer":{"@type":"Answer","text":"The <title> element gives an SVG an accessible name for screen readers. Keep it for meaningful graphics; remove it only for purely decorative icons."}},{"@type":"Question","name":"Is it safe to paste an SVG that contains scripts?","acceptedAnswer":{"@type":"Answer","text":"Yes. The previews render through an <img> tag, where browsers never execute SVG scripts or event handlers, and the 'Remove scripts & event handlers' pass strips them from the output."}},{"@type":"Question","name":"Do my SVG files get uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Optimization runs entirely in your browser — files you open or drop are read locally and never sent to a server."}}]}</script>
+  <!-- END:json-ld -->
+</head>
+<body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
+  <include src="_partials/icons-lucide.html"></include>
+
+  <header class="border-b border-gray-800 px-6 py-4">
+    <nav aria-label="Breadcrumb" class="max-w-[1200px] mx-auto flex items-center gap-3">
+      <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">
+        HTML Tools
+      </a>
+      <span class="text-gray-700">/</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-feather"/></svg> SVG Optimizer</span>
+    </nav>
+  </header>
+
+  <main class="max-w-[1200px] mx-auto w-full flex-1 py-8 px-6">
+
+    <header class="mb-7">
+      <h1 class="text-3xl font-bold text-white flex items-center gap-3"><span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-feather"/></svg></span>SVG Optimizer</h1>
+      <p class="mt-1.5 text-sm text-gray-500">Paste or drop an SVG and shrink it with SVGO — editor junk, hidden elements and excess path precision removed, with a size report and diff.</p>
+    </header>
+
+    <!-- Optimization passes -->
+    <section aria-labelledby="opts-heading" class="mb-4">
+      <h2 id="opts-heading" class="sr-only">Optimization passes</h2>
+      <div class="so-opts">
+        <label class="switch" title="Inkscape / Illustrator / Sketch namespaces, <metadata>, XML declaration, doctype and editor-generated <desc>">
+          <input type="checkbox" data-pass="meta" checked><span>Remove editor metadata</span>
+        </label>
+        <label class="switch"><input type="checkbox" data-pass="comments" checked><span>Remove comments</span></label>
+        <label class="switch" title="Empty <g>, <defs>, <text> and attributes, plus <defs> nobody references">
+          <input type="checkbox" data-pass="empty" checked><span>Remove empty groups &amp; defs</span>
+        </label>
+        <label class="switch" title="display:none, opacity:0, zero-size shapes and other elements that never render">
+          <input type="checkbox" data-pass="hidden" checked><span>Remove hidden elements</span>
+        </label>
+        <label class="switch" title="Unwrap &lt;g&gt; elements that add nothing, moving shared attributes where it is safe">
+          <input type="checkbox" data-pass="collapse" checked><span>Collapse useless groups</span>
+        </label>
+        <label class="switch" title="Rewrite path data and transforms compactly and round numbers to the chosen precision">
+          <input type="checkbox" data-pass="numbers" checked><span>Round &amp; compact path data</span>
+        </label>
+        <label class="switch" title="Drop IDs nothing references and shorten the rest">
+          <input type="checkbox" data-pass="ids" checked><span>Remove unused IDs</span>
+        </label>
+        <label class="switch" title="&lt;rect&gt;, &lt;line&gt;, &lt;polygon&gt;… become &lt;path&gt; when that is shorter">
+          <input type="checkbox" data-pass="shapes" checked><span>Convert basic shapes to paths</span>
+        </label>
+        <label class="switch" title="Minify &lt;style&gt;, shorten colors, drop default values and unknown attributes">
+          <input type="checkbox" data-pass="clean" checked><span>Clean attributes, styles &amp; colors</span>
+        </label>
+        <label class="switch" title="&lt;script&gt; elements, on* event handlers and javascript: links">
+          <input type="checkbox" data-pass="scripts" checked><span>Remove scripts &amp; event handlers</span>
+        </label>
+        <label class="switch" title="&lt;title&gt; gives the graphic an accessible name — keep it for meaningful images">
+          <input type="checkbox" data-pass="title"><span>Remove &lt;title&gt;</span>
+        </label>
+        <label class="switch" title="Drop width / height (keeping viewBox) so the SVG scales to its container">
+          <input type="checkbox" data-pass="dimensions"><span>Remove width / height</span>
+        </label>
+
+        <div class="so-opts-foot">
+          <span class="so-precision" id="precision-wrap">
+            <span id="lbl-precision">Precision</span>
+            <span class="tooltip" tabindex="0"><span class="tooltip-trigger" aria-hidden="true">i</span><span class="tooltip-text" role="tooltip">Decimal places kept in coordinates. 1–2 is usually invisible on icons; use 3+ for large or detailed artwork.</span></span>
+            <span class="so-pills" role="group" aria-labelledby="lbl-precision" id="precision-pills">
+              <button type="button" class="pill pill-sm is-square" data-val="0">0</button>
+              <button type="button" class="pill pill-sm is-square" data-val="1">1</button>
+              <button type="button" class="pill pill-sm is-square" data-val="2">2</button>
+              <button type="button" class="pill pill-sm is-square" data-val="3">3</button>
+              <button type="button" class="pill pill-sm is-square" data-val="4">4</button>
+              <button type="button" class="pill pill-sm is-square" data-val="5">5</button>
+            </span>
+          </span>
+          <label class="switch" title="Run the passes repeatedly until the output stops shrinking">
+            <input type="checkbox" id="opt-multipass" checked><span>Multipass</span>
+          </label>
+          <label class="switch" title="Indent the output instead of minifying it onto one line">
+            <input type="checkbox" id="opt-pretty"><span>Prettify output</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <p id="loader" class="loader mb-4" role="status" aria-live="polite">
+      <svg class="loader-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="3" fill="var(--accent)"/>
+        <circle cx="8" cy="8" r="3" fill="none" stroke="var(--accent)" stroke-width="1.5" class="loader-pulse-ring"/>
+      </svg>
+      <span class="loader-msg">Loading SVGO</span>
+      <span class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+    </p>
+    <div id="error-bar" class="error-bar mb-4 hidden" role="alert"></div>
+
+    <!-- Stats -->
+    <div id="stats" class="so-stats stats mb-4 hidden" aria-live="polite">
+      <span>Original <b id="st-orig">—</b></span>
+      <span>Optimized <b id="st-opt">—</b></span>
+      <span>Saved <b id="st-saved">—</b></span>
+      <span class="so-stat-big"><b id="st-pct" class="delta-good">—</b></span>
+      <span id="st-gzip-wrap" class="hidden">gzip <b id="st-gzip">—</b></span>
+    </div>
+
+    <div class="so-layout">
+      <!-- Input -->
+      <section class="so-panel" aria-labelledby="lbl-in">
+        <div class="so-panel-head">
+          <h2 class="so-label" id="lbl-in">Original SVG</h2>
+          <div class="so-actions">
+            <button type="button" id="btn-sample" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+            <button type="button" id="btn-open" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-folder-open"/></svg> Open .svg</button>
+            <button type="button" id="btn-clear" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
+          </div>
+        </div>
+        <textarea id="input" class="textarea input-mono so-editor" spellcheck="false" autocomplete="off"
+          aria-labelledby="lbl-in" placeholder="Paste SVG markup here, or drop an .svg file onto this box."></textarea>
+        <input type="file" id="file-input" accept=".svg,image/svg+xml" class="hidden">
+      </section>
+
+      <!-- Output -->
+      <section class="so-panel" aria-labelledby="lbl-out">
+        <div class="so-panel-head">
+          <h2 class="so-label" id="lbl-out">Optimized SVG</h2>
+          <div class="so-actions">
+            <button type="button" id="btn-copy" class="btn btn-primary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> <span>Copy</span></button>
+            <button type="button" id="btn-download" class="btn btn-secondary btn-sm hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download .svg</button>
+          </div>
+        </div>
+        <textarea id="output" class="textarea input-mono so-editor" spellcheck="false" readonly
+          aria-labelledby="lbl-out" placeholder="Optimized SVG appears here."></textarea>
+      </section>
+    </div>
+
+    <!-- Previews (rendered via <img> + Blob URL so scripts in the SVG never run) -->
+    <div id="previews" class="so-layout mt-5 hidden">
+      <figure class="so-panel">
+        <figcaption class="so-label">Original preview</figcaption>
+        <div class="so-preview checker"><img id="prev-orig" alt="Original SVG preview"><span class="so-preview-msg hidden" id="prev-orig-msg">Preview unavailable</span></div>
+      </figure>
+      <figure class="so-panel">
+        <figcaption class="so-label">Optimized preview</figcaption>
+        <div class="so-preview checker"><img id="prev-opt" alt="Optimized SVG preview"><span class="so-preview-msg hidden" id="prev-opt-msg">Preview unavailable</span></div>
+      </figure>
+    </div>
+
+    <!-- Diff -->
+    <section id="diff-section" class="mt-5 hidden" aria-labelledby="lbl-diff">
+      <div class="so-panel-head mb-2">
+        <h2 class="so-label" id="lbl-diff">Diff</h2>
+        <label class="switch"><input type="checkbox" id="opt-diff"><span>Show line diff</span></label>
+      </div>
+      <p id="diff-note" class="text-xs text-gray-500 mb-2 hidden">Both sides are pretty-printed so the diff lines up — <span class="delta-bad">red</span> lines were removed, <span class="delta-good">green</span> lines were added or rewritten.</p>
+      <div id="diff" class="so-diff hidden"></div>
+    </section>
+
+  </main>
+
+  <script type="module" src="svg-optimizer.js"></script>
+
+  <include src="_partials/footer-script.html"></include>
+
+  <!-- BEGIN:faq generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
+    <h2 class="text-xl font-bold text-white mb-6">FAQ</h2>
+    <div class="space-y-2">
+      <details class="disclosure">
+        <summary>Is this the same as running SVGO on the command line?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Yes — it uses SVGO's own browser build with the same plugins as its default preset. Each switch toggles a group of SVGO plugins, and the precision pills set SVGO's floatPrecision.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>What precision should I choose?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">For icons and simple illustrations, 1–2 decimal places is usually visually identical and noticeably smaller. Use 3 or more for large, detailed artwork or anything that will be scaled up a lot.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Why is 'Remove &lt;title&gt;' off by default?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">The &lt;title&gt; element gives an SVG an accessible name for screen readers. Keep it for meaningful graphics; remove it only for purely decorative icons.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Is it safe to paste an SVG that contains scripts?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">Yes. The previews render through an &lt;img&gt; tag, where browsers never execute SVG scripts or event handlers, and the 'Remove scripts &amp; event handlers' pass strips them from the output.</div></div>
+      </details>
+      <details class="disclosure">
+        <summary>Do my SVG files get uploaded?</summary>
+        <div class="disclosure-content"><div class="disclosure-body">No. Optimization runs entirely in your browser — files you open or drop are read locally and never sent to a server.</div></div>
+      </details>
+    </div>
+  </section>
+  <!-- END:faq -->
+
+  <!-- BEGIN:more-tools generated by scripts/generate-sections.mjs — re-run after editing tools.json -->
+  <section class="max-w-[1200px] mx-auto w-full px-6 py-8 border-t border-gray-800">
+    <h2 class="text-xl font-bold text-white mb-6">More tools</h2>
+    <div class="space-y-4">
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">JSON</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/json-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-braces"/></svg> JSON Formatter</a>
+          <a href="/json-to-ts" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-type"/></svg> JSON to TypeScript</a>
+          <a href="/json-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-git-compare"/></svg> JSON Diff</a>
+          <a href="/json-sort" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-arrow-down-a-z"/></svg> JSON Sort</a>
+          <a href="/csv-to-json" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-sheet"/></svg> JSON ↔ CSV</a>
+          <a href="/json-to-yaml" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-code"/></svg> JSON ↔ YAML</a>
+          <a href="/json-to-schema" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shield-check"/></svg> JSON to Validator Schema</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Code</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/regex-tester" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-regex"/></svg> Regex Tester</a>
+          <a href="/svg-to-jsx" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-atom"/></svg> SVG to JSX</a>
+          <a href="/svg-rasterizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-image-down"/></svg> SVG to Raster</a>
+          <a href="/cron-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-clock"/></svg> Cron Decoder</a>
+          <a href="/snippet-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-code-xml"/></svg> Code Snippet to Image</a>
+          <a href="/text-diff" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-diff"/></svg> Text Diff</a>
+          <a href="/markdown-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-pen-line"/></svg> Markdown Preview</a>
+          <a href="/semver-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-tag"/></svg> SemVer Checker</a>
+          <a href="/jwt-decoder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-key-round"/></svg> JWT Decoder</a>
+          <a href="/base64" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-binary"/></svg> Base64 Encoder / Decoder</a>
+          <a href="/url-tools" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-link"/></svg> URL Encoder / Query String Builder</a>
+          <a href="/sql-formatter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-database"/></svg> SQL Formatter</a>
+          <a href="/css-specificity" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crosshair"/></svg> CSS Specificity Calculator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Text</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/word-counter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-whole-word"/></svg> Word Counter &amp; Text Analyzer</a>
+          <a href="/case-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-case-sensitive"/></svg> Case Converter</a>
+          <a href="/text-lines" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-list-filter"/></svg> Text Line Tools</a>
+          <a href="/html-to-md" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-down"/></svg> HTML to Markdown</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Design</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/gradients" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-palette"/></svg> Gradients</a>
+          <a href="/blob" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shapes"/></svg> Blob Generator</a>
+          <a href="/waves" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-waves"/></svg> Wave Generator</a>
+          <a href="/box-shadow" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-square-stack"/></svg> CSS Box Shadow Generator</a>
+          <a href="/unit-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ruler"/></svg> CSS Unit Converter</a>
+          <a href="/aspect-ratio" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ratio"/></svg> Aspect Ratio Calculator</a>
+          <a href="/color-picker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pipette"/></svg> Color Picker</a>
+          <a href="/contrast-checker" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-contrast"/></svg> Color Contrast Checker</a>
+          <a href="/palette-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-swatch-book"/></svg> Color Palette Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Image</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/image-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-shrink"/></svg> Image Compressor</a>
+          <a href="/image-resizer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-scaling"/></svg> Image Resizer</a>
+          <a href="/image-cropper" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-crop"/></svg> Image Cropper</a>
+          <a href="/image-converter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-repeat"/></svg> Image Format Converter</a>
+          <a href="/image-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-stamp"/></svg> Image Watermark</a>
+          <a href="/color-blindness" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-eye"/></svg> Color Blindness Simulator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">PDF</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/pdf-merger" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-combine"/></svg> PDF Merger</a>
+          <a href="/image-to-pdf" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-image"/></svg> Image to PDF</a>
+          <a href="/pdf-compressor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-file-archive"/></svg> PDF Compressor</a>
+          <a href="/pdf-splitter" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-split"/></svg> PDF Splitter</a>
+          <a href="/pdf-page-manager" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layers"/></svg> PDF Page Manager</a>
+          <a href="/pdf-watermark" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-droplet"/></svg> PDF Watermark</a>
+          <a href="/pdf-signature" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-signature"/></svg> PDF Signature</a>
+          <a href="/pdf-to-image" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-images"/></svg> PDF to Image</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Web / SEO</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/meta-tag-preview" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-app-window"/></svg> Meta Tag Preview</a>
+          <a href="/user-agent-parser" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-monitor-smartphone"/></svg> User Agent Parser</a>
+          <a href="/og-image-builder" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-layout-template"/></svg> OG Image Builder</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Generators</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/qr-code-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-qr-code"/></svg> QR Code Generator</a>
+          <a href="/lorem-ipsum" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-pilcrow"/></svg> Lorem Ipsum Generator</a>
+          <a href="/avatar-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-circle-user-round"/></svg> Avatar Generator</a>
+          <a href="/favicon-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-star"/></svg> Favicon Generator</a>
+          <a href="/uuid-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-fingerprint"/></svg> UUID Generator</a>
+          <a href="/wheel-of-names" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-ferris-wheel"/></svg> Wheel of Names</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Security</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/hash" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-hash"/></svg> Hash Generator</a>
+          <a href="/password-generator" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-rectangle-ellipsis"/></svg> Password Generator</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Audio</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/mp3-tag-editor" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-music"/></svg> MP3 Tag Editor</a>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Time</h3>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/pomodoro-timer" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-timer"/></svg> Pomodoro Timer</a>
+          <a href="/timestamp" class="text-sm text-gray-300 hover:text-blue-400 transition-colors no-underline inline-flex items-center gap-1.5"><svg class="icon text-gray-500" aria-hidden="true"><use href="#lu-calendar-clock"/></svg> Unix Timestamp Converter</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- END:more-tools -->
+
+  <footer class="max-w-[1200px] mx-auto w-full py-8 px-6 border-t border-gray-800 text-center text-sm text-gray-600">
+    <div>&copy; <span id="year"></span> <a href="https://mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Irfan Maulana</a> &amp; Claude</div>
+    <div><span id="deploy-time"></span></div>
+    <div><span id="commit-sha"></span><a href="https://github.com/mazipan/html-tools" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Source</a></div>
+    <div><a href="design-system.html" rel="nofollow" class="text-blue-400 transition-colors">Design system</a></div>
+      <div><a href="https://baca-quran.id" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Baca Quran</a> · <a href="https://games.mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Games</a></div>
+  </footer>
+
+</body>
+</html>
