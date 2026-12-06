@@ -90,20 +90,20 @@ document.getElementById('btn-clear').addEventListener('click', () => {
 document.getElementById('btn-copy-md').addEventListener('click', async () => {
   await navigator.clipboard.writeText(editorEl.value);
   const btn = document.getElementById('btn-copy-md');
-  const orig = btn.textContent;
+  const orig = btn.innerHTML;
   btn.textContent = 'Copied!';
   setTimeout(() => {
-    btn.textContent = orig;
+    btn.innerHTML = orig;
   }, 1500);
 });
 
 document.getElementById('btn-copy-html').addEventListener('click', async () => {
   await navigator.clipboard.writeText(marked.parse(editorEl.value));
   const btn = document.getElementById('btn-copy-html');
-  const orig = btn.textContent;
+  const orig = btn.innerHTML;
   btn.textContent = 'Copied!';
   setTimeout(() => {
-    btn.textContent = orig;
+    btn.innerHTML = orig;
   }, 1500);
 });
 

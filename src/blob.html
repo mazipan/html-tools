@@ -28,6 +28,7 @@
 
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
@@ -69,7 +70,7 @@
                   <button id="css-fmt-tw"  onclick="setCssMode('tw')"   class="px-2 py-0.5 bg-transparent text-gray-500 font-medium transition-colors hover:text-gray-300">TW</button>
                 </div>
               </div>
-              <button id="css-copy" class="btn btn-secondary btn-sm">📋 Copy</button>
+              <button id="css-copy" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
             </div>
             <pre id="css-code" class="bg-gray-900 border border-gray-800 rounded-lg p-4 text-xs text-green-400 font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed"></pre>
           </div>
@@ -170,8 +171,8 @@
 
           <!-- Actions -->
           <div class="flex gap-2">
-            <button id="css-random" class="btn btn-secondary flex-1">🎲 Random</button>
-            <button id="css-animate" class="btn btn-secondary flex-1">▶️ Animate</button>
+            <button id="css-random" class="btn btn-secondary flex-1"><svg class="icon" aria-hidden="true"><use href="#lu-dices"/></svg> Random</button>
+            <button id="css-animate" class="btn btn-secondary flex-1"><svg class="icon" aria-hidden="true"><use href="#lu-play"/></svg> Animate</button>
           </div>
         </div>
       </div>
@@ -198,8 +199,8 @@
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">SVG</span>
               <div class="flex gap-2">
-                <button id="svg-copy" class="btn btn-secondary btn-sm">📋 Copy SVG</button>
-                <button id="svg-dl" class="btn btn-secondary btn-sm">⬇️ Download</button>
+                <button id="svg-copy" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy SVG</button>
+                <button id="svg-dl" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
               </div>
             </div>
             <pre id="svg-code" class="bg-gray-900 border border-gray-800 rounded-lg p-4 text-xs text-green-400 font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed" style="max-height:200px"></pre>
@@ -249,7 +250,7 @@
           </div>
 
           <!-- Regenerate -->
-          <button id="svg-regen" class="btn btn-primary w-full">🎲 Regenerate</button>
+          <button id="svg-regen" class="btn btn-primary w-full"><svg class="icon" aria-hidden="true"><use href="#lu-dices"/></svg> Regenerate</button>
         </div>
       </div>
     </div>

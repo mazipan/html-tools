@@ -53,13 +53,14 @@
   <!-- END:json-ld -->
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
     <nav aria-label="Breadcrumb" class="max-w-[900px] mx-auto flex items-center gap-3">
       <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">HTML Tools</a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-key-round"/></svg> JWT Decoder</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-key-round"/></svg> JWT Decoder</span>
     </nav>
   </header>
 
@@ -74,7 +75,7 @@
     <div class="mb-4">
       <div class="flex items-center justify-between mb-2">
         <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide" for="jwt-input">JWT Token</label>
-        <button onclick="loadSample()" class="btn btn-secondary">📥 Load sample</button>
+        <button onclick="loadSample()" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
       </div>
       <textarea id="jwt-input" placeholder="Paste JWT token here…" spellcheck="false" autocomplete="off" oninput="decode()"
                 class="w-full h-32 rounded-lg border border-gray-700 bg-gray-900 text-gray-200 font-mono text-[0.75rem] leading-relaxed p-4 resize-y outline-none focus:border-blue-400 transition-colors"></textarea>
@@ -96,7 +97,7 @@
           <div id="header-rows"></div>
         </div>
         <details class="disclosure mt-2">
-          <summary>🔍 Raw JSON</summary>
+          <summary><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg> Raw JSON</summary>
           <div class="disclosure-content"><div class="disclosure-body">
             <pre id="header-json" class="text-[0.72rem] text-gray-300 whitespace-pre-wrap font-mono"></pre>
           </div></div>
@@ -111,7 +112,7 @@
           <div id="payload-rows"></div>
         </div>
         <details class="disclosure mt-2">
-          <summary>🔍 Raw JSON</summary>
+          <summary><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg> Raw JSON</summary>
           <div class="disclosure-content"><div class="disclosure-body">
             <pre id="payload-json" class="text-[0.72rem] text-gray-300 whitespace-pre-wrap font-mono"></pre>
           </div></div>
@@ -122,7 +123,7 @@
       <div>
         <div class="flex items-center justify-between mb-2">
           <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Signature</h2>
-          <button onclick="copySig()" class="btn btn-secondary">📋 Copy</button>
+          <button onclick="copySig()" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
         </div>
         <div class="section-card p-4">
           <p id="sig-value" class="font-mono text-[0.72rem] text-blue-300 break-all mb-3"></p>
@@ -132,7 +133,7 @@
 
       <!-- Standard claims reference -->
       <details class="disclosure">
-        <summary>📖 Standard claim names</summary>
+        <summary><svg class="icon" aria-hidden="true"><use href="#lu-book-open"/></svg> Standard claim names</summary>
         <div class="disclosure-content"><div class="disclosure-body">
           <table class="cheat-table">
             <thead><tr><th>Claim</th><th>Full name</th><th>Description</th></tr></thead>

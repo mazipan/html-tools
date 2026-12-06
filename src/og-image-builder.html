@@ -141,6 +141,7 @@
 
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
@@ -238,13 +239,13 @@
         <div class="og-section">
           <label class="og-section-label">Background</label>
           <div class="flex gap-1 mb-2 border-b border-gray-800">
-            <button id="tab-bg-grad" class="tab-btn tab-btn-active" onclick="setBgMode('gradient')">🎨 Gradient</button>
-            <button id="tab-bg-solid" class="tab-btn" onclick="setBgMode('solid')">⬛ Solid</button>
+            <button id="tab-bg-grad" class="tab-btn tab-btn-active" onclick="setBgMode('gradient')"><svg class="icon" aria-hidden="true"><use href="#lu-blend"/></svg> Gradient</button>
+            <button id="tab-bg-solid" class="tab-btn" onclick="setBgMode('solid')"><svg class="icon" aria-hidden="true"><use href="#lu-square"/></svg> Solid</button>
           </div>
           <div id="bg-grad-panel">
             <div id="grad-grid" class="grad-grid"></div>
             <details class="disclosure mt-2" id="custom-grad-disclosure">
-              <summary>🎨 Custom gradient</summary>
+              <summary><svg class="icon" aria-hidden="true"><use href="#lu-palette"/></svg> Custom gradient</summary>
               <div class="disclosure-content"><div class="disclosure-body">
                 <div class="toolbar" style="flex-wrap: nowrap; gap: 0.6rem;">
                   <label class="flex items-center gap-1 text-xs text-gray-400">
@@ -286,7 +287,7 @@
 
         <!-- Pattern (optional, collapsed by default) -->
         <details class="disclosure mb-4" id="pattern-disclosure">
-          <summary>✨ Pattern (decoration)</summary>
+          <summary><svg class="icon" aria-hidden="true"><use href="#lu-sparkles"/></svg> Pattern (decoration)</summary>
           <div class="disclosure-content"><div class="disclosure-body">
             <div class="toolbar" style="flex-wrap: nowrap; gap: 0.75rem;">
               <label class="flex items-center gap-1.5 text-xs text-gray-400">
@@ -307,13 +308,13 @@
                 <span id="pattern-density-val" class="text-gray-500 tabular-nums" style="min-width:2.5em;">60</span>
               </label>
             </div>
-            <button type="button" class="btn btn-secondary mt-2" onclick="shufflePattern()" title="Re-seed the random layout">🔀 Shuffle</button>
+            <button type="button" class="btn btn-secondary mt-2" onclick="shufflePattern()" title="Re-seed the random layout"><svg class="icon" aria-hidden="true"><use href="#lu-shuffle"/></svg> Shuffle</button>
           </div></div>
         </details>
 
         <!-- Logo (optional, collapsed by default) -->
         <details class="disclosure mb-4" id="logo-disclosure">
-          <summary>🖼️ Logo / icon (optional)</summary>
+          <summary><svg class="icon" aria-hidden="true"><use href="#lu-image"/></svg> Logo / icon (optional)</summary>
           <div class="disclosure-content"><div class="disclosure-body">
             <div id="logo-drop" class="drop-zone compact text-center" tabindex="0" role="button" aria-label="Drop logo here, or click to choose a file">
               <div id="logo-empty" class="text-xs text-gray-400">
@@ -323,7 +324,7 @@
                 <div class="logo-tile">
                   <img id="logo-thumb" alt="">
                   <span id="logo-name" class="truncate" style="max-width:140px;">logo.png</span>
-                  <button type="button" onclick="clearLogo()" title="Remove">✕</button>
+                  <button type="button" onclick="clearLogo()" title="Remove"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
                 </div>
               </div>
             </div>
@@ -355,8 +356,8 @@
           <canvas id="og-canvas" width="1200" height="630" aria-label="OG image preview"></canvas>
         </div>
         <div class="flex flex-wrap gap-2 items-center">
-          <button class="btn btn-primary" onclick="downloadPNG()">⬇️ Download PNG</button>
-          <button class="btn btn-secondary" onclick="copyImage()">📋 Copy image</button>
+          <button class="btn btn-primary" onclick="downloadPNG()"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PNG</button>
+          <button class="btn btn-secondary" onclick="copyImage()"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy image</button>
           <span id="export-status" class="text-xs text-gray-500"></span>
           <span class="ml-auto text-xs text-gray-600">1200 × 630 px</span>
         </div>

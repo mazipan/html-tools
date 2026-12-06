@@ -81,6 +81,7 @@
   <!-- END:json-ld -->
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
@@ -113,10 +114,10 @@
         <div class="round-label" id="round-label">Round 1 of 4</div>
 
         <div class="timer-controls">
-          <button class="btn btn-primary" id="btn-start" onclick="startTimer()">▶️ Start</button>
-          <button class="btn btn-secondary hidden" id="btn-pause" onclick="pauseTimer()">⏸️ Pause</button>
-          <button class="btn btn-secondary" id="btn-reset" onclick="resetTimer()">↩️ Reset</button>
-          <button class="btn btn-secondary" id="btn-skip" onclick="skipPhase()">⏭️ Skip</button>
+          <button class="btn btn-primary" id="btn-start" onclick="startTimer()"><svg class="icon" aria-hidden="true"><use href="#lu-play"/></svg> Start</button>
+          <button class="btn btn-secondary hidden" id="btn-pause" onclick="pauseTimer()"><svg class="icon" aria-hidden="true"><use href="#lu-pause"/></svg> Pause</button>
+          <button class="btn btn-secondary" id="btn-reset" onclick="resetTimer()"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
+          <button class="btn btn-secondary" id="btn-skip" onclick="skipPhase()"><svg class="icon" aria-hidden="true"><use href="#lu-skip-forward"/></svg> Skip</button>
         </div>
       </section>
 
@@ -406,7 +407,7 @@
       el.card.classList.toggle('is-paused', !running);
       el.start.classList.toggle('hidden', running);
       el.pause.classList.toggle('hidden', !running);
-      el.start.textContent = remaining < phaseMinutes(phase) * 60000 ? '▶️ Resume' : '▶️ Start';
+      el.start.innerHTML = remaining < phaseMinutes(phase) * 60000 ? '<svg class="icon" aria-hidden="true"><use href="#lu-play"/></svg> Resume' : '<svg class="icon" aria-hidden="true"><use href="#lu-play"/></svg> Start';
 
       const total = settings().rounds;
       if (phase === 'focus') {

@@ -192,6 +192,7 @@
 
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
@@ -256,8 +257,8 @@
       <section class="border border-gray-800 rounded-xl bg-gray-900/40 p-5 mb-4">
         <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Shape</label>
         <div role="radiogroup" aria-label="Crop shape" class="flex flex-wrap gap-1.5">
-          <button class="pill on" data-shape="rect"   type="button" role="radio" aria-checked="true">🔲 Rectangle</button>
-          <button class="pill"    data-shape="circle" type="button" role="radio" aria-checked="false">⭕ Circle</button>
+          <button class="pill on" data-shape="rect"   type="button" role="radio" aria-checked="true"><svg class="icon" aria-hidden="true"><use href="#lu-square"/></svg> Rectangle</button>
+          <button class="pill"    data-shape="circle" type="button" role="radio" aria-checked="false"><svg class="icon" aria-hidden="true"><use href="#lu-circle"/></svg> Circle</button>
         </div>
         <p id="shape-note" class="text-[0.7rem] text-gray-600 mt-1.5"></p>
       </section>
@@ -292,8 +293,8 @@
           H <input id="num-h" type="number" min="1" value="0" step="1" class="num-input" aria-label="Crop height in source pixels">
         </div>
         <div class="flex flex-wrap gap-2 mt-3">
-          <button id="reset-btn"  class="btn btn-secondary" type="button">↩️ Reset</button>
-          <button id="center-btn" class="btn btn-secondary" type="button">🎯 Center crop</button>
+          <button id="reset-btn"  class="btn btn-secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
+          <button id="center-btn" class="btn btn-secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Center crop</button>
         </div>
       </section>
 
@@ -332,9 +333,9 @@
       </section>
 
       <div class="flex flex-wrap items-center gap-2 mb-8">
-        <button id="download-btn" class="btn btn-primary"   type="button">⬇️ Download cropped</button>
-        <button id="copy-btn"     class="btn btn-secondary" type="button">📋 Copy to clipboard</button>
-        <button id="clear-btn"    class="btn btn-danger"    type="button">🗑️ Clear</button>
+        <button id="download-btn" class="btn btn-primary"   type="button"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download cropped</button>
+        <button id="copy-btn"     class="btn btn-secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy to clipboard</button>
+        <button id="clear-btn"    class="btn btn-danger"    type="button"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
         <span id="status" class="ml-auto text-xs text-gray-600" aria-live="polite"></span>
       </div>
 

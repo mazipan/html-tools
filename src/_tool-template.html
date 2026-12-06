@@ -2,17 +2,21 @@
 <!--
   TOOL TEMPLATE — copy this file to src/<slug>.html and replace all
   @@PLACEHOLDER@@ tokens. Then:
-    1. Register the tool in src/tools.json (slug, name, icon, svgIcon, category, description,
-       faqs). `svgIcon` is a Lucide icon name (https://lucide.dev/icons) used for the
+    1. Register the tool in src/tools.json (slug, name, icon, svgIcon, category, card,
+       description, faqs, maxWidth). maxWidth / @@MAX_WIDTH@@ is one of 900px | 1200px
+       (default) | 1400px — see .ai/UI_CONVENTIONS.md "Page layout". `svgIcon` is a Lucide icon name (https://lucide.dev/icons) used for the
        h1 / breadcrumb / homepage card; `icon` (emoji) only feeds the tab favicon.
-    2. Run:  bun run generate:icons      (adds the svgIcon to _partials/icons-lucide.html)
+    2. Run:  bun run generate:icons      (adds svgIcon + every #lu-NAME you reference to the sprite)
              bun run generate:sections   (writes FAQ / more-tools / JSON-LD blocks)
-             bun run generate:favicon    (rasterises the emoji icon to favicon-<slug>.png)
-    3. Add a card for the tool in src/index.html under the appropriate section.
+             bun run generate:favicon    (renders favicon-<slug>.png from svgIcon + category colour)
+             bun run generate:index      (homepage card, category counts, tool-index.js)
+             bun run generate:readme
+    3. Buttons: SVG icon + label, never an emoji prefix — see the icon table in
+       .ai/UI_CONVENTIONS.md.
     4. If the tool needs bare-specifier npm imports, put the JS in a sibling
        src/<slug>.js and reference it via <script type="module" src="<slug>.js">.
        Otherwise keep all logic in the inline <script> at the bottom.
-    5. Update AGENTS.md "Current tools" list and README.md tools table.
+    5. Add the tool to .ai/TOOLS.md.
 
   See AGENTS.md "Adding a new tool" for the full checklist.
 -->
@@ -48,7 +52,7 @@
         HTML Tools
       </a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-@@SVG ICON@@"/></svg> @@TOOL NAME@@</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-@@SVG ICON@@"/></svg> @@TOOL NAME@@</span>
     </nav>
   </header>
 

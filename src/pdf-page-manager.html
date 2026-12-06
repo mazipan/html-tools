@@ -136,7 +136,7 @@
         HTML Tools
       </a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-layers"/></svg> PDF Page Manager</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-layers"/></svg> PDF Page Manager</span>
     </nav>
   </header>
 
@@ -163,7 +163,7 @@
       <!-- Info bar -->
       <div class="flex items-center justify-between mb-4">
         <span id="info-bar" class="text-sm text-gray-400 font-mono truncate mr-4"></span>
-        <button id="clear-btn" class="btn shrink-0 text-gray-500 hover:text-red-400">🗑️ Clear</button>
+        <button id="clear-btn" class="btn shrink-0 text-gray-500 hover:text-red-400"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
       </div>
 
       <!-- Toolbar -->
@@ -171,15 +171,15 @@
 
         <div class="flex items-center gap-2 flex-wrap">
           <span class="text-xs text-gray-500">Rotate all:</span>
-          <button id="rotate-all-90" class="pill">↻ 90°</button>
-          <button id="rotate-all-180" class="pill">↻ 180°</button>
-          <button id="rotate-all-n90" class="pill">↺ -90°</button>
+          <button id="rotate-all-90" class="pill"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-cw"/></svg> 90°</button>
+          <button id="rotate-all-180" class="pill"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-cw"/></svg> 180°</button>
+          <button id="rotate-all-n90" class="pill"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> -90°</button>
         </div>
 
         <div class="flex gap-1">
-          <button id="undo-btn" class="btn" disabled title="Undo (Ctrl/Cmd+Z)">↩ Undo</button>
-          <button id="redo-btn" class="btn" disabled title="Redo (Ctrl/Cmd+Shift+Z)">↪ Redo</button>
-          <button id="reset-btn" class="btn">↺ Reset</button>
+          <button id="undo-btn" class="btn" disabled title="Undo (Ctrl/Cmd+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg> Undo</button>
+          <button id="redo-btn" class="btn" disabled title="Redo (Ctrl/Cmd+Shift+Z)"><svg class="icon" aria-hidden="true"><use href="#icon-redo"/></svg> Redo</button>
+          <button id="reset-btn" class="btn"><svg class="icon" aria-hidden="true"><use href="#icon-rotate-ccw"/></svg> Reset</button>
         </div>
 
         <div class="flex items-center gap-2 ml-auto">
@@ -200,7 +200,7 @@
 
     <!-- Action bar -->
     <div class="flex gap-3 items-center">
-      <button id="dl-btn" class="btn btn-primary hidden">⬇️ Download PDF</button>
+      <button id="dl-btn" class="btn btn-primary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PDF</button>
       <span id="dl-status" class="text-sm text-gray-500"></span>
     </div>
 

@@ -94,6 +94,7 @@
   <!-- END:json-ld -->
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
@@ -102,7 +103,7 @@
         HTML Tools
       </a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-split"/></svg> PDF Splitter</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-split"/></svg> PDF Splitter</span>
     </nav>
   </header>
 
@@ -129,7 +130,7 @@
       <!-- Info bar -->
       <div class="flex items-center justify-between mb-4">
         <span id="info-bar" class="text-sm text-gray-400 font-mono truncate mr-4"></span>
-        <button id="clear-file-btn" class="btn shrink-0 text-gray-500 hover:text-red-400">🗑️ Clear</button>
+        <button id="clear-file-btn" class="btn shrink-0 text-gray-500 hover:text-red-400"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
       </div>
 
       <!-- Selection controls -->
@@ -188,7 +189,7 @@
 
     <!-- Action bar -->
     <div class="flex gap-3 items-center">
-      <button id="dl-btn" class="btn btn-primary hidden">⬇️ Download extracted PDF</button>
+      <button id="dl-btn" class="btn btn-primary hidden"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download extracted PDF</button>
       <span id="dl-status" class="text-sm text-gray-500"></span>
     </div>
 

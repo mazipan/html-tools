@@ -58,35 +58,59 @@ Apply this rule to:
 
 Exception: **transient disabled states during async work** (e.g. a Save button while a `writer.addTag()` runs, an Apply button mid-encode) should stay visible and use `disabled` plus a status string ("Writing…"). Those are *in-progress*, not *unusable* — the user is waiting for that exact button to come back, so removing it would feel like the page broke.
 
-## Emoji conventions
+## Page layout (every tool page)
 
-**Prefer SVG icons over emoji.** Tool identity icons (page `<h1>`, breadcrumb, homepage cards, category headings) come from the generated Lucide sprite `src/_partials/icons-lucide.html` (`#lu-NAME`, names set via `svgIcon` in `tools.json`, rebuilt with `bun run generate:icons`). Generic UI icons come from `src/_partials/icons.html` (`#icon-NAME`). Reach for an emoji only when no SVG fits — and if you'd use it in more than one place, add the icon to a sprite instead. The brand mark lives in `src/logo.svg`.
+Every tool page uses the same frame — copy `src/_tool-template.html`, don't hand-roll it:
 
-The rules below still apply to the emoji that remain in the tool UIs (button labels, sample chips, disclosures) until they're migrated.
+- **Width tiers** — pick one and set it as `maxWidth` in `tools.json`; the same `max-w-[…]` goes on the breadcrumb `<nav>`, `<main>` and `<footer>` (the generated FAQ / More-tools sections read `maxWidth`, default `1200px`):
+  - `900px` — single-column utilities with one input and one result (UUID, SemVer, JWT, Pomodoro, timestamp).
+  - `1200px` — **default**: two-pane converters/editors, file-queue tools (JSON, text, image, PDF tools).
+  - `1400px` — canvas / gallery / big-preview tools with a side panel of controls (gradients, waves, OG builder, watermark, signature).
+  Don't invent other widths (`800px`, `1000px`, `1100px` were all retired).
+- **Site header**: `<header class="border-b border-gray-800 px-6 py-4">` → `<nav aria-label="Breadcrumb" class="max-w-[W] mx-auto flex items-center gap-3">`; the current-page span is `<span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" …><use href="#lu-SVGICON"/></svg> Tool Name</span>`. `command-palette.js` appends the "Search tools ⌘K" button to this nav automatically.
+- **Main**: `<main class="max-w-[W] mx-auto w-full flex-1 py-8 px-6">` → `<header class="mb-7">` with the `<h1 class="text-3xl font-bold text-white flex items-center gap-3">` (icon in `.icon-tile.icon-tile-lg`) and a `<p class="mt-1.5 text-sm text-gray-500">` subtitle.
+- **Sprites**: include **both** `_partials/icons.html` and `_partials/icons-lucide.html` at the top of `<body>` on every page.
+- **Only one `<h1>`** — demo / preview content that shows headings must use styled `<p>`s, not real `<h1>`s (rendered user content such as Markdown Preview output is the exception).
 
-Emojis remain part of the site's visual language, but the **SVG sprite takes priority for action buttons**.
+## Icon & emoji conventions
 
-### Action buttons — SVG first, emoji fallback
+**SVG icons, not emoji, for every control.** Tool identity icons (page `<h1>`, breadcrumb, homepage cards, category headings) come from the generated Lucide sprite `src/_partials/icons-lucide.html` (`#lu-NAME`, names set via `svgIcon` in `tools.json`). Generic UI icons come from `src/_partials/icons.html` (`#icon-NAME`). Any `#lu-NAME` you reference in `src/**/*.html|js` is added to the Lucide sprite automatically by `bun run generate:icons` (browse names at https://lucide.dev/icons) — so there's no reason to fall back to an emoji. The brand mark lives in `src/logo.svg`.
 
-1. **Check the sprite first.** If a suitable icon exists in `src/_partials/icons.html`, use it — even for labeled buttons:
-   ```html
-   <button class="btn btn-secondary">
-     <svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy
-   </button>
-   ```
-   Available action icons: `icon-copy`, `icon-download`, `icon-trash`, `icon-search`, `icon-rotate-cw`, `icon-rotate-ccw`, `icon-undo`, `icon-redo`.
+### Buttons and disclosure summaries
 
-2. **If no sprite icon fits, use an emoji prefix** for the label: 📋 Copy, ⬇️ Download, 🗑️ Clear, ↩️ Reset, ✨ Prettify, 🗜️ Minify, 🆚 Compare, 🌳 Tree, 📄 Raw, 📥 Load sample, 🔄 Re-encode, 🎲 Random, ▶️ Animate, 🔀 Shuffle. When picking a new glyph, choose one that reads at-a-glance — it's a navigational anchor, not decoration.
+Icon first, then the label: `<button class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>`. Use this canonical mapping so the same action looks the same on every page:
 
-3. **Icon-only `btn-icon` buttons always use the SVG sprite** — never emoji. See the Design System section for `.btn-icon` usage.
+| Action | Icon | Action | Icon |
+|---|---|---|---|
+| Copy | `#icon-copy` | Download / Download all (zip) | `#icon-download` |
+| Clear / Remove / Delete | `#icon-trash` | Close / remove row (icon-only) | `#icon-x` |
+| Reset | `#icon-rotate-ccw` | Rotate | `#icon-rotate-cw` / `#icon-rotate-ccw` |
+| Undo / Redo | `#icon-undo` / `#icon-redo` | Search / Fetch / Decode / Explain | `#icon-search` |
+| Load sample | `#lu-file-input` | Upload / Open file | `#lu-upload` (`#lu-folder-open`) |
+| Paste | `#lu-clipboard-paste` | Prettify / Apply / Smart fill / Generate magic | `#lu-sparkles` |
+| Minify / Compress | `#lu-minimize-2` | Re-encode / Resize / Refresh | `#lu-refresh-cw` |
+| Random / Regenerate | `#lu-dices` | Shuffle | `#lu-shuffle` |
+| Compare | `#lu-git-compare` | Tree view / Raw view | `#lu-list-tree` / `#lu-file-code` |
+| Play / Pause / Skip | `#lu-play` / `#lu-pause` / `#lu-skip-forward` | Build | `#lu-hammer` |
+| Match / Replace / Split | `#lu-crosshair` / `#lu-replace` / `#lu-scissors` | Solid / Gradient / Transparent | `#lu-square` / `#lu-blend` / `#lu-square-dashed` |
 
-4. **Adding a new icon**: if the needed action has no sprite match and you'd use the same icon in more than one place, add a `<symbol>` to `src/_partials/icons.html` and update the icon table in `.ai/DESIGN_SYSTEM.md` rather than repeating the emoji across pages.
+Disclosure `<summary>`s: cheat sheet / reference → `#lu-book-open`, copy-as-code / raw tags / snippet → `#lu-clipboard-list`, raw data / explain → `#icon-search`, layout / size → `#lu-ruler`, colours / background → `#lu-palette`, image / logo → `#lu-image`, zip contents → `#lu-package`.
 
-### Other emoji rules
+**Icon-only buttons** use `.btn-icon` + a variant + `aria-label`/`title` (see `.ai/DESIGN_SYSTEM.md`).
+
+**Changing a label from JS**: a button that contains an icon must be written with `innerHTML`, not `textContent` (which wipes the `<svg>`). The "✓ Copied!" flash pattern saves and restores `innerHTML`:
+
+```js
+const orig = btn.innerHTML;
+btn.textContent = '✓ Copied!';
+setTimeout(() => { btn.innerHTML = orig; }, 1500);
+```
+
+### Where emoji are still fine
 
 - **Breadcrumbs and `<h1>`s** lead with the tool's SVG icon (`tools.json` → `svgIcon`, from the Lucide sprite) — the `<h1>` wraps it in `.icon-tile.icon-tile-lg`.
-- **Disclosure summaries** with a clear "verb" use an emoji prefix (🔍 Explain, 📋 Copy as code, 📖 Cheat sheet). FAQ entries are body copy and stay plain.
-- **Sample chips** use category emojis (📧 Email, 🌐 IPv4, 🎨 Hex color, etc.).
+- **Disclosure summaries** use an SVG icon from the table above. FAQ entries are body copy and stay plain.
+- **Content chips keep their emoji** — sample/preset chips where the emoji *is* the content category (📧 Email, 🌐 IPv4, 🎨 Hex color, cron presets, UA presets, Lorem dictionaries, QR payload types, OG templates) and position-grid arrow buttons. These (📧 Email, 🌐 IPv4, 🎨 Hex color, etc.).
 - **Don't strip emojis when refactoring.** Tabs, tiny segmented controls (e.g. `CSS` / `TW`), single-letter pills (regex flags `g i m s u …`), direction buttons whose label is already an arrow (`JSON → CSV`, `A → Z`), and the dynamically-generated `CSS` / `TW` / `PNG` chips in the gradients grid are intentionally text-only — leave them alone.
 
 ## Semantic landmarks (every page)

@@ -68,7 +68,7 @@ function faqInnerLines(tool) {
     `    </details>`,
   ]);
   return [
-    `<section class="max-w-[${tool.maxWidth || '1100px'}] mx-auto w-full px-6 py-8 border-t border-gray-800">`,
+    `<section class="max-w-[${tool.maxWidth || '1200px'}] mx-auto w-full px-6 py-8 border-t border-gray-800">`,
     `  <h2 class="text-xl font-bold text-white mb-6">FAQ</h2>`,
     `  <div class="space-y-2">`,
     ...items,
@@ -103,7 +103,7 @@ function moreToolsInnerLines(current) {
     ];
   });
   return [
-    `<section class="max-w-[${current.maxWidth || '1100px'}] mx-auto w-full px-6 py-8 border-t border-gray-800">`,
+    `<section class="max-w-[${current.maxWidth || '1200px'}] mx-auto w-full px-6 py-8 border-t border-gray-800">`,
     `  <h2 class="text-xl font-bold text-white mb-6">More tools</h2>`,
     `  <div class="space-y-4">`,
     ...groups,

@@ -28,13 +28,14 @@
 
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
     <nav aria-label="Breadcrumb" class="max-w-[1400px] mx-auto flex items-center gap-3">
       <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">HTML Tools</a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-waves"/></svg> Wave Generator</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-waves"/></svg> Wave Generator</span>
     </nav>
   </header>
 
@@ -80,8 +81,8 @@
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">SVG Output</span>
               <div class="flex gap-2">
-                <button id="sw-copy" class="btn btn-secondary btn-sm">📋 Copy SVG</button>
-                <button id="sw-dl"   class="btn btn-secondary btn-sm">⬇️ Download</button>
+                <button id="sw-copy" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy SVG</button>
+                <button id="sw-dl"   class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
               </div>
             </div>
             <pre id="sw-code" class="bg-gray-900 border border-gray-800 rounded-lg p-4 text-xs text-green-400 font-mono overflow-x-auto whitespace-pre leading-relaxed max-h-36 overflow-y-auto"></pre>
@@ -103,7 +104,7 @@
                 <input type="range" class="range" id="sw-pos" min="15" max="85" value="50">
               </div>
 
-              <button id="sw-reseed" class="btn btn-secondary w-full">🔀 Shuffle</button>
+              <button id="sw-reseed" class="btn btn-secondary w-full"><svg class="icon" aria-hidden="true"><use href="#lu-shuffle"/></svg> Shuffle</button>
 
             </div>
           </div>
@@ -156,8 +157,8 @@
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">SVG Output</span>
               <div class="flex gap-2">
-                <button id="st-copy" class="btn btn-secondary btn-sm">📋 Copy SVG</button>
-                <button id="st-dl"   class="btn btn-secondary btn-sm">⬇️ Download</button>
+                <button id="st-copy" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy SVG</button>
+                <button id="st-dl"   class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
               </div>
             </div>
             <pre id="st-code" class="bg-gray-900 border border-gray-800 rounded-lg p-4 text-xs text-green-400 font-mono overflow-x-auto whitespace-pre leading-relaxed max-h-36 overflow-y-auto"></pre>
@@ -187,7 +188,7 @@
                 <input type="range" class="range" id="st-pos" min="0" max="100" value="50">
               </div>
 
-              <button id="st-reseed" class="btn btn-secondary w-full">🔀 Shuffle</button>
+              <button id="st-reseed" class="btn btn-secondary w-full"><svg class="icon" aria-hidden="true"><use href="#lu-shuffle"/></svg> Shuffle</button>
 
             </div>
           </div>
@@ -573,7 +574,13 @@
     const colors = getLayerColors(layers);
 
     const svg   = $('st-svg');
-    const group = $('st-group');
+    // The build's SVG minifier drops the empty <g id="st-group">, so create it on demand.
+    let group = $('st-group');
+    if (!group) {
+      group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      group.id = 'st-group';
+      svg.prepend(group);
+    }
     group.innerHTML = '';
 
     // N layers → N-1 internal dividing wave lines, equally spaced across the full height

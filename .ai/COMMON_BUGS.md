@@ -147,3 +147,23 @@ Use the returned SHA as the pin, with the tag in a comment:
 The same applies to any other action hash — never guess or copy a hash from memory.
 
 ---
+
+## Empty SVG `<g>` disappears in the production build
+
+**Symptom**: works in `bun run dev`, but in the built page `document.getElementById('my-group')` is `null` → "Cannot set properties of null (setting 'innerHTML')".
+
+**Why**: the HTML minifier runs SVGO over inline `<svg>` and removes empty groups (`<g id="x"></g>`), IDs and all.
+
+**How to do it right**: create the container from JS when it's missing (see `renderStacked` in `waves.html`), or render the whole `<svg>` from JS.
+
+---
+
+## Icon disappears after a button label changes
+
+**Symptom**: a button loses its SVG icon after a "✓ Copied!" flash or a state change ("Compress" → "Compress all").
+
+**Why**: `btn.textContent = …` replaces all children, including the `<svg>`; saving `orig = btn.textContent` also drops it.
+
+**How to do it right**: write labels that include an icon with `innerHTML`, and save/restore `btn.innerHTML` — see "Changing a label from JS" in `.ai/UI_CONVENTIONS.md`.
+
+---

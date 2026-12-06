@@ -376,7 +376,10 @@ function setMode(m) {
   groupWrap.classList.toggle('hidden', m === 'extract');
   extractFnWrap.classList.toggle('hidden', m === 'split');
   splitFnWrap.classList.toggle('hidden', m === 'extract');
-  dlBtn.textContent = m === 'extract' ? '⬇️ Download extracted PDF' : '⬇️ Download split zip';
+  dlBtn.innerHTML =
+    m === 'extract'
+      ? '<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download extracted PDF'
+      : '<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download split zip';
 }
 
 // ── Event wiring ───────────────────────────────────────────────────────────

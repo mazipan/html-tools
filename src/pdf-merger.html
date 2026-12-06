@@ -159,6 +159,7 @@
   <!-- END:json-ld -->
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
@@ -167,7 +168,7 @@
         HTML Tools
       </a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-combine"/></svg> PDF Merger</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-combine"/></svg> PDF Merger</span>
     </nav>
   </header>
 
@@ -192,7 +193,7 @@
     <div id="strip-wrap" class="hidden mb-5">
       <div class="flex items-center justify-between mb-2">
         <h2 class="text-sm font-medium text-gray-400">Files to merge <span id="file-count" class="text-gray-600"></span></h2>
-        <button id="clear-all-btn" class="btn btn-sm text-gray-500 hover:text-red-400">🗑️ Clear all</button>
+        <button id="clear-all-btn" class="btn btn-sm text-gray-500 hover:text-red-400"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear all</button>
       </div>
       <div id="file-strip"></div>
     </div>
@@ -222,7 +223,7 @@
 
     <!-- Action bar -->
     <div id="action-wrap" class="hidden flex gap-3 items-center">
-      <button id="merge-btn" class="btn btn-primary">⬇️ Download merged PDF</button>
+      <button id="merge-btn" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download merged PDF</button>
       <span id="merge-status" class="text-sm text-gray-500"></span>
     </div>
 

@@ -16,7 +16,7 @@ The textareas in the JSON-family tools still use ad-hoc Tailwind (`w-full h-[500
 
 ## SVG icon sprite
 
-There are two sprites. `src/_partials/icons.html` (below) holds hand-curated UI icons (`#icon-NAME`). `src/_partials/icons-lucide.html` is **generated** by `bun run generate:icons` from the `lucide-static` devDependency (ISC) and holds the tool / category icons named by `svgIcon` in `tools.json`, plus a few homepage extras listed in `scripts/generate-icons.mjs` (`#lu-NAME`). Never edit the Lucide sprite by hand.
+There are two sprites. `src/_partials/icons.html` (below) holds hand-curated UI icons (`#icon-NAME`). `src/_partials/icons-lucide.html` is **generated** by `bun run generate:icons` from the `lucide-static` devDependency (ISC) and holds the tool / category icons named by `svgIcon` in `tools.json`, plus **every `#lu-NAME` referenced anywhere in `src/**/*.html|js`** — the generator scans for them, so using a new Lucide icon is just `<use href="#lu-NAME"/>` + `bun run generate:icons` (names only built at runtime from a string go in `DYNAMIC_ICONS` in `scripts/generate-icons.mjs`). Never edit the Lucide sprite by hand. Every page includes both sprites.
 
 A curated set of stroke-based SVG icons lives in `src/_partials/icons.html` as an inline `<svg style="display:none">` sprite. Include it **once per page** at the top of `<body>`:
 

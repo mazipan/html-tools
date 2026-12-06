@@ -100,13 +100,14 @@
   <!-- END:json-ld -->
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
     <nav aria-label="Breadcrumb" class="max-w-[1200px] mx-auto flex items-center gap-3">
       <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">HTML Tools</a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-image-down"/></svg> SVG to Raster</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-image-down"/></svg> SVG to Raster</span>
     </nav>
   </header>
 
@@ -125,8 +126,8 @@
           <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
             <span class="sr-section-label mb-0">SVG input</span>
             <div class="flex items-center gap-2">
-              <button id="upload-svg" class="btn btn-secondary" type="button">📁 Upload SVG</button>
-              <button id="load-sample" class="btn btn-secondary" type="button">📥 Load sample</button>
+              <button id="upload-svg" class="btn btn-secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#lu-upload"/></svg> Upload SVG</button>
+              <button id="load-sample" class="btn btn-secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
             </div>
           </div>
           <input id="svg-file" type="file" accept=".svg,image/svg+xml" class="hidden">
@@ -143,7 +144,7 @@
             </div>
             <div class="flex items-center gap-2">
               <span id="copy-svg-status" class="text-xs text-gray-500"></span>
-              <button id="copy-svg" class="btn btn-secondary btn-sm" type="button" disabled>📋 Copy SVG</button>
+              <button id="copy-svg" class="btn btn-secondary btn-sm" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy SVG</button>
             </div>
           </div>
         </div>
@@ -168,7 +169,7 @@
         </div>
 
         <details class="disclosure mb-5">
-          <summary>📐 Size presets</summary>
+          <summary><svg class="icon" aria-hidden="true"><use href="#lu-ruler"/></svg> Size presets</summary>
           <div class="disclosure-content"><div class="disclosure-body">
             <div class="flex flex-wrap gap-1.5">
               <button class="pill" type="button" data-preset="512,512">Square 512</button>
@@ -235,8 +236,8 @@
         </div>
 
         <div class="flex flex-wrap gap-2">
-          <button id="download-btn" class="btn btn-primary" type="button" disabled>⬇️ Download</button>
-          <button id="copy-btn" class="btn btn-secondary" type="button" disabled>📋 Copy image</button>
+          <button id="download-btn" class="btn btn-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download</button>
+          <button id="copy-btn" class="btn btn-secondary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy image</button>
           <span id="export-status" class="text-xs text-gray-500 self-center"></span>
         </div>
       </div>

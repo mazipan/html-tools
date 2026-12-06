@@ -60,7 +60,10 @@ function updateVisibility() {
   optsWrap.classList.toggle('hidden', !has);
   actionWrap.classList.toggle('hidden', !has);
   fileCount.textContent = has ? `(${items.length})` : '';
-  compressBtn.textContent = items.length === 1 ? '🗜️ Compress' : '🗜️ Compress all';
+  compressBtn.innerHTML =
+    items.length === 1
+      ? '<svg class="icon" aria-hidden="true"><use href="#lu-minimize-2"/></svg> Compress'
+      : '<svg class="icon" aria-hidden="true"><use href="#lu-minimize-2"/></svg> Compress all';
 }
 
 function outFilename(srcName) {
@@ -141,7 +144,8 @@ function updateCard(item) {
     const btn = document.createElement('button');
     btn.className = 'btn btn-sm btn-secondary';
     btn.type = 'button';
-    btn.textContent = '⬇️ Download';
+    btn.innerHTML =
+      '<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download';
     btn.addEventListener('click', () => downloadOne(item));
     actions.appendChild(btn);
   }
@@ -182,7 +186,10 @@ function refreshActionState() {
     return;
   }
   downloadZipBtn.classList.remove('hidden');
-  downloadZipBtn.textContent = doneCount === 1 ? '⬇️ Download' : '⬇️ Download all (zip)';
+  downloadZipBtn.innerHTML =
+    doneCount === 1
+      ? '<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download'
+      : '<svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download all (zip)';
 }
 
 function escAttr(s) {

@@ -22,13 +22,14 @@
   <!-- END:json-ld -->
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
     <nav aria-label="Breadcrumb" class="max-w-[1200px] mx-auto flex items-center gap-3">
       <a href="index.html" class="no-underline text-white font-bold text-lg tracking-tight hover:text-blue-400 transition-colors inline-flex items-center gap-2"><img src="logo.svg" alt="" width="22" height="22" class="shrink-0">HTML Tools</a>
       <span class="text-gray-700">/</span>
-      <span class="text-gray-400 text-sm" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-shield-check"/></svg> JSON to Validator Schema</span>
+      <span class="text-gray-400 text-sm flex items-center gap-1.5" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#lu-shield-check"/></svg> JSON to Validator Schema</span>
     </nav>
   </header>
 
@@ -48,8 +49,8 @@
             <label class="text-xs font-semibold text-gray-500 uppercase tracking-wide" for="json-input">JSON Input</label>
             <div class="flex items-center gap-2">
               <span id="err-msg" class="text-xs text-red-400"></span>
-              <button onclick="loadSample()" class="btn btn-secondary">📥 Load sample</button>
-              <button onclick="clearAll()" class="btn btn-secondary">🗑️ Clear</button>
+              <button onclick="loadSample()" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Load sample</button>
+              <button onclick="clearAll()" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
             </div>
           </div>
           <textarea id="json-input" placeholder="Paste JSON here…" spellcheck="false" oninput="onInput()"
@@ -77,7 +78,7 @@
             <button id="tab-yup"     onclick="setTab('yup')"     class="chip">Yup</button>
           </div>
           <div class="flex gap-2">
-            <button onclick="copyOutput()" class="btn btn-secondary">📋 Copy</button>
+            <button onclick="copyOutput()" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy</button>
 
           </div>
         </div>

@@ -166,6 +166,7 @@
 
 </head>
 <body class="bg-gray-950 text-gray-200 min-h-screen flex flex-col">
+  <include src="_partials/icons.html"></include>
   <include src="_partials/icons-lucide.html"></include>
 
   <header class="border-b border-gray-800 px-6 py-4">
@@ -193,14 +194,14 @@
           <label for="code-input" class="snip-section-label">Code</label>
           <textarea id="code-input" class="code-input" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
           <div class="toolbar mt-2" style="gap: 0.5rem;">
-            <button type="button" class="btn btn-secondary" id="btn-sample">🎲 Random sample</button>
-            <button type="button" class="btn btn-secondary" id="btn-reset">🗑️ Clear</button>
+            <button type="button" class="btn btn-secondary" id="btn-sample"><svg class="icon" aria-hidden="true"><use href="#lu-dices"/></svg> Random sample</button>
+            <button type="button" class="btn btn-secondary" id="btn-reset"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg> Clear</button>
           </div>
         </div>
 
         <!-- Source (collapsible) -->
         <details class="disclosure mb-4">
-          <summary>📝 Source</summary>
+          <summary><svg class="icon" aria-hidden="true"><use href="#lu-file-pen-line"/></svg> Source</summary>
           <div class="disclosure-content"><div class="disclosure-body">
             <div class="toolbar" style="gap: 0.5rem;">
               <label class="flex items-center gap-1.5 text-xs text-gray-400" style="flex:1;">
@@ -229,7 +230,7 @@
 
         <!-- Window chrome (collapsible) -->
         <details class="disclosure mb-4">
-          <summary>🪟 Window</summary>
+          <summary><svg class="icon" aria-hidden="true"><use href="#lu-app-window"/></svg> Window</summary>
           <div class="disclosure-content"><div class="disclosure-body">
             <div class="toolbar" style="gap: 0.5rem;">
               <label class="flex items-center gap-1.5 text-xs text-gray-400">
@@ -271,12 +272,12 @@
 
         <!-- Background (collapsible) -->
         <details class="disclosure mb-4">
-          <summary>🎨 Background</summary>
+          <summary><svg class="icon" aria-hidden="true"><use href="#lu-palette"/></svg> Background</summary>
           <div class="disclosure-content"><div class="disclosure-body">
             <div class="flex gap-1 mb-2 border-b border-gray-800">
-              <button type="button" id="tab-bg-grad" class="tab-btn tab-btn-active" data-bg="gradient">🎨 Gradient</button>
-              <button type="button" id="tab-bg-solid" class="tab-btn" data-bg="solid">⬛ Solid</button>
-              <button type="button" id="tab-bg-none"  class="tab-btn" data-bg="transparent">⬚ Transparent</button>
+              <button type="button" id="tab-bg-grad" class="tab-btn tab-btn-active" data-bg="gradient"><svg class="icon" aria-hidden="true"><use href="#lu-blend"/></svg> Gradient</button>
+              <button type="button" id="tab-bg-solid" class="tab-btn" data-bg="solid"><svg class="icon" aria-hidden="true"><use href="#lu-square"/></svg> Solid</button>
+              <button type="button" id="tab-bg-none"  class="tab-btn" data-bg="transparent"><svg class="icon" aria-hidden="true"><use href="#lu-square-dashed"/></svg> Transparent</button>
             </div>
             <div id="bg-grad-panel">
               <div id="grad-grid" class="grad-grid"></div>
@@ -292,7 +293,7 @@
 
         <!-- Layout (collapsible) -->
         <details class="disclosure mb-4">
-          <summary>📐 Layout</summary>
+          <summary><svg class="icon" aria-hidden="true"><use href="#lu-ruler"/></svg> Layout</summary>
           <div class="disclosure-content"><div class="disclosure-body">
             <div class="toolbar" style="gap: 0.75rem;">
               <label class="flex items-center gap-1.5 text-xs text-gray-400">
@@ -350,8 +351,8 @@
           <div id="loading-overlay" class="snip-loading"><span class="snip-spinner" aria-hidden="true"></span><span>Loading highlighter…</span></div>
         </div>
         <div class="flex flex-wrap gap-2 items-center">
-          <button class="btn btn-primary" id="btn-copy">📋 Copy PNG</button>
-          <button class="btn btn-secondary" id="btn-download">⬇️ Download PNG</button>
+          <button class="btn btn-primary" id="btn-copy"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy PNG</button>
+          <button class="btn btn-secondary" id="btn-download"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PNG</button>
           <span id="export-status" class="text-xs text-gray-500" aria-live="polite"></span>
           <span class="ml-auto text-xs text-gray-600 tabular-nums" id="size-readout">— × —</span>
         </div>
