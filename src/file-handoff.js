@@ -68,7 +68,9 @@
       .split(',')
       .map((a) => a.trim().toLowerCase())
       .some((a) =>
-        a.startsWith('.')
+        a === '*' || a === '*/*'
+          ? true
+          : a.startsWith('.')
           ? name.endsWith(a)
           : a.endsWith('/*')
             ? type.startsWith(a.slice(0, -1))
