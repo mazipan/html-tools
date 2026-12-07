@@ -25,6 +25,7 @@
     .bl-c2 { display: inline-flex; align-items: center; gap: 0.375rem; }
     .bl-code { min-height: 0; color: var(--text); }
     .bl-code-svg { max-height: 16rem; }
+    .bl-scale { display: inline-flex; align-items: center; gap: 0.375rem; }
     .bl-hint { margin-left: auto; font-size: 0.75rem; color: var(--text-subtle); }
     @media (max-width: 639px) { .bl-hint { display: none; } }
   </style>
@@ -69,10 +70,21 @@
         </div>
         <div class="action-bar">
           <button id="css-copy" type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> <span id="css-copy-lbl">Copy CSS</span></button>
+          <button id="css-png" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PNG</button>
+          <button id="css-copy-png" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy PNG</button>
+          <span class="bl-scale">
+            <span id="css-scale-label" class="field-label">PNG scale</span>
+            <span class="flex gap-1" role="group" aria-labelledby="css-scale-label">
+              <button type="button" class="pill pill-sm" data-scale="1" aria-pressed="false">1×</button>
+              <button type="button" class="pill pill-sm on" data-scale="2" aria-pressed="true">2×</button>
+              <button type="button" class="pill pill-sm" data-scale="4" aria-pressed="false">4×</button>
+            </span>
+          </span>
           <button id="css-random" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-dices"/></svg> Randomize</button>
           <button id="css-animate" type="button" class="btn btn-secondary" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#lu-play"/></svg> Animate</button>
           <span class="bl-hint">or press <kbd class="kbd">Space</kbd></span>
         </div>
+        <div id="css-error" class="error-bar hidden" role="alert"></div>
         <section class="editor" style="--editor-h: auto" aria-labelledby="css-code-title">
           <div class="editor-bar">
             <div class="editor-bar-start">
@@ -159,9 +171,20 @@
         <div class="action-bar">
           <button id="svg-dl" type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download SVG</button>
           <button id="svg-copy" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy SVG</button>
+          <button id="svg-png" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PNG</button>
+          <button id="svg-copy-png" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy PNG</button>
+          <span class="bl-scale">
+            <span id="svg-scale-label" class="field-label">PNG scale</span>
+            <span class="flex gap-1" role="group" aria-labelledby="svg-scale-label">
+              <button type="button" class="pill pill-sm" data-scale="1" aria-pressed="false">1×</button>
+              <button type="button" class="pill pill-sm on" data-scale="2" aria-pressed="true">2×</button>
+              <button type="button" class="pill pill-sm" data-scale="4" aria-pressed="false">4×</button>
+            </span>
+          </span>
           <button id="svg-regen" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-dices"/></svg> Regenerate</button>
           <span class="bl-hint">or press <kbd class="kbd">Space</kbd></span>
         </div>
+        <div id="svg-error" class="error-bar hidden" role="alert"></div>
         <section class="editor" style="--editor-h: auto" aria-labelledby="svg-code-title">
           <div class="editor-bar">
             <h2 id="svg-code-title" class="pane-title">SVG markup</h2>
@@ -430,7 +453,10 @@
       tab: 'css', codeMode: 'css',
       cssGrad: false, cssC1: '#6366f1', cssC2: '#a855f7', cssAngle: 135, cssSize: 280,
       svgGrad: true, svgC1: '#6366f1', svgC2: '#a855f7', svgPoints: 6, svgRandomness: 40,
+      scale: 2, // PNG export scale, shared by both modes — an export preference, so Reset leaves it alone
     };
+    const SCALES = [1, 2, 4];
+    const SVG_VIEW = 400; // SVG-mode viewBox edge, the 1× PNG size
     const CSS_OPTS = ['cssGrad', 'cssC1', 'cssC2', 'cssAngle', 'cssSize'];
     const SVG_OPTS = ['svgGrad', 'svgC1', 'svgC2', 'svgPoints', 'svgRandomness'];
 
@@ -439,6 +465,7 @@
         const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
         const out = {};
         for (const k of Object.keys(DEFAULTS)) if (k in p && typeof p[k] === typeof DEFAULTS[k]) out[k] = p[k];
+        if (!SCALES.includes(out.scale)) delete out.scale;
         return out;
       } catch { return {}; }
     }
@@ -460,6 +487,8 @@
       svgPoints: $('svg-complexity'), svgRandomness: $('svg-randomness'),
       svgDl: $('svg-dl'), svgCopy: $('svg-copy'), svgRegen: $('svg-regen'),
       svgResetRow: $('svg-reset-row'), svgReset: $('svg-reset'),
+      cssPng: $('css-png'), cssCopyPng: $('css-copy-png'), cssError: $('css-error'),
+      svgPng: $('svg-png'), svgCopyPng: $('svg-copy-png'), svgError: $('svg-error'),
     };
 
     // 4. Pure logic
@@ -542,6 +571,59 @@
 </svg>`;
     }
 
+    // The CSS blob as an SVG of the same box: each corner is a quarter ellipse with the
+    // border-radius percentages resolved against the box, scaled down together when
+    // adjacent radii overlap (CSS Backgrounds 3 §5.5), and the linear-gradient's line
+    // length and direction reproduced in user space.
+    function cssBlobSvg(s, h, v) {
+      const S = s.cssSize;
+      const f = Math.min(1, 100 / (h[0] + h[1]), 100 / (v[1] + v[2]), 100 / (h[2] + h[3]), 100 / (v[3] + v[0]));
+      const rx = h.map((p) => (p / 100) * S * f);
+      const ry = v.map((p) => (p / 100) * S * f);
+      const n = (x) => +x.toFixed(3);
+      const d = [
+        `M ${n(rx[0])} 0`, `H ${n(S - rx[1])}`, `A ${n(rx[1])} ${n(ry[1])} 0 0 1 ${S} ${n(ry[1])}`,
+        `V ${n(S - ry[2])}`, `A ${n(rx[2])} ${n(ry[2])} 0 0 1 ${n(S - rx[2])} ${S}`,
+        `H ${n(rx[3])}`, `A ${n(rx[3])} ${n(ry[3])} 0 0 1 0 ${n(S - ry[3])}`,
+        `V ${n(ry[0])}`, `A ${n(rx[0])} ${n(ry[0])} 0 0 1 ${n(rx[0])} 0`, 'Z',
+      ].join(' ');
+      const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}">`;
+      if (!s.cssGrad) return `${head}<path fill="${s.cssC1}" d="${d}"/></svg>`;
+      const a = (s.cssAngle * Math.PI) / 180;
+      const dx = Math.sin(a), dy = -Math.cos(a); // CSS: 0deg points up, 90deg right
+      const half = (S * (Math.abs(dx) + Math.abs(dy))) / 2;
+      const c = S / 2;
+      return `${head}<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="${n(c - dx * half)}" y1="${n(c - dy * half)}" x2="${n(c + dx * half)}" y2="${n(c + dy * half)}">`
+        + `<stop offset="0" stop-color="${s.cssC1}"/><stop offset="1" stop-color="${s.cssC2}"/></linearGradient></defs>`
+        + `<path fill="url(#g)" d="${d}"/></svg>`;
+    }
+
+    // SVG string → PNG blob at exactly w × h. Explicit width/height keep Firefox from
+    // falling back to 300 × 150 for a viewBox-only SVG; no background is painted.
+    function svgToPng(svg, w, h) {
+      return new Promise((resolve, reject) => {
+        const sized = svg.replace('<svg ', `<svg width="${w}" height="${h}" `);
+        const url = URL.createObjectURL(new Blob([sized], { type: 'image/svg+xml' }));
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) { reject(new Error(`This browser can't create a ${w} × ${h} canvas. Try a smaller PNG scale.`)); return; }
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => {
+            canvas.width = 0; // free the bitmap now rather than at GC
+            if (blob) resolve(blob);
+            else reject(new Error(`This browser couldn't encode a ${w} × ${h} PNG. Try a smaller PNG scale.`));
+          }, 'image/png');
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('The blob could not be rendered to an image.')); };
+        img.src = url;
+      });
+    }
+
     const differs = (keys) => keys.some((k) => state[k] !== DEFAULTS[k]);
     const sameArr = (a, b) => a.every((x, i) => x === b[i]);
     const formatBytes = (n) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} kB`);
@@ -613,7 +695,15 @@
       try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch {}
     }
 
-    function render() { renderTabs(); renderCss(); renderSvg(); savePrefs(); }
+    function renderScales() {
+      for (const b of document.querySelectorAll('[data-scale]')) {
+        const on = +b.dataset.scale === state.scale;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+    }
+
+    function render() { renderTabs(); renderCss(); renderSvg(); renderScales(); savePrefs(); }
 
     // 6. Events
     function flash(btn, text = '✓ Copied!') {
@@ -701,6 +791,91 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     els.svgReset.addEventListener('click', () => { for (const k of SVG_OPTS) state[k] = DEFAULTS[k]; render(); });
+
+    // PNG export (both modes)
+    // While Animate runs, the preview is mid-transition: read the radii it shows right now.
+    function shownRadii() {
+      if (!animTimer) return { h: state.h, v: state.v };
+      const cs = getComputedStyle(els.cssBlob);
+      const w = els.cssBlob.offsetWidth || state.cssSize;
+      const h = [], v = [];
+      const corners = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
+      for (const [i, prop] of corners.entries()) {
+        const parts = cs[prop].split(' ').map((x) => (x.endsWith('%') ? parseFloat(x) : (parseFloat(x) / w) * 100));
+        if (parts.some((x) => !Number.isFinite(x))) return { h: state.h, v: state.v };
+        h[i] = parts[0];
+        v[i] = parts[1] ?? parts[0];
+      }
+      return { h, v };
+    }
+    function currentPng() {
+      const k = state.scale;
+      if (state.tab === 'css') {
+        const { h, v } = shownRadii();
+        const px = state.cssSize * k;
+        return { name: `blob-${px}.png`, png: svgToPng(cssBlobSvg(state, h, v), px, px) };
+      }
+      const px = SVG_VIEW * k;
+      return { name: `blob-${px}.png`, png: svgToPng(els.svgCode.textContent, px, px) };
+    }
+    const errorEl = () => (state.tab === 'css' ? els.cssError : els.svgError);
+    // The button shows Working… while it runs; failures land in the view's error bar.
+    async function busy(btn, job) {
+      if (btn.disabled) return false;
+      const err = errorEl();
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Working…';
+      err.classList.add('hidden');
+      try {
+        await job();
+        return true;
+      } catch (e) {
+        err.textContent = e?.message || String(e);
+        err.classList.remove('hidden');
+        return false;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+    function downloadPng(btn) {
+      if (btn.disabled) return;
+      const { name, png } = currentPng();
+      png.catch(() => {}); // surfaced by busy()
+      busy(btn, async () => {
+        const url = URL.createObjectURL(await png);
+        const a = document.createElement('a');
+        a.href = url; a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+    async function copyPng(btn) {
+      if (btn.disabled) return;
+      const { png } = currentPng();
+      png.catch(() => {}); // surfaced below
+      // write() runs synchronously in the click with a Promise inside, so Safari keeps the user activation
+      const ok = await busy(btn, async () => {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+        } catch {
+          await png; // a rendering failure explains itself
+          throw new Error('The browser blocked copying the image. Use Download PNG instead.');
+        }
+      });
+      if (ok) flash(btn);
+    }
+    els.cssPng.addEventListener('click', () => downloadPng(els.cssPng));
+    els.svgPng.addEventListener('click', () => downloadPng(els.svgPng));
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+      els.cssCopyPng.remove();
+      els.svgCopyPng.remove();
+    }
+    els.cssCopyPng.addEventListener('click', () => copyPng(els.cssCopyPng));
+    els.svgCopyPng.addEventListener('click', () => copyPng(els.svgCopyPng));
+    for (const b of document.querySelectorAll('[data-scale]')) {
+      b.addEventListener('click', () => { state.scale = +b.dataset.scale; renderScales(); savePrefs(); });
+    }
 
     // Space re-rolls the SVG blob (or a new CSS shape) unless focus is on a control
     document.addEventListener('keydown', (e) => {
