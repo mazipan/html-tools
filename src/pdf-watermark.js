@@ -431,16 +431,16 @@ function renderCard(item) {
   return h(
     'li',
     {
-      class: `file-card wb-card pw-card${item.id === selectedId ? ' is-selected' : ''}`,
+      class: `file-card file-row pw-card${item.id === selectedId ? ' is-selected' : ''}`,
       'data-id': item.id,
     },
-    h('div', { class: 'thumb-box' }, h('span', { class: 'wb-thumb-icon' }, icon('#lu-file-text'))),
+    h('div', { class: 'thumb-box' }, h('span', { class: 'thumb-icon' }, icon('#lu-file-text'))),
     h(
       'div',
-      { class: 'wb-card-main' },
+      { class: 'file-row-main' },
       h(
         'div',
-        { class: 'wb-card-line' },
+        { class: 'file-row-line' },
         h('button', {
           type: 'button',
           class: 'pw-pick',
@@ -451,12 +451,12 @@ function renderCard(item) {
         }),
         h('span', { class: `badge ${cls}`, text }),
       ),
-      h('div', { class: 'wb-card-line stats', text: meta.join(' · ') }),
-      item.error ? h('div', { class: 'wb-err', role: 'alert', text: item.error }) : null,
+      h('div', { class: 'file-row-line stats', text: meta.join(' · ') }),
+      item.error ? h('div', { class: 'inline-error', role: 'alert', text: item.error }) : null,
     ),
     h(
       'div',
-      { class: 'wb-card-actions' },
+      { class: 'file-row-actions' },
       item.result
         ? h(
             'button',
@@ -616,7 +616,7 @@ async function renderPreview() {
   els.canvas.height = off.height;
   els.canvas.style.width = `${off.width / dpr}px`;
   els.canvas.getContext('2d').drawImage(off, 0, 0);
-  const kTag = (t) => h('span', { class: 'wb-k', text: t });
+  const kTag = (t) => h('span', { class: 'stats-key', text: t });
   const stampedCount = pageSet ? pageSet.size : doc.numPages;
   els.previewStats.replaceChildren(
     h(

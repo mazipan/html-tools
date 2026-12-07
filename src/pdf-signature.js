@@ -456,7 +456,7 @@ function renderBox(skipInputs = false) {
     els.ovW.value = String(Math.round(w));
     els.ovH.value = String(Math.round(h));
   }
-  els.pageStats.innerHTML = `<span><span class="wb-k">Page</span><b>${Math.round(state.vp.width)} × ${Math.round(state.vp.height)} pt</b></span><span><span class="wb-k">Signature</span><b>${Math.round(w)} × ${Math.round(h)} pt</b> at ${Math.round(x)}, ${Math.round(state.vp.height - y - h)}</span><span><span class="wb-k">File</span><b>${formatBytes(state.file?.size || 0)}</b></span>`;
+  els.pageStats.innerHTML = `<span><span class="stats-key">Page</span><b>${Math.round(state.vp.width)} × ${Math.round(state.vp.height)} pt</b></span><span><span class="stats-key">Signature</span><b>${Math.round(w)} × ${Math.round(h)} pt</b> at ${Math.round(x)}, ${Math.round(state.vp.height - y - h)}</span><span><span class="stats-key">File</span><b>${formatBytes(state.file?.size || 0)}</b></span>`;
 }
 
 function renderPager() {

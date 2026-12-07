@@ -259,7 +259,7 @@ function renderSelection() {
     const on = order.has(p);
     tile.classList.toggle('is-selected', on);
     tile.setAttribute('aria-checked', String(on));
-    const check = tile.querySelector('.pg-check');
+    const check = tile.querySelector('.thumb-check');
     if (on && showOrder) check.textContent = String(order.get(p));
     else check.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#lu-check"/></svg>';
   }
@@ -352,7 +352,7 @@ function renderGrid() {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         thumbObserver.unobserve(entry.target);
-        renderThumb(Number(entry.target.dataset.page), entry.target.querySelector('.pg-face'));
+        renderThumb(Number(entry.target.dataset.page), entry.target.querySelector('.thumb-face'));
       }
     },
     { root: els.stage, rootMargin: '300px' },
@@ -360,15 +360,15 @@ function renderGrid() {
   const frag = document.createDocumentFragment();
   for (let p = 1; p <= state.pageCount; p++) {
     const tile = document.createElement('div');
-    tile.className = 'pg-tile';
+    tile.className = 'thumb-tile';
     tile.tabIndex = p === 1 ? 0 : -1;
     tile.setAttribute('role', 'checkbox');
     tile.setAttribute('aria-checked', 'false');
     tile.setAttribute('aria-label', `Page ${p}`);
     tile.dataset.page = String(p);
-    tile.innerHTML = `<span class="pg-check" aria-hidden="true"></span>
-      <div class="pg-face"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></div>
-      <div class="pg-cap"><span>Page ${p}</span></div>`;
+    tile.innerHTML = `<span class="thumb-check" aria-hidden="true"></span>
+      <div class="thumb-face"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></div>
+      <div class="thumb-cap"><span>Page ${p}</span></div>`;
     frag.appendChild(tile);
     thumbObserver.observe(tile);
   }
@@ -412,7 +412,7 @@ async function loadFile(file) {
     els.splitName.value = stem;
     els.fileName.textContent = file.name;
     els.fileName.title = file.name;
-    els.fileStats.innerHTML = `<span><span class="wb-k">Pages</span><b>${state.pageCount}</b></span><span><span class="wb-k">Size</span><b>${formatBytes(file.size)}</b></span>`;
+    els.fileStats.innerHTML = `<span><span class="stats-key">Pages</span><b>${state.pageCount}</b></span><span><span class="stats-key">Size</span><b>${formatBytes(file.size)}</b></span>`;
     setLoaded(true);
     renderGrid();
   } catch (err) {
@@ -583,14 +583,14 @@ els.sampleBtn.addEventListener('click', async () => {
 });
 
 els.grid.addEventListener('click', (e) => {
-  const tile = e.target.closest('.pg-tile');
+  const tile = e.target.closest('.thumb-tile');
   if (!tile) return;
   const p = Number(tile.dataset.page);
   togglePage(p, e);
   focusTile(p);
 });
 els.grid.addEventListener('keydown', (e) => {
-  const tile = e.target.closest('.pg-tile');
+  const tile = e.target.closest('.thumb-tile');
   if (!tile) return;
   const p = Number(tile.dataset.page);
   const cols = gridColumns();

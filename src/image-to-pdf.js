@@ -306,7 +306,7 @@ function renderCard(item, idx) {
   return h(
     'li',
     {
-      class: `file-card wb-card itp-card${item.id === selectedId ? ' is-selected' : ''}`,
+      class: `file-card file-row itp-card${item.id === selectedId ? ' is-selected' : ''}`,
       'data-id': item.id,
       draggable: items.length > 1 ? 'true' : null,
     },
@@ -314,10 +314,10 @@ function renderCard(item, idx) {
     h('div', { class: 'thumb-box' }, h('img', { src: item.url, alt: '', loading: 'lazy' })),
     h(
       'div',
-      { class: 'wb-card-main' },
+      { class: 'file-row-main' },
       h(
         'div',
-        { class: 'wb-card-line' },
+        { class: 'file-row-line' },
         h('button', {
           type: 'button',
           class: 'itp-pick',
@@ -328,13 +328,13 @@ function renderCard(item, idx) {
         }),
       ),
       h('div', {
-        class: 'wb-card-line stats',
+        class: 'file-row-line stats',
         text: `${item.w}×${item.h} · ${item.type.toUpperCase()} · ${formatBytes(item.size)} → ${describePage(w, ph)}`,
       }),
     ),
     h(
       'div',
-      { class: 'wb-card-actions' },
+      { class: 'file-row-actions' },
       items.length > 1
         ? [
             h(
@@ -422,7 +422,7 @@ function renderPreview() {
   els.previewCounter.textContent = `${idx + 1} / ${items.length}`;
   els.prevBtn.disabled = idx === 0;
   els.nextBtn.disabled = idx === items.length - 1;
-  const k = (t) => h('span', { class: 'wb-k', text: t });
+  const k = (t) => h('span', { class: 'stats-key', text: t });
   const shown = Math.min(1, (box.w * box.h) / (rect.w * rect.h));
   els.previewStats.replaceChildren(
     ...[

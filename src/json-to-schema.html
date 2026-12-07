@@ -25,7 +25,6 @@
     html[data-theme="light"] .jv-prim { color: #1e40af; }
     html[data-theme="light"] .jv-prop { color: #be123c; }
     .jv-cmt { color: var(--text-subtle); font-style: italic; }
-    .jv-snippet { margin: 0.625rem 0 0; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.72rem/1.55 var(--font-mono); white-space: pre; overflow-x: auto; }
     .jv-warn { display: flex; flex-direction: column; gap: 0.25rem; }
     .jv-name { width: 9rem; }
     .editor.jv-drop { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -130,7 +129,7 @@
               </div>
               <button id="btn-goto" type="button" class="btn btn-secondary btn-xs hidden"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input</button>
             </div>
-            <pre id="error-snippet" class="jv-snippet hidden"></pre>
+            <pre id="error-snippet" class="error-snippet hidden"></pre>
           </div>
 
           <div id="warn" class="warn-bar editor-inset jv-warn hidden" role="status"></div>

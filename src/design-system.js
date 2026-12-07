@@ -12,7 +12,7 @@ import themeNightOwlLight from '@shikijs/themes/night-owl-light';
     engine: createJavaScriptRegexEngine(),
   });
 
-  document.querySelectorAll('pre:not(.code-block)').forEach((pre) => {
+  document.querySelectorAll('pre:not(.code-block, .error-snippet)').forEach((pre) => {
     const code = pre.textContent;
     if (!code.trim()) return;
     const lang = code.trimStart().startsWith('<') ? 'html' : 'javascript';

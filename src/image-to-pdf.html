@@ -15,32 +15,6 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Workbench frame (same wb- block as image-converter / the other PDF tools). */
-    .wb-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 13rem; padding: 2rem 1.5rem; text-align: center; }
-    .wb-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .wb-drop.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
-    .wb-drop-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
-    .wb-drop-compact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
-    .wb-sample { display: flex; justify-content: center; margin-top: 0.75rem; }
-    .wb-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
-    .wb-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-    .wb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
-    .wb-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; color: var(--text-muted); }
-    .wb-stats b { font-weight: 500; color: var(--text); }
-    .wb-k { margin-right: 0.35rem; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-subtle); }
-    .wb-queue { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-    .wb-card { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.75rem; padding: 0.6rem 0.75rem; }
-    .wb-card > .thumb-box { width: 3.5rem; aspect-ratio: 1; }
-    .wb-card-main { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-    .wb-card-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; color: var(--text-muted); }
-    .wb-card-actions { display: flex; gap: 0.125rem; }
-    .wb-err { font-size: 0.75rem; color: var(--danger); }
-    .wb-thumb-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: var(--text-subtle); background: var(--surface-2); }
-    @media (max-width: 639px) {
-      .wb-card { grid-template-columns: 3rem minmax(0, 1fr); }
-      .wb-card > .thumb-box { width: 3rem; }
-      .wb-card-actions { grid-column: 1 / -1; justify-content: flex-end; }
-    }
     /* Page order list: same card as pdf-merger, plus a selected state for the preview */
     .itp-card { grid-template-columns: auto 3.5rem minmax(0, 1fr) auto; cursor: grab; }
     .itp-card.is-selected { border-color: var(--accent); }
@@ -58,7 +32,7 @@
     .itp-clip > img { position: absolute; max-width: none; }
     .itp-preview-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.75rem; }
     .itp-nav { display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
-    .wb-head .pane-title { white-space: nowrap; }
+    .pane-head .pane-title { white-space: nowrap; }
     .itp-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
     @media (max-width: 639px) {
       .itp-card { grid-template-columns: auto 3rem minmax(0, 1fr); }
@@ -94,16 +68,16 @@
 
     <!-- Input -->
     <section class="mb-6" aria-label="Add images">
-      <label id="drop" class="drop-zone wb-drop">
+      <label id="drop" class="drop-zone drop-zone-lg">
         <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple class="sr-only">
         <span id="drop-full" class="contents">
           <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-image-up"/></svg></span>
-          <span class="wb-drop-title">Drop images or click to browse</span>
+          <span class="drop-zone-title">Drop images or click to browse</span>
           <span class="field-hint">PNG, JPEG or WebP · each image becomes one page · or paste with <kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">V</kbd></span>
         </span>
-        <span id="drop-compact" class="wb-drop-compact hidden"><svg class="icon" aria-hidden="true"><use href="#lu-image-plus"/></svg> Add more images <span class="field-hint">drop, click or paste</span></span>
+        <span id="drop-compact" class="drop-zone-inline hidden"><svg class="icon" aria-hidden="true"><use href="#lu-image-plus"/></svg> Add more images <span class="field-hint">drop, click or paste</span></span>
       </label>
-      <div id="sample-row" class="wb-sample">
+      <div id="sample-row" class="drop-zone-sample">
         <button id="sample-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
       </div>
       <div id="error" class="error-bar hidden mt-4" role="alert"></div>
@@ -194,10 +168,10 @@
       <!-- Preview, page order, actions -->
       <div class="min-w-0 flex flex-col gap-4">
         <section aria-labelledby="preview-title">
-          <div class="wb-head">
-            <div class="wb-head-start">
+          <div class="pane-head">
+            <div class="pane-head-start">
               <h2 id="preview-title" class="pane-title">Page preview</h2>
-              <span id="preview-name" class="wb-name"></span>
+              <span id="preview-name" class="file-name"></span>
             </div>
             <div id="preview-nav" class="itp-nav">
               <button id="prev-btn" type="button" class="btn-icon ghost btn-icon-sm" aria-label="Previous page"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg></button>
@@ -206,17 +180,17 @@
             </div>
           </div>
           <div id="stage" class="stage checker itp-stage"></div>
-          <div id="preview-stats" class="wb-stats stats mt-3" aria-live="polite"></div>
+          <div id="preview-stats" class="stats-line stats mt-3" aria-live="polite"></div>
         </section>
 
         <div id="warn" class="warn-bar hidden" role="status"></div>
 
         <section aria-labelledby="pages-title">
-          <div class="wb-head">
+          <div class="pane-head">
             <h2 id="pages-title" class="pane-title">Page order</h2>
             <span id="summary" class="stats text-gray-400" aria-live="polite"></span>
           </div>
-          <ol id="queue" class="wb-queue"></ol>
+          <ol id="queue" class="file-queue"></ol>
           <p id="order-hint" class="field-hint mt-2">Drag an image, or use its arrow buttons, to change the order. Click a name to preview its page.</p>
         </section>
 

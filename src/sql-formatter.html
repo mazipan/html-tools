@@ -18,7 +18,6 @@
     /* sql-formatter — tool-local pieces (tokens; syntax colours reuse the shared .json-* palette) */
     .sf-comment { color: var(--text-subtle); font-style: italic; }
     .sf-fn { color: var(--accent-h); }
-    .sf-snippet { margin: 0.625rem 0 0; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.72rem/1.55 var(--font-mono); white-space: pre; overflow-x: auto; }
     .editor.sf-drop { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 1px; }
     #out-editor .code-block { padding-left: 0.5rem; }
   </style>
@@ -142,7 +141,7 @@
               </div>
               <button id="btn-goto" type="button" class="btn btn-secondary btn-xs hidden"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input</button>
             </div>
-            <pre id="error-snippet" class="sf-snippet hidden"></pre>
+            <pre id="error-snippet" class="error-snippet hidden"></pre>
           </div>
 
           <div id="warn" class="warn-bar editor-inset hidden" role="status"></div>

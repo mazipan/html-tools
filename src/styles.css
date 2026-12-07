@@ -759,6 +759,8 @@ html[data-theme="light"] .cmdk-panel { box-shadow: 0 30px 80px -20px rgba(17, 24
 }
 .input:focus,
 .textarea:focus { border-color: var(--accent-h); }
+/* Invalid value (set aria-invalid="true" from JS; pair with an .inline-error). */
+.input[aria-invalid="true"] { border-color: var(--danger); }
 .input.input-mono,
 .textarea.input-mono { font-family: var(--font-mono); font-size: 0.8rem; }
 .textarea { min-height: 8rem; resize: vertical; line-height: 1.5; }
@@ -957,6 +959,38 @@ input[type="range"].range:disabled { opacity: 0.4; cursor: not-allowed; }
 .drop-zone:hover { border-color: var(--border-hover); background: color-mix(in srgb, var(--surface-3) 45%, var(--surface)); }
 .drop-zone.dragover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
 .drop-zone.compact { padding: 0.75rem 1rem; }
+/* Large drop zone (Workbench input). The full state stacks an icon tile,
+   .drop-zone-title and a .field-hint; once files are loaded, add .compact and
+   swap that content for a one-line .drop-zone-inline. A .drop-zone-sample row
+   under the zone holds the "Try a sample" button.
+   <label class="drop-zone drop-zone-lg"><input type="file" class="sr-only">
+     <span class="contents">…icon tile… <span class="drop-zone-title">Drop files or click to browse</span> <span class="field-hint">…</span></span>
+     <span class="drop-zone-inline hidden">…icon… Add more files <span class="field-hint">drop, click or paste</span></span></label>
+   <div class="drop-zone-sample"><button class="btn btn-secondary btn-sm">…Try a sample</button></div> */
+.drop-zone-lg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 13rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+.drop-zone-lg:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.drop-zone-lg.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
+.drop-zone-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+.drop-zone-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.drop-zone-inline b { font-weight: 500; color: var(--text); }
+.drop-zone-sample { display: flex; justify-content: center; margin-top: 0.75rem; }
 
 /* ── Cards (generic + hover lift) ────────────────────────────── */
 .card {
@@ -980,6 +1014,47 @@ input[type="range"].range:disabled { opacity: 0.4; cursor: not-allowed; }
   transition: border-color 0.12s;
 }
 .file-card:hover { border-color: var(--border-strong); }
+
+/* File queue: a list of .file-card.file-row items (Workbench batches).
+   Row = square thumb · name/stats column · actions; on phones the actions
+   drop under the row. Thumb width via --file-row-thumb.
+   <ul class="file-queue"><li class="file-card file-row">
+     <div class="thumb-box"><img …></div>
+     <div class="file-row-main">
+       <div class="file-row-line"><span class="file-name">photo.jpg</span><span class="badge badge-done">Done</span></div>
+       <div class="file-row-line stats">…</div>
+       <div class="inline-error" role="alert">…</div></div>
+     <div class="file-row-actions">…btn-icon…</div>
+     <div class="file-row-compare">…optional full-width .diff-wrap.ratio-box…</div>
+   </li></ul> */
+.file-queue { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.file-row {
+  --file-row-thumb: 3.5rem;
+  display: grid;
+  grid-template-columns: var(--file-row-thumb) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+}
+.file-row > .thumb-box { width: var(--file-row-thumb); aspect-ratio: 1; }
+.file-row-main { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.file-row-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; color: var(--text-muted); }
+.file-row-actions { display: flex; gap: 0.125rem; }
+.file-row-compare { --ratio-h: 20rem; grid-column: 1 / -1; display: flex; justify-content: center; }
+@media (max-width: 639px) {
+  .file-row { --file-row-thumb: 3rem; grid-template-columns: var(--file-row-thumb) minmax(0, 1fr); }
+  .file-row-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
+/* A file name that truncates with an ellipsis (queue rows, pane heads). */
+.file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
 
 /* ── Toolbar (options strip — flex row of label+control pairs) ── */
 /* For the inline "options bar" that sits above a tool's main input. */
@@ -1075,6 +1150,11 @@ input[type="range"].range:disabled { opacity: 0.4; cursor: not-allowed; }
 .delta-good { color: var(--success); }
 .delta-bad  { color: var(--danger); }
 .delta-neutral { color: var(--text-muted); }
+/* A wrapping line of labelled figures under a preview:
+   <p class="stats stats-line"><span><span class="stats-key">In</span>1200×800 · <b>240 kB</b></span> …</p> */
+.stats-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; color: var(--text-muted); }
+.stats-line b { font-weight: 500; color: var(--text); }
+.stats-key { margin-right: 0.35rem; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-subtle); }
 
 /* ── Stats panel (multi-row results list) ────────────────────────
    Used by batch tools (PDF Compressor, future converters) where the
@@ -1191,6 +1271,34 @@ input[type="range"].range:disabled { opacity: 0.4; cursor: not-allowed; }
   background: var(--success-tint);
   color: color-mix(in srgb, var(--success) 72%, var(--text-strong));
   font-size: 0.78rem;
+}
+/* Source lines with a caret under the error column, inside an .error-bar:
+   <pre class="error-snippet">  3 | "b": 2,,\n    |        ^</pre> */
+.error-snippet {
+  margin: 0.625rem 0 0;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: 0.72rem/1.55 var(--font-mono);
+  white-space: pre;
+  overflow-x: auto;
+}
+/* Small inline error text under a field or inside a file row. */
+.inline-error { font-size: 0.75rem; color: var(--danger); }
+
+/* ── Progress bar ────────────────────────────────────────────── */
+/* Determinate: set the fill's width and aria-valuenow from JS.
+   <div class="progress" role="progressbar" aria-label="Rendering pages" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40">
+     <div class="progress-fill" style="width: 40%"></div></div>
+   Add .is-indeterminate (and drop aria-valuenow) when the total is unknown. */
+.progress { height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
+.progress-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.15s linear; }
+.progress.is-indeterminate > .progress-fill { width: 35%; animation: progress-slide 1.1s ease-in-out infinite; }
+@keyframes progress-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill { transition: none; }
+  .progress.is-indeterminate > .progress-fill { width: 100%; opacity: 0.35; animation: none; }
 }
 
 /* ── Loader (pulsing icon + cycling text + wave dots) ────────
@@ -1360,6 +1468,100 @@ input[type="range"].range:disabled { opacity: 0.4; cursor: not-allowed; }
   object-fit: contain;
   display: block;
 }
+/* Placeholder glyph filling a .thumb-box (no preview, e.g. a PDF). */
+.thumb-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: var(--text-subtle);
+  background: var(--surface-2);
+}
+
+/* ── Thumbnail grid: selectable page / item tiles ────────────── */
+/* PDF page pickers. Tiles are keyboard-focusable; .is-selected marks the
+   selection and shows the .thumb-check badge (a tick or the order number).
+   <div class="stage thumb-grid-stage"><div class="thumb-grid" role="group" aria-label="Pages">
+     <div class="thumb-tile is-selected" tabindex="0" role="checkbox" aria-checked="true">
+       <span class="thumb-check">1</span>
+       <div class="thumb-face"><img …></div>
+       <div class="thumb-cap"><span>Page 1</span></div></div></div></div> */
+.stage.thumb-grid-stage { display: block; min-height: 0; max-height: min(46rem, 78vh); overflow: auto; padding: 0.75rem; }
+.thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.75rem; }
+.thumb-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.12s, background-color 0.12s, opacity 0.12s;
+}
+.thumb-tile:hover { border-color: var(--border-strong); }
+.thumb-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.thumb-tile.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.thumb-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-subtle);
+}
+.thumb-face > img { max-width: 100%; max-height: 100%; outline: 1px solid var(--border); }
+.thumb-face > .icon { width: 1.75rem; height: 1.75rem; }
+.thumb-check {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-subtle);
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.thumb-check > .icon { width: 0.75rem; height: 0.75rem; }
+.thumb-tile:hover .thumb-check,
+.thumb-tile:focus-visible .thumb-check,
+.thumb-tile.is-selected .thumb-check { opacity: 1; }
+.thumb-tile.is-selected .thumb-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+.thumb-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  min-height: 1.5rem;
+  padding: 0 0.125rem;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+@media (max-width: 639px) {
+  .thumb-grid { grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: 0.5rem; }
+}
 .thumb-label {
   position: absolute;
   top: 0.35rem;
@@ -1478,6 +1680,11 @@ input[type="range"].range:disabled { opacity: 0.4; cursor: not-allowed; }
   margin-bottom: 0.5rem;
 }
 .pane-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.25rem; }
+.pane-head { min-width: 0; }
+/* Title + a muted detail (file name) on the left of a .pane-head. */
+.pane-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+/* Let the head's start and actions wrap onto two lines on narrow screens. */
+.pane-head.is-wrap { flex-wrap: wrap; row-gap: 0.5rem; }
 
 /* ── Code editor surfaces ────────────────────────────────────── */
 /* Editable: <textarea class="textarea textarea-code">  Read-only: <pre class="code-block">
@@ -1568,6 +1775,16 @@ input[type="range"].range:disabled { opacity: 0.4; cursor: not-allowed; }
   overflow: hidden;
 }
 .stage > img, .stage > canvas, .stage > svg { max-width: 100%; height: auto; }
+/* Smaller stage for a single-file Workbench preview. */
+.stage.stage-sm { --stage-h: 16rem; padding: 1rem; }
+/* Box that keeps an aspect ratio and fits a max height: set --ratio (w / h)
+   and optionally --ratio-h (default 26rem). Pair it with .thumb-box or
+   .diff-wrap for a preview at the output's exact shape. */
+.ratio-box {
+  position: relative;
+  width: min(100%, calc(var(--ratio-h, 26rem) * var(--ratio, 1.5)));
+  aspect-ratio: var(--ratio, 1.5);
+}
 
 /* ── Editor: framed pane (bar · body · status foot) ─────────── */
 /* The Converter pane, IDE-style: the title, view switch and actions live in
@@ -1736,7 +1953,7 @@ html:root .segmented > .seg[aria-pressed="true"] { background-image: var(--bevel
 html:root :is(.input, .textarea, .select, .num-input):not(.editor-body > *) {
   box-shadow: var(--bevel-inset), 0 1px 0 var(--bevel-edge);
 }
-html:root .switch > input[type="checkbox"] { box-shadow: var(--bevel-inset), 0 1px 0 var(--bevel-edge); }
+html:root :is(.switch > input[type="checkbox"], .progress) { box-shadow: var(--bevel-inset), 0 1px 0 var(--bevel-edge); }
 html:root .switch > input[type="checkbox"]:checked { background-image: var(--bevel-gloss); }
 html:root .switch > input[type="checkbox"]::after {
   background: radial-gradient(circle at 50% 30%, #fff, #e5e7eb 70%, #cbd5e1);

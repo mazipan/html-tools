@@ -86,6 +86,7 @@ const cancelBtn = $('cancel-btn');
 const progressWrap = $('progress-wrap');
 const progressLabel = $('progress-label');
 const progressCount = $('progress-count');
+const progressBar = $('progress-bar');
 const progressFill = $('progress-fill');
 const resultSec = $('result');
 const resultImg = $('result-img');
@@ -136,11 +137,11 @@ function showWarn(msg) {
   warnBar.textContent = msg;
   warnBar.classList.toggle('hidden', !msg);
 }
-// One "KEY value" item for a .wb-stats strip (text only — file names are untrusted).
+// One "KEY value" item for a .stats-line strip (text only — file names are untrusted).
 function stat(k, v, cls) {
   const span = document.createElement('span');
   const key = document.createElement('span');
-  key.className = 'wb-k';
+  key.className = 'stats-key';
   key.textContent = k;
   const val = document.createElement(cls ? 'span' : 'b');
   if (cls) val.className = cls;
@@ -955,6 +956,7 @@ function setProgress(phase, done, total) {
   let f = done / total;
   if (usesPalette) f = phase === 'palette' ? f * 0.1 : 0.1 + f * 0.9;
   progressFill.style.width = `${(f * 100).toFixed(1)}%`;
+  progressBar.setAttribute('aria-valuenow', String(Math.round(f * 100)));
 }
 
 function resetResult() {
@@ -990,6 +992,7 @@ async function createGif() {
   cancelBtn.classList.remove('hidden');
   progressWrap.classList.remove('hidden');
   progressFill.style.width = '0%';
+  progressBar.setAttribute('aria-valuenow', '0');
   const t0 = performance.now();
   const file = state.file;
   let bytes = null;

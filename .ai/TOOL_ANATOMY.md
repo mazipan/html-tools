@@ -88,7 +88,7 @@ The simpler `.pane` + `.pane-head` (title above a framed control) is still fine 
 ### C. Workbench skeleton
 
 ```html
-<label class="drop-zone …" id="drop">            <!-- becomes .compact once files are loaded -->
+<label class="drop-zone drop-zone-lg" id="drop"> <!-- becomes .compact once files are loaded -->
   <input id="file-input" type="file" accept="image/png,image/jpeg,…" multiple class="sr-only">
   …icon, "Drop files or click to browse", limits…
 </label>
@@ -96,7 +96,8 @@ The simpler `.pane` + `.pane-head` (title above a framed control) is still fine 
 <div id="workspace" class="layout-sidebar hidden">
   <aside class="panel is-sticky">….field groups…</aside>
   <div class="min-w-0 flex flex-col gap-4">
-    <!-- queue of .file-card (batch) or a .stage preview (single) -->
+    <!-- ul.file-queue of .file-card.file-row (batch), a .stage.stage-sm preview (single),
+         or a .thumb-grid of pages; progress via .progress > .progress-fill -->
     <div class="action-bar">…Process / Download all (zip)…</div>
   </div>
 </div>

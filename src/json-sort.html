@@ -38,7 +38,6 @@
     .jsrt-index { color: var(--text-subtle); }
     .jsrt-more { align-items: center; gap: 0.25rem; padding: 0.25rem 0; }
     .jsrt-warn { display: flex; flex-direction: column; gap: 0.25rem; }
-    .jsrt-snippet { margin: 0.625rem 0 0; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.72rem/1.55 var(--font-mono); white-space: pre; overflow-x: auto; }
     .jsrt-path { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; }
     .editor.jsrt-drop { border-color: var(--accent); outline: 3px solid color-mix(in srgb, var(--accent) 25%, transparent); }
     #out-editor .code-block { padding-left: 0.5rem; }
@@ -170,7 +169,7 @@
               </div>
               <button id="btn-goto" type="button" class="btn btn-secondary btn-xs hidden"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input</button>
             </div>
-            <pre id="error-snippet" class="jsrt-snippet hidden"></pre>
+            <pre id="error-snippet" class="error-snippet hidden"></pre>
           </div>
 
           <div id="warn" class="warn-bar editor-inset jsrt-warn hidden" role="status"></div>
