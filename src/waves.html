@@ -26,6 +26,7 @@
     .wv-preset:hover { transform: scale(1.08); border-color: var(--border-strong); }
     .wv-preset[aria-pressed="true"] { border-color: var(--accent-h); outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 1px; }
     .wv-code { min-height: 0; max-height: 14rem; color: var(--text); }
+    .wv-scale { display: inline-flex; align-items: center; gap: 0.375rem; }
     .wv-hint { margin-left: auto; font-size: 0.75rem; color: var(--text-subtle); }
     @media (max-width: 639px) { .wv-hint { display: none; } }
   </style>
@@ -68,9 +69,20 @@
         <div class="action-bar">
           <button id="wv-dl" type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download SVG</button>
           <button id="wv-copy" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy SVG</button>
+          <button id="wv-png" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg> Download PNG</button>
+          <button id="wv-copy-png" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg> Copy PNG</button>
+          <span class="wv-scale">
+            <span id="wv-scale-label" class="field-label">PNG scale</span>
+            <span id="wv-scales" class="flex gap-1" role="group" aria-labelledby="wv-scale-label">
+              <button type="button" class="pill pill-sm" data-scale="1" aria-pressed="true">1×</button>
+              <button type="button" class="pill pill-sm" data-scale="2" aria-pressed="false">2×</button>
+              <button type="button" class="pill pill-sm" data-scale="4" aria-pressed="false">4×</button>
+            </span>
+          </span>
           <button id="wv-shuffle" type="button" class="btn btn-secondary"><svg class="icon" aria-hidden="true"><use href="#lu-shuffle"/></svg> Shuffle</button>
           <span class="wv-hint">or press <kbd class="kbd">Space</kbd></span>
         </div>
+        <div id="wv-error" class="error-bar hidden" role="alert"></div>
         <section class="editor" style="--editor-h: auto" aria-labelledby="wv-code-title">
           <div class="editor-bar">
             <h2 id="wv-code-title" class="pane-title">SVG markup</h2>
@@ -387,11 +399,13 @@
     const ST_DENSITY = 5; // sub-samples per coarse step → smooth curve
     const DEFAULT_LAYER_FROM = '#c4b5fd';
     const DEFAULT_LAYER_TO = '#3730a3';
+    const SCALES = [1, 2, 4]; // PNG export multipliers
 
     const DEFAULTS = {
       tab: 'single', ratio: '1440x320',
       swPos: 50, swGrad: false, swC1: '#6366f1', swC2: '#a855f7',
       stLayers: 4, stPos: 50, stColors: null, // null → default interpolation
+      scale: 1, // PNG export scale — an export preference, so Reset leaves it alone
     };
     const OPTION_KEYS = ['ratio', 'swPos', 'swGrad', 'swC1', 'swC2', 'stLayers', 'stPos', 'stColors'];
     const isHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
@@ -407,6 +421,7 @@
         if (typeof p.swGrad === 'boolean') out.swGrad = p.swGrad;
         for (const k of ['swC1', 'swC2']) if (isHex(p[k])) out[k] = p[k];
         if (Array.isArray(p.stColors) && p.stColors.every(isHex)) out.stColors = p.stColors;
+        if (SCALES.includes(p.scale)) out.scale = p.scale;
         return out;
       } catch { return {}; }
     }
@@ -421,6 +436,7 @@
       tabSingle: $('tab-single'), tabStacked: $('tab-stacked'), workspace: $('wv-workspace'),
       stage: $('wv-stage'), code: $('wv-code'), size: $('wv-size'),
       dl: $('wv-dl'), copy: $('wv-copy'), shuffle: $('wv-shuffle'),
+      png: $('wv-png'), copyPng: $('wv-copy-png'), scales: $('wv-scales'), error: $('wv-error'),
       ratio: $('aspect-ratio'), swPos: $('sw-pos'), swGrad: $('sw-use-grad'), swC1: $('sw-color'), swC2: $('sw-color2'),
       swGradRow: $('sw-grad-row'), stLayers: $('st-layers'), stPos: $('st-pos'), stColors: $('st-layer-colors'),
       palettes: $('wv-palettes'), resetRow: $('wv-reset-row'), reset: $('wv-reset'),
@@ -523,6 +539,36 @@
       return lines.join('\n');
     }
 
+    // SVG string → PNG blob at exactly w × h. Explicit width/height keep Firefox from
+    // falling back to 300 × 150 for a viewBox-only SVG; no background is painted.
+    function svgToPng(svg, w, h) {
+      return new Promise((resolve, reject) => {
+        const sized = svg.replace('<svg ', `<svg width="${w}" height="${h}" `);
+        const url = URL.createObjectURL(new Blob([sized], { type: 'image/svg+xml' }));
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) { reject(new Error(`This browser can't create a ${w} × ${h} canvas. Try a smaller PNG scale.`)); return; }
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => {
+            canvas.width = 0; // free the bitmap now rather than at GC
+            if (blob) resolve(blob);
+            else reject(new Error(`This browser couldn't encode a ${w} × ${h} PNG. Try a smaller PNG scale.`));
+          }, 'image/png');
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('The wave SVG could not be rendered to an image.')); };
+        img.src = url;
+      });
+    }
+    function pngName(s) {
+      const { w: W, h: H } = ASPECT_RATIOS[s.ratio];
+      return `waves-${W}x${H}${s.scale > 1 ? `@${s.scale}x` : ''}.png`;
+    }
+
     const formatBytes = (n) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} kB`);
     const sameColors = (a, b) => a.length === b.length && a.every((c, i) => c.toLowerCase() === b[i].toLowerCase());
     function isDefault(s) {
@@ -585,6 +631,11 @@
       buildLayerInputs();
       s.stColors.forEach((c, i) => syncColorBtn($(`st-lc-${i}`), c));
       for (const b of els.palettes.children) b.setAttribute('aria-pressed', String(b.dataset.name === s.preset));
+      for (const b of els.scales.children) {
+        const on = +b.dataset.scale === s.scale;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      }
 
       const svg = buildSvg(s);
       els.stage.innerHTML = svg; // generated from numbers and #rrggbb colours only
@@ -595,7 +646,7 @@
     }
 
     function savePrefs() {
-      const p = { tab: state.tab };
+      const p = { tab: state.tab, scale: state.scale };
       for (const k of OPTION_KEYS) p[k] = state[k];
       try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch {}
     }
@@ -680,6 +731,61 @@
       a.download = state.tab === 'single' ? 'wave.svg' : 'waves.svg';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    // PNG export: the button shows Working… while it runs; failures land in the error bar.
+    async function busy(btn, job) {
+      if (btn.disabled) return false;
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Working…';
+      els.error.classList.add('hidden');
+      try {
+        await job();
+        return true;
+      } catch (err) {
+        els.error.textContent = err?.message || String(err);
+        els.error.classList.remove('hidden');
+        return false;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+    function currentPng() {
+      const { w: W, h: H } = ASPECT_RATIOS[state.ratio];
+      return svgToPng(buildSvg(state), W * state.scale, H * state.scale);
+    }
+    els.png.addEventListener('click', () => busy(els.png, async () => {
+      const name = pngName(state);
+      const url = URL.createObjectURL(await currentPng());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }));
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') els.copyPng.remove();
+    els.copyPng.addEventListener('click', async () => {
+      if (els.copyPng.disabled) return;
+      const png = currentPng();
+      png.catch(() => {}); // surfaced below
+      // write() runs synchronously in the click with a Promise inside, so Safari keeps the user activation
+      const ok = await busy(els.copyPng, async () => {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+        } catch {
+          await png; // a rendering failure explains itself
+          throw new Error('The browser blocked copying the image. Use Download PNG instead.');
+        }
+      });
+      if (ok) flash(els.copyPng);
+    });
+    els.scales.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-scale]');
+      if (!b) return;
+      state.scale = +b.dataset.scale;
+      render();
     });
     els.reset.addEventListener('click', () => {
       for (const k of OPTION_KEYS) state[k] = DEFAULTS[k];
