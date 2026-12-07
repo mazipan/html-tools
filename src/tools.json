@@ -848,7 +848,7 @@
           "a": "It splits the filename on \" - \" (dash with spaces) — the half before the dash becomes Artist, the half after becomes Title. Leading track numbers like 01 - or 03. are stripped first. Underscore-separated filenames split on the middle underscore and are flagged as low-confidence so you can double-check. Existing tag values are never overwritten — suggestions only fill blanks."
         }
       ],
-      "maxWidth": "1400px"
+      "maxWidth": "1200px"
     },
     {
       "slug": "audio-trimmer",
@@ -976,7 +976,7 @@
           "a": "No. Parsing happens entirely in your browser — the page is a single static HTML file with no network requests."
         }
       ],
-      "maxWidth": "1200px"
+      "maxWidth": "900px"
     },
     {
       "slug": "og-image-builder",
@@ -1068,7 +1068,7 @@
           "a": "No. The preview and the generated CSS are built entirely in your browser."
         }
       ],
-      "maxWidth": "1200px"
+      "maxWidth": "1400px"
     },
     {
       "slug": "unit-converter",
@@ -1220,7 +1220,7 @@
           "a": "No. Palettes are generated with JavaScript in your browser, and random colors come from crypto.getRandomValues — nothing is uploaded or tracked."
         }
       ],
-      "maxWidth": "1200px"
+      "maxWidth": "1400px"
     },
     {
       "slug": "type-scale",
@@ -1348,7 +1348,7 @@
           "a": "SVG for anything that will be resized, printed, or embedded in a webpage — it scales infinitely and stays crisp. PNG when you need a flat raster file (e.g. attaching to a chat message); pick 1024 px if you're printing, 256/512 px for screen use."
         }
       ],
-      "maxWidth": "1200px",
+      "maxWidth": "1400px",
       "featured": true
     },
     {
@@ -1381,7 +1381,7 @@
           "a": "No. The page is a single static HTML file; all generation happens locally in your browser with no network requests."
         }
       ],
-      "maxWidth": "1200px"
+      "maxWidth": "900px"
     },
     {
       "slug": "markdown-preview",
@@ -1445,7 +1445,7 @@
           "a": "Clipboard access requires a secure context (HTTPS or localhost) and a user gesture. If it fails, use the Download button instead — the PNG is identical."
         }
       ],
-      "maxWidth": "1200px"
+      "maxWidth": "1400px"
     },
     {
       "slug": "favicon-generator",
