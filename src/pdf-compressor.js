@@ -333,8 +333,8 @@ function diffView(item, pos) {
   return h(
     'div',
     {
-      class: 'diff-wrap wb-view',
-      style: `--wb-ar:${item.preview.w / item.preview.h};--split:${pos}%`,
+      class: 'diff-wrap ratio-box',
+      style: `--ratio:${item.preview.w / item.preview.h};--split:${pos}%`,
     },
     h('img', {
       class: 'after',
@@ -363,7 +363,7 @@ function sizeLine(item) {
   const src = h(
     'span',
     {},
-    h('span', { class: 'wb-k', text: 'In' }),
+    h('span', { class: 'stats-key', text: 'In' }),
     h('b', { text: formatBytes(item.size) }),
   );
   if (!item.stats) return [src];
@@ -372,7 +372,12 @@ function sizeLine(item) {
   return [
     src,
     h('span', { 'aria-hidden': 'true', text: '→' }),
-    h('span', {}, h('span', { class: 'wb-k', text: 'Out' }), h('b', { text: formatBytes(after) })),
+    h(
+      'span',
+      {},
+      h('span', { class: 'stats-key', text: 'Out' }),
+      h('b', { text: formatBytes(after) }),
+    ),
     h('span', { class: deltaClass(after, before), text: formatPct(after, before) }),
     ` · ${plural(item.stats.pages, 'page')}`,
   ];
@@ -478,30 +483,30 @@ function renderCard(item) {
   const [cls, text] = badgeFor(item);
   const next = h(
     'li',
-    { id: `card-${item.id}`, class: 'file-card wb-card', 'data-id': item.id },
+    { id: `card-${item.id}`, class: 'file-card file-row', 'data-id': item.id },
     h(
       'div',
       { class: 'thumb-box' },
       item.preview
         ? h('img', { src: item.preview.afterUrl, alt: '', loading: 'lazy' })
-        : h('span', { class: 'wb-thumb-icon' }, icon('#lu-file-text')),
+        : h('span', { class: 'thumb-icon' }, icon('#lu-file-text')),
     ),
     h(
       'div',
-      { class: 'wb-card-main' },
+      { class: 'file-row-main' },
       h(
         'div',
-        { class: 'wb-card-line' },
-        h('span', { class: 'wb-name', title: item.name, text: item.name }),
+        { class: 'file-row-line' },
+        h('span', { class: 'file-name', title: item.name, text: item.name }),
         h('span', { class: `badge ${cls}`, text }),
       ),
-      h('div', { class: 'wb-card-line stats' }, ...sizeLine(item)),
+      h('div', { class: 'file-row-line stats' }, ...sizeLine(item)),
       item.stats ? h('div', { class: 'pdfc-detail', text: detailText(item) }) : null,
-      item.error ? h('div', { class: 'wb-err', role: 'alert', text: item.error }) : null,
+      item.error ? h('div', { class: 'inline-error', role: 'alert', text: item.error }) : null,
     ),
     h(
       'div',
-      { class: 'wb-card-actions' },
+      { class: 'file-row-actions' },
       item.preview
         ? h(
             'button',
@@ -554,7 +559,7 @@ function renderCard(item) {
     ),
   );
   if (item.compare && item.preview)
-    next.append(h('div', { class: 'wb-card-compare' }, diffView(item, item.split ?? 50)));
+    next.append(h('div', { class: 'file-row-compare' }, diffView(item, item.split ?? 50)));
   if (card) card.replaceWith(next);
   else {
     const after = items

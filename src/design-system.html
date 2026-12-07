@@ -300,9 +300,12 @@
           <a href="#cheat-table">Cheat table</a>
           <a href="#code">Code blocks</a>
           <a href="#json-tree">JSON tree</a>
+          <a href="#file-queue">File queue</a>
+          <a href="#thumb-grid">Thumbnail grid</a>
           <h3>Feedback</h3>
           <a href="#badges">Badges</a>
           <a href="#loader">Loader</a>
+          <a href="#progress">Progress bar</a>
           <a href="#error-bar">Error / warn / success bars</a>
           <a href="#stats">Stats &amp; deltas</a>
           <a href="#diff-slider">Diff slider</a>
@@ -417,7 +420,7 @@
         <!-- Pane &amp; code editor -->
         <section id="pane" class="ds-section">
           <h2>Pane &amp; code editor</h2>
-          <p class="lead">A titled column for input or output: <code class="text-gray-300">.pane</code> → <code class="text-gray-300">.pane-head</code> (<code class="text-gray-300">.pane-title</code> left, <code class="text-gray-300">.pane-actions</code> right, fixed 2 rem height so both panes line up) → body. Big editors use <code class="text-gray-300">.textarea.textarea-code</code>; read-only output uses <code class="text-gray-300">pre.code-block</code>. Both take their height from <code class="text-gray-300">--editor-h</code> (default 24 rem); add <code class="text-gray-300">.is-wrap</code> to soft-wrap. Pane titles are <code class="text-gray-300">&lt;h2&gt;</code>s so the page outline stays h1 → h2 — or the <code class="text-gray-300">&lt;label for&gt;</code> of the pane's single control.</p>
+          <p class="lead">A titled column for input or output: <code class="text-gray-300">.pane</code> → <code class="text-gray-300">.pane-head</code> (<code class="text-gray-300">.pane-title</code> left, <code class="text-gray-300">.pane-actions</code> right, fixed 2 rem height so both panes line up) → body. Big editors use <code class="text-gray-300">.textarea.textarea-code</code>; read-only output uses <code class="text-gray-300">pre.code-block</code>. Both take their height from <code class="text-gray-300">--editor-h</code> (default 24 rem); add <code class="text-gray-300">.is-wrap</code> to soft-wrap. Pane titles are <code class="text-gray-300">&lt;h2&gt;</code>s so the page outline stays h1 → h2 — or the <code class="text-gray-300">&lt;label for&gt;</code> of the pane's single control. Wrap the title and a detail (the loaded <code class="text-gray-300">.file-name</code>) in <code class="text-gray-300">.pane-head-start</code>; add <code class="text-gray-300">.is-wrap</code> to the head when its actions should drop to a second line on phones (see <a href="#file-queue" class="text-blue-400">File queue</a>).</p>
           <div class="mb-4">
 <div class="layout-split" style="--editor-h:10rem">
   <section class="pane">
@@ -656,7 +659,7 @@ private: true&lt;/pre&gt;
         <!-- Page layouts -->
         <section id="layouts" class="ds-section">
           <h2>Page layouts</h2>
-          <p class="lead">Two grid layouts cover almost every tool body (see the archetypes in <code class="text-gray-300">.ai/TOOL_ANATOMY.md</code>). <code class="text-gray-300">.layout-split</code> = equal input/output panes. <code class="text-gray-300">.layout-sidebar</code> = controls panel + main column. <code class="text-gray-300">.stage</code> frames a preview (min height <code class="text-gray-300">--stage-h</code>, add <code class="text-gray-300">.checker</code> for transparency, or <code class="text-gray-300">.checker.checker-strong</code> for a higher-contrast board when the user must judge soft alpha edges such as shadows and glows).</p>
+          <p class="lead">Two grid layouts cover almost every tool body (see the archetypes in <code class="text-gray-300">.ai/TOOL_ANATOMY.md</code>). <code class="text-gray-300">.layout-split</code> = equal input/output panes. <code class="text-gray-300">.layout-sidebar</code> = controls panel + main column. <code class="text-gray-300">.stage</code> frames a preview (min height <code class="text-gray-300">--stage-h</code>, add <code class="text-gray-300">.checker</code> for transparency, or <code class="text-gray-300">.checker.checker-strong</code> for a higher-contrast board when the user must judge soft alpha edges such as shadows and glows). <code class="text-gray-300">.stage.stage-sm</code> is the smaller single-file Workbench preview (16 rem, 1 rem padding). Inside it, <code class="text-gray-300">.ratio-box</code> sizes a <code class="text-gray-300">.thumb-box</code> or <code class="text-gray-300">.diff-wrap</code> to the output's aspect ratio: set <code class="text-gray-300">--ratio</code> (width / height) and optionally <code class="text-gray-300">--ratio-h</code> (default 26 rem).</p>
           <div class="mb-4">
 <div class="layout-sidebar" style="--sidebar-w:200px">
   <aside class="panel">
@@ -668,6 +671,9 @@ private: true&lt;/pre&gt;
 </div>
 <div class="stage checker checker-strong mt-4" style="--stage-h:6rem">
   <span class="text-sm text-gray-400">.stage.checker.checker-strong</span>
+</div>
+<div class="stage stage-sm mt-4">
+  <div class="thumb-box ratio-box" style="--ratio:2;--ratio-h:8rem"><span class="thumb-label">.ratio-box · --ratio: 2</span></div>
 </div>
           </div>
           <div class="ds-snippet">
@@ -685,6 +691,8 @@ private: true&lt;/pre&gt;
   &lt;div class="min-w-0 flex flex-col gap-4"&gt;
     &lt;div class="stage checker"&gt;…canvas / img…&lt;/div&gt;
     &lt;!-- higher-contrast board: class="stage checker checker-strong" --&gt;
+    &lt;!-- single-file preview at the output's shape:
+         &lt;div class="stage stage-sm"&gt;&lt;div class="thumb-box ratio-box" style="--ratio:1.5"&gt;&lt;img …&gt;&lt;/div&gt;&lt;/div&gt; --&gt;
     &lt;div class="action-bar"&gt;…&lt;/div&gt;
   &lt;/div&gt;
 &lt;/div&gt;</pre>
@@ -1228,6 +1236,36 @@ private: true&lt;/pre&gt;
   + drop more
 &lt;/div&gt;</pre>
           </div>
+          <p class="lead mt-5">Workbench tools use the large <code class="text-gray-300">.drop-zone-lg</code> layout: an icon tile, a <code class="text-gray-300">.drop-zone-title</code> and a <code class="text-gray-300">.field-hint</code>, stacked and centred. Once files are loaded the zone gets <code class="text-gray-300">.compact</code> and shows the one-line <code class="text-gray-300">.drop-zone-inline</code> instead. A <code class="text-gray-300">.drop-zone-sample</code> row under it holds <em>Try a sample</em>.</p>
+          <label class="drop-zone drop-zone-lg my-3">
+            <input type="file" class="sr-only" aria-label="Demo file input">
+            <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-image-up"/></svg></span>
+            <span class="drop-zone-title">Drop images or click to browse</span>
+            <span class="field-hint">PNG, JPEG or WebP · up to 50 files</span>
+          </label>
+          <div class="drop-zone-sample mb-3">
+            <button type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
+          </div>
+          <label class="drop-zone drop-zone-lg compact my-3">
+            <input type="file" class="sr-only" aria-label="Demo file input (compact)">
+            <span class="drop-zone-inline"><svg class="icon" aria-hidden="true"><use href="#lu-image-plus"/></svg> Add more images <span class="field-hint">drop, click or paste</span></span>
+          </label>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;label id="drop" class="drop-zone drop-zone-lg"&gt;
+  &lt;input id="file-input" type="file" accept="image/png,image/jpeg" multiple class="sr-only"&gt;
+  &lt;span id="drop-full" class="contents"&gt;
+    &lt;span class="icon-tile icon-tile-lg"&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#lu-image-up"/&gt;&lt;/svg&gt;&lt;/span&gt;
+    &lt;span class="drop-zone-title"&gt;Drop images or click to browse&lt;/span&gt;
+    &lt;span class="field-hint"&gt;PNG or JPEG · up to 50 files&lt;/span&gt;
+  &lt;/span&gt;
+  &lt;!-- shown (and .compact added to the label) once files are loaded --&gt;
+  &lt;span id="drop-compact" class="drop-zone-inline hidden"&gt;…icon… Add more images&lt;/span&gt;
+&lt;/label&gt;
+&lt;div class="drop-zone-sample"&gt;
+  &lt;button type="button" class="btn btn-secondary btn-sm"&gt;…Try a sample&lt;/button&gt;
+&lt;/div&gt;</pre>
+          </div>
         </section>
 
         <!-- Cards -->
@@ -1452,6 +1490,113 @@ console.log([...text.matchAll(re)]);</pre>
           </div>
         </section>
 
+        <!-- File queue -->
+        <section id="file-queue" class="ds-section">
+          <h2>File queue</h2>
+          <p class="lead">The Workbench batch list. <code class="text-gray-300">ul.file-queue</code> holds <code class="text-gray-300">.file-card.file-row</code> items: a square <code class="text-gray-300">.thumb-box</code> (or a <code class="text-gray-300">.thumb-icon</code> placeholder), a <code class="text-gray-300">.file-row-main</code> column of <code class="text-gray-300">.file-row-line</code>s (a truncating <code class="text-gray-300">.file-name</code> + badge, then stats) and <code class="text-gray-300">.file-row-actions</code>. Under 640 px the actions drop below the row. A full-width <code class="text-gray-300">.file-row-compare</code> can hold a before/after <code class="text-gray-300">.diff-wrap.ratio-box</code>. Errors use <code class="text-gray-300">.inline-error</code>. The section head is a <code class="text-gray-300">.pane-head</code> with a <code class="text-gray-300">.pane-head-start</code> group.</p>
+          <div class="mb-4">
+<section aria-labelledby="ds-fq-title">
+  <div class="pane-head is-wrap">
+    <div class="pane-head-start">
+      <h3 id="ds-fq-title" class="pane-title">Files</h3>
+      <span class="file-name">holiday-photos</span>
+    </div>
+    <span class="stats text-gray-400">1 done · 1 error</span>
+  </div>
+  <ul class="file-queue">
+    <li class="file-card file-row">
+      <div class="thumb-box"><span class="thumb-icon"><svg class="icon" aria-hidden="true"><use href="#lu-image-up"/></svg></span></div>
+      <div class="file-row-main">
+        <div class="file-row-line"><span class="file-name">beach-sunset-at-the-very-end-of-a-long-day.jpg</span><span class="badge badge-done">Done</span></div>
+        <div class="file-row-line stats"><span><span class="stats-key">In</span><b>3.8 MB</b></span><span><span class="stats-key">Out</span><b>412 kB</b></span><span class="delta-good">−89%</span></div>
+      </div>
+      <div class="file-row-actions">
+        <button type="button" class="btn-icon ghost" aria-label="Download"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg></button>
+        <button type="button" class="btn-icon ghost" aria-label="Remove"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+      </div>
+    </li>
+    <li class="file-card file-row">
+      <div class="thumb-box"><span class="thumb-icon"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></span></div>
+      <div class="file-row-main">
+        <div class="file-row-line"><span class="file-name">contract.pdf</span><span class="badge badge-error">Error</span></div>
+        <div class="inline-error">This PDF is encrypted.</div>
+      </div>
+      <div class="file-row-actions">
+        <button type="button" class="btn-icon ghost" aria-label="Remove"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+      </div>
+    </li>
+  </ul>
+</section>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;section aria-labelledby="files-title"&gt;
+  &lt;div class="pane-head is-wrap"&gt;
+    &lt;div class="pane-head-start"&gt;
+      &lt;h2 id="files-title" class="pane-title"&gt;Files&lt;/h2&gt;
+      &lt;span class="file-name"&gt;…&lt;/span&gt;
+    &lt;/div&gt;
+    &lt;span class="stats text-gray-400" aria-live="polite"&gt;2 done · 1 error&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;ul class="file-queue"&gt;
+    &lt;li class="file-card file-row"&gt;
+      &lt;div class="thumb-box"&gt;&lt;img src="blob:…" alt=""&gt;&lt;/div&gt;
+      &lt;!-- no preview: &lt;div class="thumb-box"&gt;&lt;span class="thumb-icon"&gt;…icon…&lt;/span&gt;&lt;/div&gt; --&gt;
+      &lt;div class="file-row-main"&gt;
+        &lt;div class="file-row-line"&gt;&lt;span class="file-name" title="photo.jpg"&gt;photo.jpg&lt;/span&gt;&lt;span class="badge badge-done"&gt;Done&lt;/span&gt;&lt;/div&gt;
+        &lt;div class="file-row-line stats"&gt;&lt;span&gt;&lt;span class="stats-key"&gt;In&lt;/span&gt;&lt;b&gt;3.8 MB&lt;/b&gt;&lt;/span&gt; …&lt;/div&gt;
+        &lt;div class="inline-error" role="alert"&gt;…only when it failed…&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class="file-row-actions"&gt;…btn-icon ghost (Download, Remove)…&lt;/div&gt;
+      &lt;!-- optional, full width under the row: --&gt;
+      &lt;div class="file-row-compare"&gt;&lt;div class="diff-wrap ratio-box" style="--ratio:1.5"&gt;…&lt;/div&gt;&lt;/div&gt;
+    &lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/section&gt;
+&lt;!-- Thumb column: --file-row-thumb (3.5rem; 3rem under 640 px, where the actions drop below) --&gt;</pre>
+          </div>
+        </section>
+
+        <!-- Thumbnail grid -->
+        <section id="thumb-grid" class="ds-section">
+          <h2>Thumbnail grid</h2>
+          <p class="lead">Selectable page tiles (PDF Splitter, PDF Page Manager, PDF to Image). <code class="text-gray-300">.thumb-grid</code> auto-fills 7.5 rem columns (5.75 rem on phones) inside a scrolling <code class="text-gray-300">.stage.thumb-grid-stage</code>. A <code class="text-gray-300">.thumb-tile</code> is focusable; <code class="text-gray-300">.is-selected</code> tints it with the accent and shows its <code class="text-gray-300">.thumb-check</code> badge (also shown on hover and focus). The page render goes in <code class="text-gray-300">.thumb-face</code> (3 : 4), the label in <code class="text-gray-300">.thumb-cap</code>.</p>
+          <div class="mb-4">
+<div class="stage thumb-grid-stage" style="max-height:20rem">
+  <div class="thumb-grid" role="group" aria-label="Demo pages">
+    <div class="thumb-tile is-selected" tabindex="0" role="checkbox" aria-checked="true" aria-label="Page 1">
+      <span class="thumb-check">1</span>
+      <div class="thumb-face"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></div>
+      <div class="thumb-cap"><span>Page 1</span></div>
+    </div>
+    <div class="thumb-tile" tabindex="0" role="checkbox" aria-checked="false" aria-label="Page 2">
+      <span class="thumb-check"><svg class="icon" aria-hidden="true"><use href="#lu-check"/></svg></span>
+      <div class="thumb-face"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></div>
+      <div class="thumb-cap"><span>Page 2</span></div>
+    </div>
+    <div class="thumb-tile is-selected" tabindex="0" role="checkbox" aria-checked="true" aria-label="Page 3">
+      <span class="thumb-check">2</span>
+      <div class="thumb-face"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></div>
+      <div class="thumb-cap"><span>Page 3</span><span>90°</span></div>
+    </div>
+  </div>
+</div>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;div class="stage thumb-grid-stage"&gt;
+  &lt;div class="thumb-grid" role="group" aria-label="Pages — click to select"&gt;
+    &lt;div class="thumb-tile is-selected" tabindex="0" role="checkbox" aria-checked="true" aria-label="Page 1"&gt;
+      &lt;span class="thumb-check"&gt;1&lt;/span&gt;                  &lt;!-- order number or a check icon --&gt;
+      &lt;div class="thumb-face"&gt;&lt;img src="…" alt=""&gt;&lt;/div&gt;  &lt;!-- or an .icon placeholder --&gt;
+      &lt;div class="thumb-cap"&gt;&lt;span&gt;Page 1&lt;/span&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    …
+  &lt;/div&gt;
+&lt;/div&gt;</pre>
+          </div>
+        </section>
+
         <!-- Badges -->
         <section id="badges" class="ds-section">
           <h2>Badges</h2>
@@ -1539,6 +1684,40 @@ loaderEl.classList.add('hidden');</pre>
           </div>
         </section>
 
+        <!-- Progress bar -->
+        <section id="progress" class="ds-section">
+          <h2>Progress bar</h2>
+          <p class="lead">Determinate bar for work you can count (pages rendered, frames encoded, bytes hashed). Set the fill's <code class="text-gray-300">width</code> and the bar's <code class="text-gray-300">aria-valuenow</code> from JS; label it with <code class="text-gray-300">aria-labelledby</code>. Use <code class="text-gray-300">.is-indeterminate</code> when the total is unknown. For short waits without a count, use the <a href="#loader" class="text-blue-400">Loader</a>.</p>
+          <div class="my-4">
+<div class="flex flex-col gap-4">
+  <div>
+    <div class="flex items-center justify-between mb-1.5">
+      <span id="ds-prog-label" class="field-hint">Rendering pages…</span>
+      <span class="stats text-gray-400">4 / 10</span>
+    </div>
+    <div class="progress" role="progressbar" aria-labelledby="ds-prog-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"><div class="progress-fill" style="width:40%"></div></div>
+  </div>
+  <div>
+    <div class="flex items-center justify-between mb-1.5"><span id="ds-prog-label2" class="field-hint">Hashing…</span></div>
+    <div class="progress is-indeterminate" role="progressbar" aria-labelledby="ds-prog-label2"><div class="progress-fill"></div></div>
+  </div>
+</div>
+          </div>
+          <div class="ds-snippet">
+            <button class="copy" type="button">Copy</button>
+<pre>&lt;div class="progress" role="progressbar" aria-labelledby="progress-label"
+     aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"&gt;
+  &lt;div class="progress-fill" style="width: 40%"&gt;&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;!-- Unknown total: add .is-indeterminate and drop aria-valuenow.
+     With reduced motion it shows a still, faded full bar. --&gt;
+&lt;div class="progress is-indeterminate" role="progressbar" aria-labelledby="progress-label"&gt;
+  &lt;div class="progress-fill"&gt;&lt;/div&gt;
+&lt;/div&gt;</pre>
+          </div>
+        </section>
+
         <!-- Error / warn / success bars -->
         <section id="error-bar" class="ds-section">
           <h2>Error, warning &amp; success bars</h2>
@@ -1547,12 +1726,32 @@ loaderEl.classList.add('hidden');</pre>
             <div class="error-bar">Decode failed: file is not a valid PNG.</div>
             <div class="warn-bar">Skipped 2 files: not images.</div>
             <div class="success-bar">Version 1.2.3 satisfies ^1.0.0.</div>
+            <div class="error-bar" role="alert"><strong>Line 3, column 9</strong> — Unexpected token ,
+<pre class="error-snippet">  2 |   "a": 1,
+  3 |   "b": 2,,
+    |         ^
+  4 | }</pre></div>
+            <div class="field">
+              <label class="field-label" for="ds-range-demo">Pages</label>
+              <input id="ds-range-demo" class="input" value="1-3, 9-4" aria-invalid="true" aria-describedby="ds-range-err">
+              <p id="ds-range-err" class="inline-error">“9-4” runs backwards.</p>
+            </div>
           </div>
           <div class="ds-snippet">
             <button class="copy" type="button">Copy</button>
 <pre>&lt;div class="error-bar"&gt;Something went wrong.&lt;/div&gt;
 &lt;div class="warn-bar"&gt;Heads up — non-blocking.&lt;/div&gt;
-&lt;div class="success-bar"&gt;Done — all good.&lt;/div&gt;</pre>
+&lt;div class="success-bar"&gt;Done — all good.&lt;/div&gt;
+
+&lt;!-- Point at the spot: the source lines with a caret under the column --&gt;
+&lt;div class="error-bar" role="alert"&gt;
+  &lt;strong&gt;Line 3, column 9&lt;/strong&gt; — Unexpected token ,
+  &lt;pre class="error-snippet"&gt;…lines + caret…&lt;/pre&gt;
+&lt;/div&gt;
+
+&lt;!-- Small error under a field or inside a file row; the field gets aria-invalid --&gt;
+&lt;input class="input" aria-invalid="true" aria-describedby="err"&gt;
+&lt;p id="err" class="inline-error" role="alert"&gt;“9-4” runs backwards.&lt;/p&gt;</pre>
           </div>
         </section>
 
@@ -1569,11 +1768,19 @@ loaderEl.classList.add('hidden');</pre>
           <p class="stats my-3 text-gray-400">
             1 image · 312 KB → 312 KB <span class="delta-neutral ml-1">(0%)</span>
           </p>
+          <p class="stats stats-line my-3"><span><span class="stats-key">In</span>4032×3024 · JPEG · <b>3.8 MB</b></span><span><span class="stats-key">Out</span>1600×1200 · WebP · <b>212 kB</b></span><span class="delta-good">−94%</span></p>
           <div class="ds-snippet">
             <button class="copy" type="button">Copy</button>
 <pre>&lt;p class="stats text-gray-400"&gt;
   12 images · 28.4 MB → 4.1 MB
   &lt;span class="delta-good"&gt;(−86%)&lt;/span&gt;
+&lt;/p&gt;
+
+&lt;!-- A wrapping line of labelled figures under a preview --&gt;
+&lt;p class="stats stats-line"&gt;
+  &lt;span&gt;&lt;span class="stats-key"&gt;In&lt;/span&gt;4032×3024 · JPEG · &lt;b&gt;3.8 MB&lt;/b&gt;&lt;/span&gt;
+  &lt;span&gt;&lt;span class="stats-key"&gt;Out&lt;/span&gt;1600×1200 · WebP · &lt;b&gt;212 kB&lt;/b&gt;&lt;/span&gt;
+  &lt;span class="delta-good"&gt;−94%&lt;/span&gt;
 &lt;/p&gt;</pre>
           </div>
         </section>

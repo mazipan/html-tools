@@ -111,6 +111,7 @@ const els = {
   warn: $('warn'),
   progress: $('progress'),
   progressCount: $('progress-count'),
+  progressBar: $('progress-bar'),
   progressFill: $('progress-fill'),
   runBtn: $('run-btn'),
   cancelBtn: $('cancel-btn'),
@@ -392,7 +393,7 @@ async function renderStats() {
   const token = ++statsToken;
   const pages = [...state.selection].sort((a, b) => a - b);
   const dpi = currentDpi();
-  const base = `<span><span class="wb-k">Pages</span><b>${state.pageCount}</b></span><span><span class="wb-k">Size</span><b>${formatBytes(state.file.size)}</b></span>`;
+  const base = `<span><span class="stats-key">Pages</span><b>${state.pageCount}</b></span><span><span class="stats-key">Size</span><b>${formatBytes(state.file.size)}</b></span>`;
   if (!pages.length) {
     els.fileStats.innerHTML = base;
     showWarn('');
@@ -404,7 +405,7 @@ async function renderStats() {
   if (!px.length) return;
   const same = px.every((s) => s.w === px[0].w && s.h === px[0].h);
   const big = px.reduce((a, s) => (s.w * s.h > a.w * a.h ? s : a), px[0]);
-  els.fileStats.innerHTML = `${base}<span><span class="wb-k">Output</span><b>${same ? '' : 'up to '}${big.w} × ${big.h} px</b> at ${dpi} DPI</span>`;
+  els.fileStats.innerHTML = `${base}<span><span class="stats-key">Output</span><b>${same ? '' : 'up to '}${big.w} × ${big.h} px</b> at ${dpi} DPI</span>`;
   const tooBig = pages.filter(
     (_, i) => px[i] && (px[i].w > MAX_SIDE || px[i].h > MAX_SIDE || px[i].w * px[i].h > MAX_AREA),
   );
@@ -465,7 +466,7 @@ function renderGrid() {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         thumbObserver.unobserve(entry.target);
-        renderThumb(Number(entry.target.dataset.page), entry.target.querySelector('.pg-face'));
+        renderThumb(Number(entry.target.dataset.page), entry.target.querySelector('.thumb-face'));
       }
     },
     { root: els.stage, rootMargin: '300px' },
@@ -473,15 +474,15 @@ function renderGrid() {
   const frag = document.createDocumentFragment();
   for (let p = 1; p <= state.pageCount; p++) {
     const tile = document.createElement('div');
-    tile.className = 'pg-tile';
+    tile.className = 'thumb-tile';
     tile.tabIndex = p === 1 ? 0 : -1;
     tile.setAttribute('role', 'checkbox');
     tile.setAttribute('aria-checked', 'false');
     tile.setAttribute('aria-label', `Page ${p}`);
     tile.dataset.page = String(p);
-    tile.innerHTML = `<span class="pg-check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-check"/></svg></span>
-      <div class="pg-face"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></div>
-      <div class="pg-cap"><span>Page ${p}</span></div>`;
+    tile.innerHTML = `<span class="thumb-check" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#lu-check"/></svg></span>
+      <div class="thumb-face"><svg class="icon" aria-hidden="true"><use href="#lu-file-text"/></svg></div>
+      <div class="thumb-cap"><span>Page ${p}</span></div>`;
     frag.appendChild(tile);
     thumbObserver.observe(tile);
   }
@@ -596,7 +597,9 @@ function setBusy(busy) {
 }
 
 function setProgress(done, total) {
-  els.progressFill.style.width = `${Math.round((done / total) * 100)}%`;
+  const pct = Math.round((done / total) * 100);
+  els.progressFill.style.width = `${pct}%`;
+  els.progressBar.setAttribute('aria-valuenow', String(pct));
   els.progressCount.textContent = `${done} / ${total}`;
 }
 
@@ -752,14 +755,14 @@ els.sampleBtn.addEventListener('click', async () => {
 });
 
 els.grid.addEventListener('click', (e) => {
-  const tile = e.target.closest('.pg-tile');
+  const tile = e.target.closest('.thumb-tile');
   if (!tile) return;
   const p = Number(tile.dataset.page);
   togglePage(p, e);
   focusTile(p);
 });
 els.grid.addEventListener('keydown', (e) => {
-  const tile = e.target.closest('.pg-tile');
+  const tile = e.target.closest('.thumb-tile');
   if (!tile) return;
   const p = Number(tile.dataset.page);
   const cols = gridColumns();

@@ -184,7 +184,7 @@ function applyThumb(img, entry, rot) {
 function showThumb(tile) {
   const entry = thumbCache.get(Number(tile.dataset.src));
   if (!entry) return false;
-  const face = tile.querySelector('.pg-face');
+  const face = tile.querySelector('.thumb-face');
   let img = face.querySelector('img');
   if (!img) {
     img = document.createElement('img');
@@ -228,9 +228,9 @@ function tileHtml(pg, idx) {
   const moved = pg.src !== idx;
   const rot = pg.rotation;
   const one = state.pages.length <= 1;
-  return `<span class="pg-check" aria-hidden="true">${ICON('lu-check')}</span>
-    <div class="pg-face">${ICON('lu-file-text')}</div>
-    <div class="pg-cap">
+  return `<span class="thumb-check" aria-hidden="true">${ICON('lu-check')}</span>
+    <div class="thumb-face">${ICON('lu-file-text')}</div>
+    <div class="thumb-cap">
       <span><span class="pm-num">${idx + 1}</span>${moved ? ` <span class="pm-src">p.${pg.src + 1}</span>` : ''}${rot ? ` <span class="pm-rot">${rot}°</span>` : ''}</span>
       <span class="pm-actions">
         <button type="button" class="btn-icon btn-icon-sm ghost pm-move${idx === 0 ? ' hidden' : ''}" data-act="up" tabindex="-1" aria-label="Move page ${idx + 1} earlier">${ICON('icon-arrow-left')}</button>
@@ -242,7 +242,7 @@ function tileHtml(pg, idx) {
 }
 
 function renderGrid() {
-  const focusedId = document.activeElement?.closest?.('.pg-tile')?.dataset.id;
+  const focusedId = document.activeElement?.closest?.('.thumb-tile')?.dataset.id;
   thumbObserver?.disconnect();
   thumbObserver = new IntersectionObserver(
     (entries) => {
@@ -257,7 +257,7 @@ function renderGrid() {
   const frag = document.createDocumentFragment();
   state.pages.forEach((pg, idx) => {
     const tile = document.createElement('div');
-    tile.className = 'pg-tile';
+    tile.className = 'thumb-tile';
     tile.draggable = true;
     tile.tabIndex = -1;
     tile.setAttribute('role', 'option');
@@ -315,10 +315,10 @@ function renderChrome() {
   const changes = [removed ? `${removed} removed` : '', rotated ? `${rotated} rotated` : '', moved]
     .filter(Boolean)
     .join(', ');
-  els.fileStats.innerHTML = `<span><span class="wb-k">Pages</span><b>${state.pages.length}</b>${
+  els.fileStats.innerHTML = `<span><span class="stats-key">Pages</span><b>${state.pages.length}</b>${
     removed ? ` of ${state.orig.length}` : ''
-  }</span><span><span class="wb-k">Size</span><b>${formatBytes(state.file.size)}</b></span>${
-    changes ? `<span><span class="wb-k">Changes</span><b>${changes}</b></span>` : ''
+  }</span><span><span class="stats-key">Size</span><b>${formatBytes(state.file.size)}</b></span>${
+    changes ? `<span><span class="stats-key">Changes</span><b>${changes}</b></span>` : ''
   }`;
 }
 
@@ -578,7 +578,7 @@ els.sampleBtn.addEventListener('click', async () => {
 });
 
 els.grid.addEventListener('click', (e) => {
-  const tile = e.target.closest('.pg-tile');
+  const tile = e.target.closest('.thumb-tile');
   if (!tile) return;
   const id = Number(tile.dataset.id);
   const idx = [...els.grid.children].indexOf(tile);
@@ -594,7 +594,7 @@ els.grid.addEventListener('click', (e) => {
 });
 
 els.grid.addEventListener('keydown', (e) => {
-  const tile = e.target.closest('.pg-tile');
+  const tile = e.target.closest('.thumb-tile');
   if (!tile || e.target !== tile) return;
   const id = Number(tile.dataset.id);
   const idx = [...els.grid.children].indexOf(tile);
@@ -647,7 +647,7 @@ function clearDropMarks() {
     t.classList.remove('pm-drop-before', 'pm-drop-after');
 }
 els.grid.addEventListener('dragstart', (e) => {
-  const tile = e.target.closest?.('.pg-tile');
+  const tile = e.target.closest?.('.thumb-tile');
   if (!tile) return;
   dragId = Number(tile.dataset.id);
   tile.classList.add('pm-dragging');
@@ -661,7 +661,7 @@ els.grid.addEventListener('dragend', () => {
 });
 els.grid.addEventListener('dragover', (e) => {
   if (dragId == null) return;
-  const tile = e.target.closest('.pg-tile');
+  const tile = e.target.closest('.thumb-tile');
   e.preventDefault();
   e.dataTransfer.dropEffect = 'move';
   clearDropMarks();
@@ -672,7 +672,7 @@ els.grid.addEventListener('drop', (e) => {
   if (dragId == null) return;
   e.preventDefault();
   e.stopPropagation();
-  const tile = e.target.closest('.pg-tile');
+  const tile = e.target.closest('.thumb-tile');
   clearDropMarks();
   if (!tile || Number(tile.dataset.id) === dragId) return;
   let to = [...els.grid.children].indexOf(tile) + (dropSide(tile, e) === 'after' ? 1 : 0);

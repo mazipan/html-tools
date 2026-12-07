@@ -15,21 +15,6 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Workbench frame (wb-): same block as image-converter / image-cropper. */
-    .wb-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 13rem; padding: 2rem 1.5rem; text-align: center; }
-    .wb-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .wb-drop.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
-    .wb-drop-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
-    .wb-drop-compact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
-    .wb-drop-compact b { font-weight: 500; color: var(--text); }
-    .wb-sample { display: flex; justify-content: center; margin-top: 0.75rem; }
-    .wb-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
-    .wb-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-    .wb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
-    .wb-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; color: var(--text-muted); }
-    .wb-stats b { font-weight: 500; color: var(--text); }
-    .wb-k { margin-right: 0.35rem; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-subtle); }
-
     /* Waveform stage: the canvas fills it edge to edge. */
     .at-stage { display: block; min-height: 0; padding: 0; height: 13rem; }
     .at-stage:focus-within { border-color: var(--accent-h); }
@@ -77,16 +62,16 @@
 
     <!-- Input -->
     <section class="mb-6" aria-label="Add audio">
-      <label id="drop" class="drop-zone wb-drop">
+      <label id="drop" class="drop-zone drop-zone-lg">
         <input id="file-input" type="file" accept="audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus,.webm" class="sr-only">
         <span id="drop-full" class="contents">
           <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-file-audio"/></svg></span>
-          <span class="wb-drop-title">Drop an audio file or click to browse</span>
+          <span class="drop-zone-title">Drop an audio file or click to browse</span>
           <span class="field-hint">MP3, WAV, OGG, M4A/AAC, FLAC, Opus or WebM — whatever your browser can decode · one file at a time · nothing is uploaded</span>
         </span>
-        <span id="drop-compact" class="wb-drop-compact hidden"><svg class="icon" aria-hidden="true"><use href="#lu-file-audio"/></svg> <b id="file-name"></b> <span class="field-hint">drop or click to replace</span></span>
+        <span id="drop-compact" class="drop-zone-inline hidden"><svg class="icon" aria-hidden="true"><use href="#lu-file-audio"/></svg> <b id="file-name"></b> <span class="field-hint">drop or click to replace</span></span>
       </label>
-      <div id="sample-row" class="wb-sample">
+      <div id="sample-row" class="drop-zone-sample">
         <button id="sample-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
       </div>
       <p id="loading" class="loader hidden mt-4" role="status" aria-live="polite">
@@ -116,7 +101,7 @@
               <input id="end-in" type="text" class="input input-mono at-time" inputmode="decimal" spellcheck="false" autocomplete="off" aria-describedby="time-hint">
             </div>
           </div>
-          <p class="stats text-gray-400"><span class="wb-k">Length</span><span id="len-readout">—</span></p>
+          <p class="stats text-gray-400"><span class="stats-key">Length</span><span id="len-readout">—</span></p>
           <p class="field-hint" id="time-hint"><code>mm:ss.mmm</code> or plain seconds like <code>12.5</code>; <kbd class="kbd">Enter</kbd> applies.</p>
           <button type="button" class="btn btn-secondary btn-sm self-start hidden" id="sel-reset"><svg class="icon" aria-hidden="true"><use href="#lu-maximize-2"/></svg> Select all</button>
         </div>
@@ -173,10 +158,10 @@
         <div id="warn-bar" class="warn-bar hidden" role="status"></div>
 
         <section aria-labelledby="wave-title">
-          <div class="wb-head">
-            <div class="wb-head-start">
+          <div class="pane-head">
+            <div class="pane-head-start">
               <h2 id="wave-title" class="pane-title">Waveform</h2>
-              <span id="wave-name" class="wb-name"></span>
+              <span id="wave-name" class="file-name"></span>
             </div>
             <span class="at-readout text-right" id="playhead-readout" title="Playhead position">00:00.000</span>
           </div>
@@ -196,8 +181,8 @@
               <button type="button" class="btn btn-secondary btn-sm hidden" id="zoom-fit" title="Show the whole file"><svg class="icon" aria-hidden="true"><use href="#lu-minimize-2"/></svg> Fit</button>
             </div>
           </div>
-          <p class="wb-stats stats mt-3" id="in-info" aria-live="polite"></p>
-          <p class="wb-stats stats mt-1" id="out-info" aria-live="polite"></p>
+          <p class="stats-line stats mt-3" id="in-info" aria-live="polite"></p>
+          <p class="stats-line stats mt-1" id="out-info" aria-live="polite"></p>
         </section>
 
         <div class="action-bar">
@@ -490,10 +475,10 @@
       if (text != null) n.textContent = text;
       return n;
     }
-    // One "KEY value" item for a .wb-stats strip.
+    // One "KEY value" item for a .stats-line strip.
     function stat(k, v, vCls) {
       const span = el('span');
-      span.append(el('span', 'wb-k', k));
+      span.append(el('span', 'stats-key', k));
       span.append(el(vCls ? 'span' : 'b', vCls || '', v));
       return span;
     }

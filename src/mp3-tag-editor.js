@@ -503,7 +503,7 @@ function renderCard(item) {
     'li',
     {
       id: `card-${item.id}`,
-      class: `file-card wb-card mp3-card${item.id === selectedId ? ' is-selected' : ''}`,
+      class: `file-card file-row mp3-card${item.id === selectedId ? ' is-selected' : ''}`,
     },
     h(
       'div',
@@ -512,10 +512,10 @@ function renderCard(item) {
     ),
     h(
       'div',
-      { class: 'wb-card-main' },
+      { class: 'file-row-main' },
       h('button', {
         type: 'button',
-        class: 'mp3-pick wb-name',
+        class: 'mp3-pick file-name',
         'data-action': 'select',
         'aria-current': item.id === selectedId ? 'true' : null,
         title: item.name,
@@ -523,15 +523,17 @@ function renderCard(item) {
       }),
       h(
         'div',
-        { class: 'wb-card-line' },
+        { class: 'file-row-line' },
         h('span', { class: 'mp3-size', text: formatBytes(item.sizeBytes) }),
         ...badges,
       ),
-      item.saveError ? h('div', { class: 'wb-err', role: 'alert', text: item.saveError }) : null,
+      item.saveError
+        ? h('div', { class: 'inline-error', role: 'alert', text: item.saveError })
+        : null,
     ),
     h(
       'div',
-      { class: 'wb-card-actions' },
+      { class: 'file-row-actions' },
       item.pending
         ? h(
             'button',

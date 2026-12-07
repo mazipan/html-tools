@@ -32,7 +32,6 @@
     mark.jd-hit { background: color-mix(in srgb, var(--warn) 30%, transparent); color: inherit; border-radius: 2px; }
     mark.jd-hit.is-active { background: var(--warn); color: var(--bg); }
     .jd-errors { display: flex; flex-direction: column; gap: 0.5rem; }
-    .jd-snippet { margin: 0.625rem 0 0; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.72rem/1.55 var(--font-mono); white-space: pre; overflow-x: auto; }
     .jd-warn { display: flex; flex-direction: column; gap: 0.25rem; }
     .jd-same .empty-state-icon { color: var(--success); }
     .editor.jd-drop { border-color: var(--accent); outline: 3px solid color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -846,7 +845,7 @@
         bar.append(head);
         if (loc.line) {
           const pre = document.createElement('pre');
-          pre.className = 'jd-snippet';
+          pre.className = 'error-snippet';
           pre.textContent = snippet(p.raw, loc.line, loc.col);
           bar.append(pre);
         }

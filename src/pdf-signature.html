@@ -15,40 +15,6 @@
   <include src="_partials/head-fonts.html"></include>
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Workbench frame — same wb- block as image-converter / image-cropper,
-       plus the pg- page grid shared by pdf-splitter, pdf-page-manager and
-       pdf-to-image (identical in each page so they read as one product). */
-    .wb-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 13rem; padding: 2rem 1.5rem; text-align: center; }
-    .wb-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .wb-drop.compact { min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.7rem 1rem; }
-    .wb-drop-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
-    .wb-drop-compact { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
-    .wb-sample { display: flex; justify-content: center; margin-top: 0.75rem; }
-    .wb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
-    .wb-head-start { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-    .wb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 600; color: var(--text-strong); }
-    .wb-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-top: 0.75rem; color: var(--text-muted); }
-    .wb-stats b { font-weight: 500; color: var(--text); }
-    .wb-k { margin-right: 0.35rem; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-subtle); }
-    .wb-err { font-size: 0.75rem; color: var(--danger); }
-    .wb-sel-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
-    .input[aria-invalid="true"] { border-color: var(--danger); }
-
-    .pg-stage { display: block; min-height: 0; max-height: min(46rem, 78vh); overflow: auto; padding: 0.75rem; }
-    .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.75rem; }
-    .pg-tile { position: relative; display: flex; flex-direction: column; gap: 0.375rem; padding: 0.375rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; user-select: none; transition: border-color 0.12s, background-color 0.12s, opacity 0.12s; }
-    .pg-tile:hover { border-color: var(--border-strong); }
-    .pg-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .pg-tile.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--accent); }
-    .pg-face { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface); color: var(--text-subtle); }
-    .pg-face > img { max-width: 100%; max-height: 100%; outline: 1px solid var(--border); }
-    .pg-face > .icon { width: 1.75rem; height: 1.75rem; }
-    .pg-check { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; display: flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text-subtle); font-size: 0.65rem; font-weight: 600; line-height: 1; opacity: 0; transition: opacity 0.12s; }
-    .pg-check > .icon { width: 0.75rem; height: 0.75rem; }
-    .pg-tile:hover .pg-check, .pg-tile:focus-visible .pg-check, .pg-tile.is-selected .pg-check { opacity: 1; }
-    .pg-tile.is-selected .pg-check { background: var(--accent); border-color: var(--accent); color: #fff; }
-    @media (max-width: 639px) { .pg-grid { grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: 0.5rem; } }
-    .pg-cap { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; min-height: 1.5rem; padding: 0 0.125rem; font-size: 0.7rem; color: var(--text-muted); }
     /* Signature pad, typed preview and the overlay on the page. The pad is
        "paper": its colours are content (white sheet, grey guide) and stay
        the same in both themes. */
@@ -118,16 +84,16 @@
 
     <!-- Input -->
     <section class="mb-6" aria-label="Add a PDF">
-      <label id="drop" class="drop-zone wb-drop">
+      <label id="drop" class="drop-zone drop-zone-lg">
         <input id="file-input" type="file" accept="application/pdf,.pdf" class="sr-only">
         <span id="drop-full" class="contents">
           <span class="icon-tile icon-tile-lg"><svg class="icon" aria-hidden="true"><use href="#lu-file-up"/></svg></span>
-          <span class="wb-drop-title">Drop a PDF or click to browse</span>
+          <span class="drop-zone-title">Drop a PDF or click to browse</span>
           <span class="field-hint">One PDF at a time · nothing is uploaded</span>
         </span>
-        <span id="drop-compact" class="wb-drop-compact hidden"><svg class="icon" aria-hidden="true"><use href="#lu-file-up"/></svg> Replace PDF <span class="field-hint">drop or click</span></span>
+        <span id="drop-compact" class="drop-zone-inline hidden"><svg class="icon" aria-hidden="true"><use href="#lu-file-up"/></svg> Replace PDF <span class="field-hint">drop or click</span></span>
       </label>
-      <div id="sample-row" class="wb-sample">
+      <div id="sample-row" class="drop-zone-sample">
         <button id="sample-btn" type="button" class="btn btn-secondary btn-sm"><svg class="icon" aria-hidden="true"><use href="#lu-file-input"/></svg> Try a sample</button>
       </div>
       <p id="loader" class="loader hidden mt-4" role="status" aria-live="polite">
@@ -183,9 +149,9 @@
         </div>
 
         <div id="panel-upload" class="field hidden" role="tabpanel" aria-labelledby="tab-upload">
-          <label id="sig-drop" class="drop-zone wb-drop compact">
+          <label id="sig-drop" class="drop-zone drop-zone-lg compact">
             <input id="sig-upload-input" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only">
-            <span class="wb-drop-compact"><svg class="icon" aria-hidden="true"><use href="#lu-image-up"/></svg> <span id="sig-drop-label">Choose an image</span> <span class="field-hint">PNG, JPEG, WebP</span></span>
+            <span class="drop-zone-inline"><svg class="icon" aria-hidden="true"><use href="#lu-image-up"/></svg> <span id="sig-drop-label">Choose an image</span> <span class="field-hint">PNG, JPEG, WebP</span></span>
           </label>
           <div id="sig-upload-preview" class="stage checker sg-upload hidden"><img id="sig-upload-thumb" alt="Uploaded signature"></div>
           <div id="upload-actions" class="sg-row hidden">
@@ -236,10 +202,10 @@
       <!-- Page preview + actions -->
       <div class="min-w-0 flex flex-col gap-4">
         <section aria-labelledby="page-title">
-          <div class="wb-head">
-            <div class="wb-head-start">
+          <div class="pane-head is-wrap">
+            <div class="pane-head-start">
               <h2 id="page-title" class="pane-title">Page</h2>
-              <span id="file-name" class="wb-name"></span>
+              <span id="file-name" class="file-name"></span>
             </div>
             <div id="pager" class="sg-pager">
               <button id="prev-page" type="button" class="btn-icon ghost" aria-label="Previous page" title="Previous page (Page Up)"><svg class="icon" aria-hidden="true"><use href="#icon-chevron-left"/></svg></button>
@@ -266,7 +232,7 @@
               </div>
             </div>
           </div>
-          <div id="page-stats" class="wb-stats stats" aria-live="polite"></div>
+          <div id="page-stats" class="stats-line stats mt-3" aria-live="polite"></div>
         </section>
 
         <div class="action-bar">

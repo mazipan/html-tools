@@ -19,7 +19,6 @@
     .sj-name { width: 9rem; }
     .sj-tag { color: var(--accent-h); }
     .sj-comment { color: var(--text-subtle); font-style: italic; }
-    .sj-snippet { margin: 0.625rem 0 0; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: 0.72rem/1.55 var(--font-mono); white-space: pre; overflow-x: auto; }
     .sj-preview { flex: 1; min-height: 0; margin: 0.75rem; padding: 1.5rem; }
     .sj-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
     .sj-preview-msg { font-size: 0.75rem; color: var(--text-subtle); }
@@ -137,7 +136,7 @@
               </div>
               <button id="btn-goto" type="button" class="btn btn-secondary btn-xs hidden"><svg class="icon" aria-hidden="true"><use href="#lu-crosshair"/></svg> Show in input</button>
             </div>
-            <pre id="error-snippet" class="sj-snippet hidden"></pre>
+            <pre id="error-snippet" class="error-snippet hidden"></pre>
           </div>
 
           <div id="warn" class="warn-bar editor-inset hidden" role="status"></div>

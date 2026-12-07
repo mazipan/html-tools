@@ -229,18 +229,18 @@ function renderCard(item, idx) {
   meta.push(formatBytes(item.size));
   const thumb = h('div', { class: 'thumb-box' });
   if (item.thumbUrl) thumb.append(h('img', { src: item.thumbUrl, alt: '', loading: 'lazy' }));
-  else thumb.append(h('span', { class: 'wb-thumb-icon' }, icon('#lu-file-text')));
+  else thumb.append(h('span', { class: 'thumb-icon' }, icon('#lu-file-text')));
 
   const main = h(
     'div',
-    { class: 'wb-card-main' },
+    { class: 'file-row-main' },
     h(
       'div',
-      { class: 'wb-card-line' },
-      h('span', { class: 'wb-name', title: item.name, text: `${idx + 1}. ${item.name}` }),
+      { class: 'file-row-line' },
+      h('span', { class: 'file-name', title: item.name, text: `${idx + 1}. ${item.name}` }),
       h('span', { class: `badge ${cls}`, text }),
     ),
-    h('div', { class: 'wb-card-line stats', text: meta.join(' · ') }),
+    h('div', { class: 'file-row-line stats', text: meta.join(' · ') }),
   );
   if (item.kind === 'pdf' && item.status !== 'error') {
     const inputId = `pages-${item.id}`;
@@ -265,15 +265,17 @@ function renderCard(item, idx) {
       ),
     );
     if (item.rangeError)
-      main.append(h('div', { id: errId, class: 'wb-err', role: 'alert', text: item.rangeError }));
+      main.append(
+        h('div', { id: errId, class: 'inline-error', role: 'alert', text: item.rangeError }),
+      );
   }
-  if (item.error) main.append(h('div', { class: 'wb-err', role: 'alert', text: item.error }));
+  if (item.error) main.append(h('div', { class: 'inline-error', role: 'alert', text: item.error }));
 
   const first = idx === 0;
   const last = idx === items.length - 1;
   const actions = h(
     'div',
-    { class: 'wb-card-actions' },
+    { class: 'file-row-actions' },
     items.length > 1
       ? [
           h(
@@ -317,7 +319,7 @@ function renderCard(item, idx) {
   const li = h(
     'li',
     {
-      class: 'file-card wb-card pm-card',
+      class: 'file-card file-row pm-card',
       'data-id': item.id,
       draggable: items.length > 1 ? 'true' : null,
     },
