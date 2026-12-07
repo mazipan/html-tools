@@ -43,6 +43,95 @@ const ACCENT_TW =
   /(?<![\w-])((?:[a-z-]+:)*(?:bg|text|border|ring|from|to|via|accent|outline|fill|stroke)-(?:blue|indigo|sky)-\d{2,3}(?:\/\d+)?)(?![\w-])/g;
 const EMOJI = /^\s*(?:<[^>]+>\s*)*\p{Extended_Pictographic}/u;
 
+// ── Comment / string masking ────────────────────────────────────────────
+// Rules must not fire on text inside comments (a commented-out <button>, a
+// note mentioning alert()), so we blank them out before scanning. Masking
+// replaces characters with spaces and keeps newlines, so every index and
+// line number still points at the original source.
+const blank = (str) => str.replace(/[^\n]/g, ' ');
+
+// Mask JS comments (and, with strings=true, the contents of string and
+// template literals) in a chunk of JavaScript. A small scanner rather than a
+// regex so `//` inside 'https://…' or a regex literal isn't taken for a comment.
+function maskJs(code, { strings = false } = {}) {
+  let out = '';
+  let i = 0;
+  let prev = ''; // last significant char, to tell a regex literal from division
+  const regexAfter = /[(,=:[!&|?{};+\-*%<>~^]|^$/;
+  while (i < code.length) {
+    const c = code[i];
+    const d = code[i + 1];
+    if (c === '/' && d === '/') {
+      const end = code.indexOf('\n', i);
+      const stop = end === -1 ? code.length : end;
+      out += blank(code.slice(i, stop));
+      i = stop;
+    } else if (c === '/' && d === '*') {
+      const end = code.indexOf('*/', i + 2);
+      const stop = end === -1 ? code.length : end + 2;
+      out += blank(code.slice(i, stop));
+      i = stop;
+    } else if (c === '"' || c === "'" || c === '`') {
+      let j = i + 1;
+      while (j < code.length && code[j] !== c) {
+        if (code[j] === '\\') j++;
+        else if (c !== '`' && code[j] === '\n') break; // unterminated
+        j++;
+      }
+      out += strings
+        ? c + blank(code.slice(i + 1, j)) + (j < code.length ? code[j] : '')
+        : code.slice(i, j + 1);
+      i = j + 1;
+      prev = c;
+    } else if (c === '/' && regexAfter.test(prev)) {
+      // regex literal: copy through to the closing slash (respecting classes)
+      let j = i + 1;
+      let cls = false;
+      while (j < code.length && code[j] !== '\n') {
+        if (code[j] === '\\') j++;
+        else if (code[j] === '[') cls = true;
+        else if (code[j] === ']') cls = false;
+        else if (code[j] === '/' && !cls) break;
+        j++;
+      }
+      out += code.slice(i, j + 1);
+      i = j + 1;
+      prev = '/';
+    } else {
+      out += c;
+      if (!/\s/.test(c)) prev = /[\w$)\]]/.test(c) ? 'w' : c;
+      i++;
+    }
+  }
+  return out.slice(0, code.length);
+}
+
+// Mask comments in a whole source file: JS files directly; HTML files get
+// <!-- --> comments masked outside <script>, JS comments inside <script>
+// (JSON-LD and other non-JS script types are left alone) and /* */ inside <style>.
+function maskComments(text, isJs, opts) {
+  if (isJs) return maskJs(text, opts);
+  const parts = [];
+  const re =
+    /(<script\b([^>]*)>)([\s\S]*?)(<\/script>)|(<style\b[^>]*>)([\s\S]*?)(<\/style>)|<!--[\s\S]*?-->/g;
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    parts.push(text.slice(last, m.index));
+    if (m[1]) {
+      const type = (m[2].match(/type\s*=\s*["']?([^"'\s>]+)/i) || [])[1] || '';
+      const isScriptJs = !type || /^(module|text\/javascript|application\/javascript)$/i.test(type);
+      parts.push(m[1] + (isScriptJs ? maskJs(m[3], opts) : m[3]) + m[4]);
+    } else if (m[5]) {
+      parts.push(m[5] + m[6].replace(/\/\*[\s\S]*?\*\//g, blank) + m[7]);
+    } else {
+      parts.push(blank(m[0]));
+    }
+    last = m.index + m[0].length;
+  }
+  parts.push(text.slice(last));
+  return parts.join('');
+}
+
 function lineOf(text, index) {
   let n = 1;
   for (let i = 0; i < index; i++) if (text.charCodeAt(i) === 10) n++;
@@ -79,10 +168,17 @@ function check(tool) {
   };
 
   for (const [name, text] of sources) {
-    // Skip generated JSON-LD / FAQ / more-tools regions.
-    const scan = text.replace(/<!-- BEGIN:(json-ld|faq|more-tools)[\s\S]*?<!-- END:\1 -->/g, (m) =>
-      ' '.repeat(m.length),
+    // Skip generated JSON-LD / FAQ / more-tools regions, then blank out
+    // comments (HTML, JS, CSS) so nothing in a comment is flagged.
+    const isJs = name.endsWith('.js');
+    const ungenerated = text.replace(
+      /<!-- BEGIN:(json-ld|faq|more-tools)[\s\S]*?<!-- END:\1 -->/g,
+      (m) => ' '.repeat(m.length),
     );
+    const scan = maskComments(ungenerated, isJs);
+    // Same, with string/template-literal contents blanked too: for rules about
+    // *code* (alert() calls), where a mention inside sample text is content.
+    const code = maskComments(ungenerated, isJs, { strings: true });
 
     for (const m of scan.matchAll(/<button\b[^>]*>/g)) {
       const cls = attr(m[0], 'class') || '';
@@ -138,7 +234,6 @@ function check(tool) {
     // Tailwind accent utilities: markup outside <script>, plus class strings JS
     // writes into the DOM. Class-like strings in JS data (e.g. gradient presets
     // offered as copyable Tailwind) are content, not chrome.
-    const isJs = name.endsWith('.js');
     const markup = isJs
       ? ''
       : scan.replace(/<script\b[\s\S]*?<\/script>/g, (m) => ' '.repeat(m.length));
@@ -166,14 +261,15 @@ function check(tool) {
           `${m[1]} — use the accent tokens or a shared class`,
         );
       }
-    for (const m of scan.matchAll(/(?<![\w.$])alert\s*\(/g))
+    for (const m of code.matchAll(/(?<![\w.$])alert\s*\(/g))
       add(name, text, m.index, 'alert', 'alert() — show an .error-bar instead');
   }
 
   // Inline <style>: hex/rgb chrome colours without tokens or a light override.
   const style = html.match(/<style\b[^>]*>([\s\S]*?)<\/style>/);
-  if (style && !/data-theme=["']?light/.test(style[1])) {
-    const lines = style[1]
+  const styleCss = style ? style[1].replace(/\/\*[\s\S]*?\*\//g, blank) : '';
+  if (style && !/data-theme=["']?light/.test(styleCss)) {
+    const lines = styleCss
       .split('\n')
       .filter(
         (l) =>
@@ -192,14 +288,15 @@ function check(tool) {
   }
 
   // Exactly one <h1> outside generated content (markdown-preview renders user headings).
-  const h1 = (html.match(/<h1\b/g) || []).length;
+  const htmlScan = maskComments(html, false);
+  const h1 = (htmlScan.match(/<h1\b/g) || []).length;
   if (h1 !== 1 && tool.slug !== 'markdown-preview')
     add(`${tool.slug}.html`, html, 0, 'h1', `${h1} <h1> elements (want 1)`);
 
   // Width tier matches tools.json on nav / main / footer.
   const want = tool.maxWidth || '1200px';
   for (const tag of ['nav', 'main', 'footer']) {
-    const m = html.match(new RegExp(`<${tag}\\b[^>]*max-w-\\[(\\d+px)\\]`));
+    const m = htmlScan.match(new RegExp(`<${tag}\\b[^>]*max-w-\\[(\\d+px)\\]`));
     if (m && m[1] !== want)
       add(
         `${tool.slug}.html`,
@@ -211,7 +308,7 @@ function check(tool) {
   }
 
   // First file input needs a precise accept (homepage handoff targets it).
-  const fileInput = html.match(/<input\b[^>]*type="file"[^>]*>/);
+  const fileInput = htmlScan.match(/<input\b[^>]*type="file"[^>]*>/);
   if (fileInput && !attr(fileInput[0], 'accept'))
     add(
       `${tool.slug}.html`,

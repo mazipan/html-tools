@@ -177,3 +177,23 @@ The same applies to any other action hash — never guess or copy a hash from me
 **How to do it right**: call the helpers as bare globals (`formatBytes(n)`, `buildStoreZip(files)`) — don't re-declare them.
 
 ---
+
+## A Tailwind `min-w-*` / `w-*` utility has no effect on a shared component
+
+**Symptom**: `class="field min-w-[12rem]"` (or any utility that sets a property a shared class also sets) renders as if the utility weren't there.
+
+**Why**: Tailwind v4 puts its utilities in `@layer utilities`. Rules in `src/styles.css` that sit **outside** any `@layer` are unlayered, and unlayered rules beat every layered rule *whatever the specificity*. So an unlayered `.field { min-width: 0 }` wins over `.min-w-[12rem]`. Wrapping the rule in `:where()` doesn't help — layer order is checked before specificity.
+
+**How to do it right**: shared-component *defaults that a utility should be able to override* go in `@layer components` in `styles.css` (Tailwind's layer order is `theme, base, components, utilities`, so utilities beat it). The `min-width: 0` of `.field`, `.pane`, `.panel` and `.editor` already lives there. If you hit the same fight with another property, move that one declaration into the `@layer components` block rather than adding `!important` to the utility. (The opposite case — a utility that must beat everything, like `.hidden` — is the `!important` entry above.)
+
+---
+
+## A hidden tooltip widens the page on mobile
+
+**Symptom**: a page scrolls sideways at 390 px although nothing visible sticks out.
+
+**Why**: an absolutely-positioned popup hidden with `visibility: hidden` / `opacity: 0` still counts toward the page's scrollable overflow. A centred `.tooltip-text` whose trigger sits near the right edge reaches past the viewport.
+
+**How to do it right**: `.tooltip-text` is now `display: none` until hover/focus (the fade is kept with `transition-behavior: allow-discrete` + `@starting-style`), and its width is clamped to `min(15rem, 100vw − 2rem)`. When a trigger sits near the right edge, add `.tooltip-end` so the open popup grows leftwards from the trigger (`.tooltip-start` for the left edge). Any custom popover you build should follow the same rule: `display: none` while closed.
+
+---

@@ -316,7 +316,7 @@
         <!-- Foundations -->
         <section id="colors" class="ds-section">
           <h2>Colors &amp; tokens</h2>
-          <p class="lead">Semantic CSS custom properties that flip with the theme — toggle light mode and watch the chips change. <strong>Tool CSS uses these, never hex values</strong>, so one rule works in both themes with no <code class="text-gray-300">html[data-theme="light"]</code> override. The accent comes from the tweaks panel via <code class="text-gray-300">--accent</code> / <code class="text-gray-300">--accent-h</code>. Radii: <code class="text-gray-300">--radius-sm</code> (controls), <code class="text-gray-300">--radius</code> (bars), <code class="text-gray-300">--radius-lg</code> (cards, panels, stages); mono font: <code class="text-gray-300">--font-mono</code>; floating widgets: <code class="text-gray-300">--shadow-lg</code>. Depth comes from the site-wide bevel finish (<code class="text-gray-300">--bevel-*</code> tokens); tool CSS never adds its own shadows to shared controls.</p>
+          <p class="lead">Semantic CSS custom properties that flip with the theme — toggle light mode and watch the chips change. <strong>Tool CSS uses these, never hex values</strong>, so one rule works in both themes with no <code class="text-gray-300">html[data-theme="light"]</code> override. The accent comes from the tweaks panel via <code class="text-gray-300">--accent</code> / <code class="text-gray-300">--accent-h</code>. Radii: <code class="text-gray-300">--radius-sm</code> (controls), <code class="text-gray-300">--radius</code> (bars), <code class="text-gray-300">--radius-lg</code> (cards, panels, stages); mono font: <code class="text-gray-300">--font-mono</code>; floating widgets: <code class="text-gray-300">--shadow-lg</code>. Status chips and bars put status text (<code class="text-gray-300">--success</code> / <code class="text-gray-300">--danger</code> / <code class="text-gray-300">--warn</code>) on the matching <code class="text-gray-300">--*-tint</code> fill; use <code class="text-gray-300">--accent-text</code> (not <code class="text-gray-300">--accent-h</code>) when the accent is a text or icon colour, so it stays readable on white. Depth comes from the site-wide bevel finish (<code class="text-gray-300">--bevel-*</code> tokens); tool CSS never adds its own shadows to shared controls.</p>
           <div class="ds-grid">
             <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--bg);border:1px solid var(--border-strong)"></div><div><div class="name">--bg</div><div class="val">page</div></div></div>
             <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--surface);border:1px solid var(--border-strong)"></div><div><div class="name">--surface</div><div class="val">cards, panels, stages</div></div></div>
@@ -333,6 +333,14 @@
             <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--success);border:1px solid var(--border-strong)"></div><div><div class="name">--success</div><div class="val">good</div></div></div>
             <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--danger);border:1px solid var(--border-strong)"></div><div><div class="name">--danger</div><div class="val">bad</div></div></div>
             <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--warn);border:1px solid var(--border-strong)"></div><div><div class="name">--warn</div><div class="val">warn</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--surface-raised);border:1px solid var(--border-strong)"></div><div><div class="name">--surface-raised</div><div class="val">raised controls (btn, pill, chip)</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--border-hover);border:1px solid var(--border-strong)"></div><div><div class="name">--border-hover</div><div class="val">control border on hover</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--accent-text);border:1px solid var(--border-strong)"></div><div><div class="name">--accent-text</div><div class="val">accent as text / icon</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--success-tint);border:1px solid var(--border-strong)"></div><div><div class="name">--success-tint</div><div class="val">fill behind success text</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--danger-tint);border:1px solid var(--border-strong)"></div><div><div class="name">--danger-tint</div><div class="val">fill behind danger text</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--warn-tint);border:1px solid var(--border-strong)"></div><div><div class="name">--warn-tint</div><div class="val">fill behind warn text</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--checker-a);border:1px solid var(--border-strong)"></div><div><div class="name">--checker-a</div><div class="val">checkerboard tile</div></div></div>
+            <div class="ds-color-tile"><div class="ds-color-chip" style="background:var(--checker-b);border:1px solid var(--border-strong)"></div><div><div class="name">--checker-b</div><div class="val">checkerboard tile</div></div></div>
           </div>
           <div class="ds-snippet">
             <button class="copy" type="button">Copy</button>
@@ -648,7 +656,7 @@ private: true&lt;/pre&gt;
         <!-- Page layouts -->
         <section id="layouts" class="ds-section">
           <h2>Page layouts</h2>
-          <p class="lead">Two grid layouts cover almost every tool body (see the archetypes in <code class="text-gray-300">.ai/TOOL_ANATOMY.md</code>). <code class="text-gray-300">.layout-split</code> = equal input/output panes. <code class="text-gray-300">.layout-sidebar</code> = controls panel + main column. <code class="text-gray-300">.stage</code> frames a preview (min height <code class="text-gray-300">--stage-h</code>, add <code class="text-gray-300">.checker</code> for transparency).</p>
+          <p class="lead">Two grid layouts cover almost every tool body (see the archetypes in <code class="text-gray-300">.ai/TOOL_ANATOMY.md</code>). <code class="text-gray-300">.layout-split</code> = equal input/output panes. <code class="text-gray-300">.layout-sidebar</code> = controls panel + main column. <code class="text-gray-300">.stage</code> frames a preview (min height <code class="text-gray-300">--stage-h</code>, add <code class="text-gray-300">.checker</code> for transparency, or <code class="text-gray-300">.checker.checker-strong</code> for a higher-contrast board when the user must judge soft alpha edges such as shadows and glows).</p>
           <div class="mb-4">
 <div class="layout-sidebar" style="--sidebar-w:200px">
   <aside class="panel">
@@ -657,6 +665,9 @@ private: true&lt;/pre&gt;
   <div class="stage checker" style="--stage-h:9rem">
     <span class="text-sm text-gray-400">.stage.checker</span>
   </div>
+</div>
+<div class="stage checker checker-strong mt-4" style="--stage-h:6rem">
+  <span class="text-sm text-gray-400">.stage.checker.checker-strong</span>
 </div>
           </div>
           <div class="ds-snippet">
@@ -673,6 +684,7 @@ private: true&lt;/pre&gt;
   &lt;aside class="panel is-sticky"&gt;…&lt;/aside&gt;
   &lt;div class="min-w-0 flex flex-col gap-4"&gt;
     &lt;div class="stage checker"&gt;…canvas / img…&lt;/div&gt;
+    &lt;!-- higher-contrast board: class="stage checker checker-strong" --&gt;
     &lt;div class="action-bar"&gt;…&lt;/div&gt;
   &lt;/div&gt;
 &lt;/div&gt;</pre>
@@ -728,6 +740,12 @@ private: true&lt;/pre&gt;
             <button class="btn-icon btn-icon-sm outline" type="button" title="Outline — search"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></button>
             <button class="btn-icon btn-icon-sm primary" type="button" title="Primary — copy"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg></button>
             <button class="btn-icon btn-icon-sm danger"  type="button" title="Danger — close"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+          </div>
+          <span class="ds-state-label"><code class="text-gray-300">ghost</code> takes the surrounding text colour (currentColor), so it works on coloured swatches</span>
+          <div class="ds-row">
+            <span class="inline-flex items-center gap-1 rounded-md px-2 py-1" style="background:#fde68a;color:#422006">#fde68a <button class="btn-icon btn-icon-sm ghost" type="button" aria-label="Remove colour"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button></span>
+            <span class="inline-flex items-center gap-1 rounded-md px-2 py-1" style="background:#1e3a5f;color:#e0f2fe">#1e3a5f <button class="btn-icon btn-icon-sm ghost" type="button" aria-label="Remove colour"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button></span>
+            <span class="inline-flex items-center gap-1 rounded-md px-2 py-1" style="background:#be123c;color:#fff">#be123c <button class="btn-icon btn-icon-sm ghost" type="button" aria-label="Remove colour"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button></span>
           </div>
           <span class="ds-state-label">Disabled</span>
           <div class="ds-row">
@@ -1303,6 +1321,12 @@ private: true&lt;/pre&gt;
               </div></div>
             </details>
             <details class="disclosure">
+              <summary><svg class="icon" aria-hidden="true"><use href="#lu-book-open"/></svg> With a leading icon</summary>
+              <div class="disclosure-content"><div class="disclosure-body">
+                The icon and label sit together on the left; the chevron stays on the right. Works with a bare <code class="text-gray-300">&lt;svg class="icon"&gt;</code> + text, or with the label wrapped in a <code class="text-gray-300">&lt;span&gt;</code>.
+              </div></div>
+            </details>
+            <details class="disclosure">
               <summary>Tall content animates correctly</summary>
               <div class="disclosure-content"><div class="disclosure-body">
                 <p class="mb-2">The animation uses <code class="text-gray-300">grid-template-rows: 0fr → 1fr</code>, which interpolates to the body's true auto-height. No max-height fudge, no cut-off content.</p>
@@ -1314,7 +1338,7 @@ private: true&lt;/pre&gt;
           <div class="ds-snippet">
             <button class="copy" type="button">Copy</button>
 <pre>&lt;details class="disclosure"&gt;
-  &lt;summary&gt;Title&lt;/summary&gt;
+  &lt;summary&gt;&lt;svg class="icon" aria-hidden="true"&gt;&lt;use href="#lu-book-open"/&gt;&lt;/svg&gt; Title&lt;/summary&gt;
   &lt;div class="disclosure-content"&gt;
     &lt;div class="disclosure-body"&gt;
       Body content here.
@@ -1343,14 +1367,23 @@ private: true&lt;/pre&gt;
                 <span class="tooltip-text" role="tooltip">4-module light border around the code. Some scanners refuse codes that sit flush against another element.</span>
               </span>
             </span>
+            <span class="inline-flex items-center gap-1.5 text-sm text-gray-200 ml-auto">
+              Anchored end
+              <span class="tooltip tooltip-end" tabindex="0">
+                <span class="tooltip-trigger" aria-hidden="true">i</span>
+                <span class="tooltip-text" role="tooltip">.tooltip-end lines the popup up with the trigger's right edge, so it grows leftwards and stays on screen.</span>
+              </span>
+            </span>
           </div>
-          <p class="text-gray-500 text-sm mb-3">Reach for it any time a control's label can't tell the whole story on its own — keep the popup under ~240 px wide, one or two sentences, plain language.</p>
+          <p class="text-gray-500 text-sm mb-3">Reach for it any time a control's label can't tell the whole story on its own — keep it to one or two sentences, plain language. The popup is clamped to <code class="text-gray-300">min(15rem, 100vw − 2rem)</code>. It centres on the trigger by default; when the trigger sits near the right edge of the screen (end of a row, a pane bar) add <code class="text-gray-300">.tooltip-end</code> to anchor it to the trigger's right edge, or <code class="text-gray-300">.tooltip-start</code> near the left edge.</p>
           <div class="ds-snippet">
             <button class="copy" type="button">Copy</button>
 <pre>&lt;span class="tooltip" tabindex="0"&gt;
   &lt;span class="tooltip-trigger" aria-hidden="true"&gt;i&lt;/span&gt;
   &lt;span class="tooltip-text" role="tooltip"&gt;Explanatory text…&lt;/span&gt;
-&lt;/span&gt;</pre>
+&lt;/span&gt;
+&lt;!-- near the right edge: grow leftwards from the trigger --&gt;
+&lt;span class="tooltip tooltip-end" tabindex="0"&gt;…&lt;/span&gt;</pre>
           </div>
         </section>
 
