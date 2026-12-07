@@ -2328,7 +2328,7 @@
       "faqs": [
         {
           "q": "Are my files uploaded to compute the hash?",
-          "a": "No. Files are read with the File API and hashed locally — SHA algorithms use the browser's built-in WebCrypto, and MD5 uses a small inline implementation. Nothing leaves your device."
+          "a": "No. Files are read with the File API and hashed locally — files under 64 MB go through the browser's built-in WebCrypto (MD5 uses a small inline implementation), and larger files are streamed in 8 MB chunks through background workers so memory stays low. Nothing leaves your device."
         },
         {
           "q": "How do I verify a downloaded file's checksum?",
