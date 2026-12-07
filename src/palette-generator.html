@@ -359,186 +359,13 @@
       <div><a href="https://baca-quran.id" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Baca Quran</a> · <a href="https://games.mazipan.space" rel="noreferrer noopener" target="_blank" class="text-blue-400 transition-colors">Games</a></div>
   </footer>
 
+  <script src="color-utils.js"></script>
   <script>
   (() => {
     'use strict';
-    // ── Color math: sRGB ⇄ HSL ⇄ OKLab / OKLCH ──────────────────────
-    // A color is { r, g, b, a } with r/g/b in 0–255 (floats kept for
-    // precision until formatting) and a in 0–1. OKLab per Björn Ottosson
-    // (https://bottosson.github.io/posts/oklab/).
-    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-    const srgbToLin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-    const linToSrgb = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
-    const round = (v, d = 0) => { const p = 10 ** d; return Math.round(v * p) / p; };
-    const normHue = (h) => ((h % 360) + 360) % 360;
-
-    function rgbToHsl({ r, g, b }) {
-      r /= 255; g /= 255; b /= 255;
-      const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-      const l = (max + min) / 2;
-      let h = 0, s = 0;
-      if (d > 1e-9) {
-        s = d / (1 - Math.abs(2 * l - 1));
-        if (max === r) h = ((g - b) / d) % 6;
-        else if (max === g) h = (b - r) / d + 2;
-        else h = (r - g) / d + 4;
-        h = normHue(h * 60);
-      }
-      return { h, s: s * 100, l: l * 100 };
-    }
-
-    function hslToRgb(h, s, l, a = 1) {
-      s = clamp(s, 0, 100) / 100; l = clamp(l, 0, 100) / 100; h = normHue(h);
-      const k = (n) => (n + h / 30) % 12;
-      const f = (n) => l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
-      return { r: f(0) * 255, g: f(8) * 255, b: f(4) * 255, a };
-    }
-
-    function rgbToOklab({ r, g, b }) {
-      const lr = srgbToLin(r / 255), lg = srgbToLin(g / 255), lb = srgbToLin(b / 255);
-      const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
-      const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
-      const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
-      return {
-        L: 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-        a: 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-        b: 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
-      };
-    }
-
-    function oklabToLin(L, a, b) {
-      const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-      const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-      const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
-      return [
-        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
-      ];
-    }
-
-    function rgbToOklch(c) {
-      const { L, a, b } = rgbToOklab(c);
-      const C = Math.hypot(a, b);
-      return { L, C, h: C < 1e-4 ? 0 : normHue((Math.atan2(b, a) * 180) / Math.PI) };
-    }
-
-    const inGamut = (lin) => lin.every((v) => v >= -1e-5 && v <= 1 + 1e-5);
-    const oklchLin = (L, C, h) => { const r = (h * Math.PI) / 180; return oklabToLin(L, C * Math.cos(r), C * Math.sin(r)); };
-
-    // OKLCH → sRGB. Out-of-gamut colors are mapped by reducing chroma
-    // (binary search) at constant L and hue — the CSS Color 4 approach.
-    function oklchToRgb(L, C, h, alpha = 1) {
-      L = clamp(L, 0, 1); C = Math.max(0, C);
-      let lin = oklchLin(L, C, h);
-      if (!inGamut(lin)) {
-        let lo = 0, hi = C;
-        for (let i = 0; i < 24; i++) {
-          const mid = (lo + hi) / 2;
-          if (inGamut(oklchLin(L, mid, h))) lo = mid; else hi = mid;
-        }
-        lin = oklchLin(L, lo, h);
-      }
-      const [r, g, b] = lin.map((v) => clamp(linToSrgb(clamp(v, 0, 1)), 0, 1) * 255);
-      return { r, g, b, a: alpha };
-    }
-
-    const hex2 = (v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0');
-    function toHex(c, withAlpha = false) {
-      const h = '#' + hex2(c.r) + hex2(c.g) + hex2(c.b);
-      return withAlpha && c.a < 1 ? h + hex2(c.a * 255) : h;
-    }
-    const rgb8 = (c) => ({ r: Math.round(clamp(c.r, 0, 255)), g: Math.round(clamp(c.g, 0, 255)), b: Math.round(clamp(c.b, 0, 255)), a: c.a ?? 1 });
-    function fmtOklch(c) {
-      const o = rgbToOklch(c);
-      const alpha = c.a < 1 ? ` / ${round(c.a, 3)}` : '';
-      return `oklch(${round(o.L * 100, 2)}% ${round(o.C, 4)} ${round(o.h, 2)}${alpha})`;
-    }
-
-    // Parse any CSS color the tool understands: #rgb/#rgba/#rrggbb/#rrggbbaa
-    // (with or without '#'), rgb()/rgba(), hsl()/hsla(), hwb(), oklch(),
-    // oklab(), bare "r, g, b" triples, and CSS named colors.
-    function parseColor(input) {
-      let s = String(input || '').trim().toLowerCase().replace(/;$/, '');
-      if (!s) return null;
-      const hexM = s.match(/^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/);
-      if (hexM) {
-        let h = hexM[1];
-        if (h.length <= 4) h = [...h].map((ch) => ch + ch).join('');
-        const n = (i) => parseInt(h.slice(i, i + 2), 16);
-        return { r: n(0), g: n(2), b: n(4), a: h.length === 8 ? round(n(6) / 255, 3) : 1 };
-      }
-      if (/^-?[\d.]+%?(\s*,\s*|\s+)-?[\d.]+%?(\s*,\s*|\s+)-?[\d.]+%?$/.test(s)) s = `rgb(${s})`;
-      const fn = s.match(/^(rgba?|hsla?|hwb|oklch|oklab)\(\s*(.*?)\s*\)$/);
-      if (fn) {
-        const name = fn[1];
-        const parts = fn[2].split(/\s*\/\s*/);
-        let args = parts[0].split(/\s*,\s*|\s+/).filter(Boolean);
-        let alphaTok = parts[1];
-        if (!alphaTok && args.length === 4) alphaTok = args.pop();
-        if (args.length !== 3) return null;
-        const num = (t, pctScale = 1) => {
-          if (t === 'none') return 0;
-          const v = parseFloat(t);
-          if (!Number.isFinite(v)) return NaN;
-          return t.endsWith('%') ? v * pctScale : v;
-        };
-        const hue = (t) => {
-          const v = parseFloat(t);
-          if (t.endsWith('turn')) return v * 360;
-          if (t.endsWith('grad')) return v * 0.9;
-          if (t.endsWith('rad')) return (v * 180) / Math.PI;
-          return t === 'none' ? 0 : v;
-        };
-        const a = alphaTok === undefined ? 1 : clamp(num(alphaTok, 0.01), 0, 1);
-        let out;
-        if (name.startsWith('rgb')) {
-          const [r, g, b] = args.map((t) => clamp(num(t, 2.55), 0, 255));
-          out = { r, g, b, a };
-        } else if (name.startsWith('hsl')) {
-          out = hslToRgb(hue(args[0]), num(args[1]), num(args[2]), a);
-        } else if (name === 'hwb') {
-          let w = num(args[1]) / 100, bl = num(args[2]) / 100;
-          if (w + bl >= 1) { const g = (w / (w + bl)) * 255; out = { r: g, g, b: g, a }; }
-          else {
-            const base = hslToRgb(hue(args[0]), 100, 50);
-            const f = (v) => (v / 255) * (1 - w - bl) * 255 + w * 255;
-            out = { r: f(base.r), g: f(base.g), b: f(base.b), a };
-          }
-        } else if (name === 'oklch') {
-          let L = num(args[0], 0.01);
-          if (!args[0].endsWith('%') && L > 1) L /= 100; // tolerate "62.8 0.25 29"
-          out = oklchToRgb(L, num(args[1], 0.004), hue(args[2]), a);
-        } else {
-          let L = num(args[0], 0.01);
-          if (!args[0].endsWith('%') && L > 1) L /= 100;
-          const A = num(args[1], 0.004), B = num(args[2], 0.004);
-          out = oklchToRgb(L, Math.hypot(A, B), normHue((Math.atan2(B, A) * 180) / Math.PI), a);
-        }
-        return [out.r, out.g, out.b, out.a].every(Number.isFinite) ? out : null;
-      }
-      // Named colors (and anything else the browser understands) via canvas.
-      if (/^[a-z]+$/.test(s)) {
-        const ctx = (parseColor._ctx ||= document.createElement('canvas').getContext('2d'));
-        ctx.fillStyle = '#010203'; ctx.fillStyle = s;
-        const first = ctx.fillStyle;
-        ctx.fillStyle = '#040506'; ctx.fillStyle = s;
-        if (first !== ctx.fillStyle) return null; // invalid name: sentinel survived
-        if (first.startsWith('#')) return parseColor(first);
-        const m = first.match(/rgba?\(([^)]+)\)/);
-        if (m) { const [r, g, b, al] = m[1].split(',').map(Number); return { r, g, b, a: al ?? 1 }; }
-      }
-      return null;
-    }
-
-    // WCAG 2.x relative luminance (sRGB, linearised) and contrast ratio.
-    function relLum(c) {
-      return 0.2126 * srgbToLin(c.r / 255) + 0.7152 * srgbToLin(c.g / 255) + 0.0722 * srgbToLin(c.b / 255);
-    }
-    function contrastRatio(c1, c2) {
-      const a = relLum(c1), b = relLum(c2);
-      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    }
+    // Colour maths (parsing, sRGB ⇄ HSL ⇄ OKLab / OKLCH, gamut mapping, WCAG
+    // contrast) is shared: color-utils.js, a classic script → window.ColorUtils.
+    const { bestTextColor, clamp, fmtOklch, normHue, oklchToRgb, parseColor, rgb8, rgbToOklch, round, toHex } = window.ColorUtils;
 
     // ── Harmony recipes (OKLCH) ────────────────────────────────────
     // Each swatch = [hue rotation°, lightness shift, chroma factor, label].
@@ -584,7 +411,7 @@
     let pngBlob = null, pngUrl = null;
 
     const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-    const textOn = (c) => (contrastRatio(rgb8(c), { r: 0, g: 0, b: 0 }) >= contrastRatio(rgb8(c), { r: 255, g: 255, b: 255 }) ? '#000000' : '#ffffff');
+    const textOn = (c) => bestTextColor(rgb8(c));
     const hexOf = (c) => toHex(c);
 
     function randomBase() {
