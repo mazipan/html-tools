@@ -2043,7 +2043,7 @@
         },
         {
           "q": "How many names can I add?",
-          "a": "Between 2 and 50 names. Each segment's colour can be changed by clicking the coloured dot next to the label — it cycles through 8 preset colours. Labels longer than 20 characters are truncated with … on the wheel so they stay legible on narrow slices."
+          "a": "Between 2 and 50 names. Add them one by one, switch to Paste list to paste one name per line, or drop a .txt or .csv file (the first column is used and a header row is skipped). Each segment's colour can be changed by clicking the coloured dot next to the label — it cycles through 8 preset colours. Labels longer than 20 characters are truncated with … on the wheel so they stay legible on narrow slices."
         },
         {
           "q": "Does anything leave my browser?",
